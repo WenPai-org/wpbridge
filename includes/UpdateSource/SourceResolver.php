@@ -151,7 +151,15 @@ class SourceResolver {
 
 		$secret_ref = $source['auth_secret_ref'] ?? '';
 		if ( ! empty( $secret_ref ) ) {
-			$secret = is_multisite() ? get_site_option( 'wpbridge_secret_' . $secret_ref, '' ) : get_option( 'wpbridge_secret_' . $secret_ref, '' );
+			$secret_key = 'wpbridge_secret_' . $secret_ref;
+			if ( is_multisite() ) {
+				$secret = get_site_option( $secret_key, '' );
+				if ( empty( $secret ) ) {
+					$secret = get_option( $secret_key, '' );
+				}
+			} else {
+				$secret = get_option( $secret_key, '' );
+			}
 			if ( ! empty( $secret ) ) {
 				// 避免双重加密：如果已经是加密数据则直接使用
 				if ( Encryption::is_encrypted( $secret ) ) {

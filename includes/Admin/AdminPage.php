@@ -372,7 +372,7 @@ class AdminPage {
 			$registry->delete( $source_id );
 
 			if ( ! empty( $registry_source['auth_secret_ref'] ) ) {
-				delete_option( 'wpbridge_secret_' . $registry_source['auth_secret_ref'] );
+				self::delete_source_secret( (string) $registry_source['auth_secret_ref'] );
 			}
 
 			$this->clear_update_transients();
@@ -849,7 +849,7 @@ class AdminPage {
 			if ( empty( $auth_secret_ref ) ) {
 				$auth_secret_ref = 'secret_' . wp_generate_uuid4();
 			}
-			update_option( 'wpbridge_secret_' . $auth_secret_ref, Encryption::encrypt( $token ), false );
+			self::save_source_secret( $auth_secret_ref, Encryption::encrypt( $token ) );
 			$auth_type = SourceRegistry::AUTH_TOKEN;
 		}
 
@@ -871,6 +871,36 @@ class AdminPage {
 		} else {
 			$data['source_key'] = $source->id;
 			$registry->add( $data );
+		}
+	}
+
+	/**
+	 * 保存自定义更新源认证密钥（按单站点/多站点写入对应选项表）
+	 *
+	 * @param string $secret_ref 密钥引用名
+	 * @param string $value      已加密密钥值
+	 */
+	private static function save_source_secret( string $secret_ref, string $value ): void {
+		$key = 'wpbridge_secret_' . $secret_ref;
+		if ( is_multisite() ) {
+			update_site_option( $key, $value );
+		} else {
+			update_option( $key, $value, false );
+		}
+	}
+
+	/**
+	 * 删除自定义更新源认证密钥（多站点同时清理历史单站点残留）
+	 *
+	 * @param string $secret_ref 密钥引用名
+	 */
+	private static function delete_source_secret( string $secret_ref ): void {
+		$key = 'wpbridge_secret_' . $secret_ref;
+		if ( is_multisite() ) {
+			delete_site_option( $key );
+			delete_option( $key );
+		} else {
+			delete_option( $key );
 		}
 	}
 
