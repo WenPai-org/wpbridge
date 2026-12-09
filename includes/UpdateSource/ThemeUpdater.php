@@ -12,10 +12,15 @@ use WPBridge\Core\Logger;
 use WPBridge\UpdateSource\Handlers\UpdateInfo;
 use WPBridge\Core\ItemSourceManager;
 use WPBridge\Cache\FallbackStrategy;
+use WPBridge\Security\PackageIntegrityVerifier;
 
 // 防止直接访问
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
+}
+
+if ( ! class_exists( __NAMESPACE__ . '\\SourcePackageDownloader', false ) && file_exists( __DIR__ . '/SourcePackageDownloader.php' ) ) {
+	require_once __DIR__ . '/SourcePackageDownloader.php';
 }
 
 /**
@@ -68,11 +73,16 @@ class ThemeUpdater {
 	 * 初始化钩子
 	 */
 	private function init_hooks(): void {
+		PackageIntegrityVerifier::init();
+
 		// 主题更新检查
 		add_filter( 'pre_set_site_transient_update_themes', [ $this, 'check_updates' ], 10, 1 );
 
 		// 主题信息
 		add_filter( 'themes_api', [ $this, 'theme_info' ], 10, 3 );
+
+		// 主题下载包过滤与完整性校验
+		add_filter( 'upgrader_pre_download', [ $this, 'filter_download' ], 6, 4 );
 	}
 
 	/**
@@ -139,6 +149,14 @@ class ThemeUpdater {
 
 			if ( false !== $cached ) {
 				if ( ! empty( $cached['update'] ) ) {
+					if ( ! $this->remember_integrity( (array) $cached['update'] ) ) {
+						unset( $transient->response[ $slug ] );
+						$transient->no_update[ $slug ] = [
+							'theme'       => $slug,
+							'new_version' => $version,
+						];
+						continue;
+					}
 					$transient->response[ $slug ] = $cached['update'];
 					unset( $transient->no_update[ $slug ] );
 				} elseif ( $take_over ) {
@@ -155,13 +173,32 @@ class ThemeUpdater {
 
 			if ( null !== $update_info ) {
 				$update_data = [
-					'theme'        => $slug,
-					'new_version'  => $update_info->version,
-					'url'          => $update_info->details_url,
-					'package'      => $update_info->download_url,
-					'requires'     => $update_info->requires,
-					'requires_php' => $update_info->requires_php,
+					'theme'                   => $slug,
+					'slug'                    => $slug,
+					'new_version'             => $update_info->version,
+					'url'                     => $update_info->details_url,
+					'package'                 => $update_info->download_url,
+					'requires'                => $update_info->requires,
+					'requires_php'            => $update_info->requires_php,
+					'sha256'                  => $update_info->sha256,
+					'signature_scheme'        => $update_info->signature_scheme,
+					'signature_kid'           => $update_info->signature_kid,
+					'signature'               => $update_info->signature,
+					'signature_required'      => $update_info->signature_required,
+					'artifact_size'           => $update_info->artifact_size,
+					'artifact_file'           => $update_info->artifact_file,
+					'artifact_signed_at'      => $update_info->artifact_signed_at,
+					'_wpbridge_artifact_keys' => $update_info->artifact_public_keys,
 				];
+
+				if ( ! $this->remember_integrity( $update_data ) ) {
+					unset( $transient->response[ $slug ] );
+					$transient->no_update[ $slug ] = [
+						'theme'       => $slug,
+						'new_version' => $version,
+					];
+					continue;
+				}
 
 				$transient->response[ $slug ] = $update_data;
 				unset( $transient->no_update[ $slug ] );
@@ -233,7 +270,20 @@ class ThemeUpdater {
 				}
 
 				try {
-					return $handler->check_update( $slug, $version );
+					$info = $handler->check_update( $slug, $version );
+					if ( $info instanceof UpdateInfo ) {
+						if ( ! empty( $source->metadata['signature_required'] ) ) {
+							$info->signature_required = true;
+						}
+						if ( empty( $info->artifact_public_keys ) && ! empty( $source->metadata['artifact_public_keys'] ) && is_array( $source->metadata['artifact_public_keys'] ) ) {
+							$keyring = $source->metadata['artifact_public_keys'];
+							if ( defined( 'WPBRIDGE_ARTIFACT_PUBLIC_KEYS' ) && is_array( WPBRIDGE_ARTIFACT_PUBLIC_KEYS ) ) {
+								$keyring = PackageIntegrityVerifier::restrict_to_deployment_keyring( WPBRIDGE_ARTIFACT_PUBLIC_KEYS, $keyring );
+							}
+							$info->artifact_public_keys = $keyring;
+						}
+					}
+					return $info;
 				} catch ( \Exception $e ) {
 					Logger::error(
 						'检查主题更新时发生错误',
@@ -306,6 +356,65 @@ class ThemeUpdater {
 			'sections'       => $info['sections'] ?? [],
 			'screenshot_url' => $info['screenshot_url'] ?? '',
 		];
+	}
+
+	/**
+	 * 过滤主题更新包下载（支持认证头透传、JIT 预签名下载、受保护源与 PackageIntegrityVerifier 完整性/Zip Slip 校验）
+	 *
+	 * @param mixed  $reply      是否已处理
+	 * @param string $package    下载包 URL
+	 * @param mixed  $upgrader   升级器实例
+	 * @param array  $hook_extra 升级上下文
+	 * @return mixed
+	 */
+	public function filter_download( $reply, $package, $upgrader = null, $hook_extra = [] ) {
+		unset( $upgrader );
+		if ( ! isset( $this->source_resolver ) || ! isset( $this->settings ) ) {
+			return $reply;
+		}
+
+		return SourcePackageDownloader::filter_download(
+			$reply,
+			$package,
+			'theme',
+			$this->source_resolver,
+			$this->settings,
+			is_array( $hook_extra ) ? $hook_extra : []
+		);
+	}
+
+	/**
+	 * 记录主题更新包的 SHA-256 摘要、签名元数据与本地信任公钥环.
+	 *
+	 * @param array $update 主题更新数组.
+	 * @return bool
+	 */
+	private function remember_integrity( array $update ): bool {
+		$remembered = PackageIntegrityVerifier::remember(
+			(string) ( $update['package'] ?? '' ),
+			(string) ( $update['sha256'] ?? '' ),
+			$this->settings->get_cache_ttl(),
+			[
+				'slug'                 => $update['slug'] ?? $update['theme'] ?? '',
+				'version'              => $update['new_version'] ?? $update['version'] ?? '',
+				'artifact_file'        => $update['artifact_file'] ?? '',
+				'artifact_signed_at'   => $update['artifact_signed_at'] ?? '',
+				'artifact_size'        => $update['artifact_size'] ?? 0,
+				'signature_scheme'     => $update['signature_scheme'] ?? '',
+				'signature_kid'        => $update['signature_kid'] ?? '',
+				'signature'            => $update['signature'] ?? '',
+				'signature_required'   => $update['signature_required'] ?? false,
+				'artifact_public_keys' => $update['_wpbridge_artifact_keys'] ?? [],
+			]
+		);
+		if ( ! $remembered && ! empty( $update['signature_required'] ) ) {
+			Logger::error(
+				'受保护主题更新签名元数据无效，拒绝展示更新',
+				[ 'theme' => (string) ( $update['theme'] ?? $update['slug'] ?? '' ) ]
+			);
+			return false;
+		}
+		return true;
 	}
 
 	/**

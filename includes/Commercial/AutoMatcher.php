@@ -34,6 +34,11 @@ class AutoMatcher {
 	const CACHE_KEY = 'wpbridge_automatch_last';
 
 	/**
+	 * 异步后台扫描 Cron 钩子（禁止在 admin_init 同步阻塞 TTFB）
+	 */
+	const CRON_HOOK = 'wpbridge_automatch_scan';
+
+	/**
 	 * 重新扫描间隔（秒）— 默认 12 小时
 	 */
 	const SCAN_INTERVAL = 43200;
@@ -87,15 +92,18 @@ class AutoMatcher {
 	 * 初始化钩子
 	 */
 	public function init(): void {
-		// 管理后台定期扫描（带节流）
+		// 管理后台仅做轻量异步调度（禁止在 admin_init 同步发起远程供应商请求阻塞 TTFB）
 		add_action( 'admin_init', [ $this, 'maybe_scan' ] );
 
-		// 供应商配置保存后立即重新扫描
-		add_action( 'wpbridge_vendor_config_saved', [ $this, 'force_scan' ] );
+		// WP-Cron 后台执行供应商目录拉取与自动匹配
+		add_action( self::CRON_HOOK, [ $this, 'run_scheduled_scan' ] );
+
+		// 供应商配置保存后调度后台立即重新扫描
+		add_action( 'wpbridge_vendor_config_saved', [ $this, 'schedule_force_scan' ] );
 	}
 
 	/**
-	 * 带节流的扫描（避免每次 admin 请求都跑）
+	 * 带节流的异步扫描调度（严禁在 admin_init 同步远程拉取阻塞页面 TTFB）
 	 */
 	public function maybe_scan(): void {
 		$last = get_transient( self::CACHE_KEY );
@@ -103,17 +111,70 @@ class AutoMatcher {
 			return;
 		}
 
+		if ( ! $this->has_configured_enabled_vendors() ) {
+			set_transient( self::CACHE_KEY, time(), self::SCAN_INTERVAL );
+			return;
+		}
+
+		set_transient( self::CACHE_KEY, time(), self::SCAN_INTERVAL );
+		$this->schedule_async_scan();
+	}
+
+	/**
+	 * 供应商配置变更后触发异步重新扫描
+	 */
+	public function schedule_force_scan(): void {
+		delete_transient( self::CACHE_KEY );
+		if ( ! $this->has_configured_enabled_vendors() ) {
+			return;
+		}
+		$this->schedule_async_scan();
+	}
+
+	/**
+	 * 供 WP-Cron 异步执行的后台扫描入口
+	 */
+	public function run_scheduled_scan(): void {
 		$this->run_scan();
 		set_transient( self::CACHE_KEY, time(), self::SCAN_INTERVAL );
 	}
 
 	/**
-	 * 强制立即扫描（清除节流缓存）
+	 * 强制立即同步扫描（仅供 WP-CLI / 显式后台任务 / 单测调用）
 	 */
 	public function force_scan(): void {
 		delete_transient( self::CACHE_KEY );
 		$this->run_scan();
 		set_transient( self::CACHE_KEY, time(), self::SCAN_INTERVAL );
+	}
+
+	/**
+	 * 轻量本地读取是否存在已启用供应商（零网络请求）
+	 *
+	 * @return bool
+	 */
+	private function has_configured_enabled_vendors(): bool {
+		$settings = get_option( \WPBridge\Core\Settings::OPTION_SETTINGS, [] );
+		if ( ! is_array( $settings ) || empty( $settings['vendors'] ) || ! is_array( $settings['vendors'] ) ) {
+			return false;
+		}
+		foreach ( $settings['vendors'] as $vendor_cfg ) {
+			if ( is_array( $vendor_cfg ) && ! empty( $vendor_cfg['enabled'] ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * 注册一次性 WP-Cron 事件执行扫描
+	 */
+	private function schedule_async_scan(): void {
+		if ( function_exists( 'wp_next_scheduled' ) && function_exists( 'wp_schedule_single_event' ) ) {
+			if ( ! wp_next_scheduled( self::CRON_HOOK ) ) {
+				wp_schedule_single_event( time() + 5, self::CRON_HOOK );
+			}
+		}
 	}
 
 	/**

@@ -27,6 +27,11 @@ namespace WPBridge\Security {
 			++self::$calls;
 			return self::$response;
 		}
+
+		public static function download( string $url, int $timeout = 300, array $args = [] ) {
+			unset( $args );
+			return \download_url( $url, $timeout );
+		}
 	}
 }
 
@@ -231,8 +236,21 @@ namespace {
 		}
 	};
 
-	// Signed release fixture for wpbridge 1.3.2.
-	$body      = 'wpbridge-1.3.2-release-fixture';
+	// Signed release fixture for wpbridge 1.3.2 (real ZIP archive so ZIP structural validation passes).
+	$body = 'wpbridge-1.3.2-release-fixture';
+	if ( class_exists( 'ZipArchive' ) ) {
+		$fixture_zip_path = tempnam( sys_get_temp_dir(), 'wpb-fixzip-' );
+		$fixture_zip      = new \ZipArchive();
+		if ( is_string( $fixture_zip_path ) && true === $fixture_zip->open( $fixture_zip_path, \ZipArchive::CREATE | \ZipArchive::OVERWRITE ) ) {
+			$fixture_zip->addFromString( 'wpbridge/wpbridge.php', "<?php\n// WPBridge 1.3.2 release fixture\n" );
+			$fixture_zip->close();
+			$zip_bytes = file_get_contents( $fixture_zip_path );
+			@unlink( $fixture_zip_path );
+			if ( is_string( $zip_bytes ) && '' !== $zip_bytes ) {
+				$body = $zip_bytes;
+			}
+		}
+	}
 	$sha256    = hash( 'sha256', $body );
 	$file_name = 'wpbridge-1.3.2.zip';
 	$signed_at = '2026-10-19T00:00:00Z';

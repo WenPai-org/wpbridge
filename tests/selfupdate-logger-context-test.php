@@ -21,6 +21,11 @@ namespace WPBridge\Security {
 			++self::$calls;
 			return self::$response;
 		}
+
+		public static function download( string $url, int $timeout = 300, array $args = [] ) {
+			unset( $args );
+			return \download_url( $url, $timeout );
+		}
 	}
 }
 

@@ -130,6 +130,8 @@ class FallbackStrategy {
 			$retries = 0;
 
 			while ( $retries < self::MAX_RETRIES ) {
+				$source->clear_last_error();
+
 				try {
 					$result = $callback( $source );
 
@@ -143,7 +145,31 @@ class FallbackStrategy {
 						return $result;
 					}
 
-					// 返回 null/false 但没有异常，不重试
+					// 检查处理器是否记录了 HTTP / 超时 / 解析错误
+					$transport_error = $source->get_last_error();
+					if ( '' !== $transport_error ) {
+						$last_error = new \RuntimeException( $transport_error );
+						++$retries;
+
+						Logger::warning(
+							'源 HTTP 请求失败',
+							[
+								'source'    => $source->id,
+								'retry'     => $retries,
+								'retryable' => $source->is_last_error_retryable(),
+								'error'     => $transport_error,
+							]
+						);
+
+						if ( ! $source->is_last_error_retryable() || $retries >= self::MAX_RETRIES ) {
+							$this->health_checker->set_cooldown( $source->id, $transport_error );
+							$this->handle_source_failure( $source, $transport_error );
+							break;
+						}
+						continue;
+					}
+
+					// 返回 null/false 且无传输错误（如远端无新版本），不触发熔断也不重试
 					break;
 
 				} catch ( \Exception $e ) {
@@ -160,8 +186,9 @@ class FallbackStrategy {
 					);
 
 					if ( $retries >= self::MAX_RETRIES ) {
-						// 标记源为失败
-						$this->health_checker->check( $source, true );
+						// 标记源进入熔断冷却期（避免对超时节点再次发起同步探测请求）
+						$this->health_checker->set_cooldown( $source->id, $e->getMessage() );
+						$this->handle_source_failure( $source, $e->getMessage() );
 					}
 				}
 			}
@@ -248,6 +275,6 @@ class FallbackStrategy {
 		// 只保留最近 10 条通知
 		$notices = array_slice( $notices, -10 );
 
-		update_option( 'wpbridge_admin_notices', $notices );
+		update_option( 'wpbridge_admin_notices', $notices, false );
 	}
 }

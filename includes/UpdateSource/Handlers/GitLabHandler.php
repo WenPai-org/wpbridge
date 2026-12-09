@@ -8,6 +8,7 @@
 namespace WPBridge\UpdateSource\Handlers;
 
 use WPBridge\Core\Logger;
+use WPBridge\UpdateSource\SourceModel;
 
 // 防止直接访问
 if ( ! defined( 'ABSPATH' ) ) {
@@ -45,11 +46,16 @@ class GitLabHandler extends AbstractHandler {
 	 * @return array
 	 */
 	public function get_headers(): array {
+		$scheme = $this->source->get_auth_scheme();
+		if ( in_array( $scheme, [ SourceModel::AUTH_BEARER, SourceModel::AUTH_BASIC, SourceModel::AUTH_HMAC, SourceModel::AUTH_API_KEY ], true ) ) {
+			return parent::get_headers();
+		}
+
 		$headers = [];
 
 		$token = $this->get_auth_token();
 		if ( ! empty( $token ) ) {
-			// GitLab 使用 PRIVATE-TOKEN 头
+			// GitLab 默认使用 PRIVATE-TOKEN 头
 			$headers['PRIVATE-TOKEN'] = $token;
 		}
 

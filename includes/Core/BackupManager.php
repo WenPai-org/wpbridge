@@ -328,7 +328,7 @@ class BackupManager {
 		array_unshift( $backups[ $item_key ], $backup_info );
 
 		$this->backups = $backups;
-		update_option( self::OPTION_NAME, $backups );
+		update_option( self::OPTION_NAME, $backups, false );
 	}
 
 	/**
@@ -357,7 +357,7 @@ class BackupManager {
 
 		$backups[ $item_key ] = $item_backups;
 		$this->backups        = $backups;
-		update_option( self::OPTION_NAME, $backups );
+		update_option( self::OPTION_NAME, $backups, false );
 	}
 
 	/**
@@ -596,7 +596,7 @@ class BackupManager {
 				$backups[ $item_key ] = array_values( $backups[ $item_key ] );
 
 				$this->backups = $backups;
-				update_option( self::OPTION_NAME, $backups );
+				update_option( self::OPTION_NAME, $backups, false );
 
 				return true;
 			}

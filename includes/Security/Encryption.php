@@ -300,7 +300,7 @@ class Encryption {
 	 */
 	public static function store_secure( string $key, string $value ): bool {
 		$previous = self::get_secure( $key, '' );
-		$writer = static function () use ( $key, $value ): bool { return update_option( 'wpbridge_secure_' . $key, self::encrypt( $value ) ); };
+		$writer = static function () use ( $key, $value ): bool { return update_option( 'wpbridge_secure_' . $key, self::encrypt( $value ), false ); };
 		return class_exists( \WPBridge\HubSpoke\CredentialBoundary::class ) ? \WPBridge\HubSpoke\CredentialBoundary::guarded_secure_write( $value, $previous, $writer ) : $writer();
 	}
 

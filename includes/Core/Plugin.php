@@ -145,7 +145,7 @@ class Plugin {
 			$this->migrate_vendor_id( 'weixiaoduo-store', 'weixiaoduo-mall' );
 		}
 
-		update_option( 'wpbridge_migration_version', WPBRIDGE_VERSION );
+		update_option( 'wpbridge_migration_version', WPBRIDGE_VERSION, false );
 	}
 
 	/**
@@ -705,7 +705,7 @@ class Plugin {
 		delete_site_transient( 'update_themes' );
 
 		// 记录激活时间
-		update_option( 'wpbridge_activated', time() );
+		update_option( 'wpbridge_activated', time(), false );
 	}
 
 	/**
@@ -717,6 +717,8 @@ class Plugin {
 
 		// 移除定时任务
 		wp_clear_scheduled_hook( 'wpbridge_update_sources' );
+		wp_clear_scheduled_hook( 'wpbridge_automatch_scan' );
+		wp_clear_scheduled_hook( 'wpbridge_hub_spoke_reconcile' );
 	}
 
 	/**
@@ -726,18 +728,20 @@ class Plugin {
 		global $wpdb;
 
 		// 清除所有 wpbridge 相关的 transient（使用 prepare 防止 SQL 注入）
-		$wpdb->query(
-			$wpdb->prepare(
-				"DELETE FROM {$wpdb->options} WHERE option_name LIKE %s",
-				$wpdb->esc_like( '_transient_wpbridge_' ) . '%'
-			)
-		);
-		$wpdb->query(
-			$wpdb->prepare(
-				"DELETE FROM {$wpdb->options} WHERE option_name LIKE %s",
-				$wpdb->esc_like( '_transient_timeout_wpbridge_' ) . '%'
-			)
-		);
+		if ( isset( $wpdb ) && is_object( $wpdb ) && isset( $wpdb->options ) && method_exists( $wpdb, 'query' ) && method_exists( $wpdb, 'prepare' ) && method_exists( $wpdb, 'esc_like' ) ) {
+			$wpdb->query(
+				$wpdb->prepare(
+					"DELETE FROM {$wpdb->options} WHERE option_name LIKE %s",
+					$wpdb->esc_like( '_transient_wpbridge_' ) . '%'
+				)
+			);
+			$wpdb->query(
+				$wpdb->prepare(
+					"DELETE FROM {$wpdb->options} WHERE option_name LIKE %s",
+					$wpdb->esc_like( '_transient_timeout_wpbridge_' ) . '%'
+				)
+			);
+		}
 
 		// 清除对象缓存组（不使用 flush 避免影响其他插件）
 		if ( wp_using_ext_object_cache() ) {

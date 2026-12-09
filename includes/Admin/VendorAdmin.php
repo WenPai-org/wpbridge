@@ -17,6 +17,8 @@ use WPBridge\Core\ItemSourceManager;
 use WPBridge\Commercial\BridgeManager;
 use WPBridge\Commercial\Vendors\PresetRegistry;
 use WPBridge\Security\Encryption;
+use WPBridge\Security\PackageIntegrityVerifier;
+use WPBridge\Security\SafeHttpClient;
 
 // 防止直接访问
 if ( ! defined( 'ABSPATH' ) ) {
@@ -539,10 +541,9 @@ class VendorAdmin {
 			return;
 		}
 
-		// 验证 URL 协议
-		$scheme = wp_parse_url( $api_url, PHP_URL_SCHEME );
-		if ( ! in_array( $scheme, [ 'http', 'https' ], true ) ) {
-			wp_send_json_error( [ 'message' => __( 'API 地址必须使用 http 或 https 协议', 'wpbridge' ) ] );
+		// 验证 URL 协议与 SSRF 安全边界
+		if ( ! \WPBridge\Security\Validator::is_valid_url( $api_url ) ) {
+			wp_send_json_error( [ 'message' => __( '无效的 API 地址或不允许访问内网地址', 'wpbridge' ) ] );
 			return;
 		}
 
@@ -776,10 +777,17 @@ class VendorAdmin {
 		require_once ABSPATH . 'wp-admin/includes/file.php';
 		require_once ABSPATH . 'wp-admin/includes/misc.php';
 
-		// 先下载到本地临时文件
-		$tmpfile = download_url( $download_url, 600 );
+		// 经 SafeHttpClient 安全校验下载到本地临时文件，并执行 ZIP 结构/Zip Slip/体积校验
+		$tmpfile = SafeHttpClient::download( $download_url, 600 );
 		if ( is_wp_error( $tmpfile ) ) {
 			wp_send_json_error( [ 'message' => __( '下载失败：', 'wpbridge' ) . $tmpfile->get_error_message() ] );
+			return;
+		}
+
+		$zip_verified = PackageIntegrityVerifier::verify_zip_archive( $tmpfile );
+		if ( is_wp_error( $zip_verified ) ) {
+			wp_delete_file( $tmpfile );
+			wp_send_json_error( [ 'message' => __( '安装包安全校验失败：', 'wpbridge' ) . $zip_verified->get_error_message() ] );
 			return;
 		}
 
