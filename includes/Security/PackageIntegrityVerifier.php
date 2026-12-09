@@ -17,6 +17,9 @@ class PackageIntegrityVerifier {
 	const TRANSIENT_PREFIX = 'wpbridge_package_sha256_';
 	const SIGNATURE_SCHEME = 'ed25519';
 	const CANONICAL_HEADER = 'WENPAI-RELEASE-SIGNATURE-V1';
+	const DEFAULT_MAX_ZIP_BYTES = 268435456;
+	const DEFAULT_MAX_UNCOMPRESSED_BYTES = 536870912;
+	const MAX_ZIP_ENTRIES = 20000;
 
 	/** @var bool */
 	private static $initialized = false;
@@ -66,10 +69,7 @@ class PackageIntegrityVerifier {
 			return $reply; // Legacy source: no advertised digest or signature policy.
 		}
 
-		if ( ! function_exists( 'download_url' ) ) {
-			require_once ABSPATH . 'wp-admin/includes/file.php';
-		}
-		$file = download_url( $package, 300 );
+		$file = SafeHttpClient::download( $package, 300 );
 		if ( is_wp_error( $file ) ) {
 			return $file;
 		}
@@ -78,6 +78,12 @@ class PackageIntegrityVerifier {
 		if ( is_wp_error( $result ) ) {
 			wp_delete_file( $file );
 			return $result;
+		}
+
+		$zip_result = self::verify_zip_archive( $file );
+		if ( is_wp_error( $zip_result ) ) {
+			wp_delete_file( $file );
+			return $zip_result;
 		}
 
 		delete_site_transient( self::key( $package ) );
@@ -129,8 +135,125 @@ class PackageIntegrityVerifier {
 		return $approved;
 	}
 
+	/**
+	 * Validate ZIP archive structure, Zip Slip traversal/absolute paths, symlinks,
+	 * entry count, and compressed/uncompressed byte limits before installation.
+	 *
+	 * @param string $file                   Local package file path.
+	 * @param int    $max_compressed_bytes   Optional compressed byte cap override.
+	 * @param int    $max_uncompressed_bytes Optional uncompressed byte cap override.
+	 * @return true|\WP_Error
+	 */
+	public static function verify_zip_archive( string $file, int $max_compressed_bytes = 0, int $max_uncompressed_bytes = 0 ) {
+		if ( '' === $file || is_link( $file ) || ! is_file( $file ) ) {
+			return new \WP_Error( 'wpbridge_invalid_zip', __( '更新包文件不存在或类型无效。', 'wpbridge' ) );
+		}
+
+		$compressed_cap = $max_compressed_bytes > 0 ? $max_compressed_bytes : self::max_zip_bytes();
+		$uncompressed_cap = $max_uncompressed_bytes > 0 ? $max_uncompressed_bytes : self::max_uncompressed_bytes();
+
+		clearstatcache( true, $file );
+		$compressed_size = filesize( $file );
+		if ( ! is_int( $compressed_size ) || $compressed_size < 1 ) {
+			return new \WP_Error( 'wpbridge_invalid_zip', __( '更新包文件为空。', 'wpbridge' ) );
+		}
+		if ( $compressed_size > $compressed_cap ) {
+			return new \WP_Error( 'wpbridge_package_too_large', __( '更新包体积超出安全上限，已中止安装。', 'wpbridge' ) );
+		}
+
+		if ( ! class_exists( 'ZipArchive' ) ) {
+			return new \WP_Error( 'wpbridge_zip_unavailable', __( '当前 PHP 环境缺少 ZipArchive 扩展，无法安全校验更新包。', 'wpbridge' ) );
+		}
+
+		$zip = new \ZipArchive();
+		if ( true !== $zip->open( $file ) ) {
+			return new \WP_Error( 'wpbridge_invalid_zip', __( '更新包不是有效的 ZIP 归档文件。', 'wpbridge' ) );
+		}
+
+		if ( $zip->numFiles < 1 || $zip->numFiles > self::MAX_ZIP_ENTRIES ) {
+			$zip->close();
+			return new \WP_Error( 'wpbridge_invalid_zip', __( '更新包 ZIP 条目数量异常，已中止安装。', 'wpbridge' ) );
+		}
+
+		$total_uncompressed = 0;
+		for ( $i = 0; $i < $zip->numFiles; $i++ ) {
+			$entry = $zip->getNameIndex( $i );
+			if ( ! is_string( $entry ) || '' === $entry || false !== strpos( $entry, "\0" ) ) {
+				$zip->close();
+				return new \WP_Error( 'wpbridge_invalid_zip', __( '更新包包含无效文件名条目。', 'wpbridge' ) );
+			}
+
+			$normalized = str_replace( '\\', '/', $entry );
+			$segments   = explode( '/', trim( $normalized, '/' ) );
+			if (
+				0 === strpos( $normalized, '/' )
+				|| 1 === preg_match( '/^[A-Za-z]:/', $normalized )
+				|| in_array( '..', $segments, true )
+			) {
+				$zip->close();
+				return new \WP_Error(
+					'wpbridge_zip_slip_detected',
+					__( '更新包包含非法路径穿越或绝对路径条目，已中止安装。', 'wpbridge' ),
+					[ 'entry' => $entry ]
+				);
+			}
+
+			$opsys      = 0;
+			$attributes = 0;
+			if ( $zip->getExternalAttributesIndex( $i, $opsys, $attributes ) && 3 === $opsys ) {
+				if ( ( ( $attributes >> 16 ) & 0170000 ) === 0120000 ) {
+					$zip->close();
+					return new \WP_Error(
+						'wpbridge_zip_symlink_forbidden',
+						__( '更新包包含符号链接条目，已中止安装。', 'wpbridge' ),
+						[ 'entry' => $entry ]
+					);
+				}
+			}
+
+			$stat       = $zip->statIndex( $i );
+			$entry_size = is_array( $stat ) && isset( $stat['size'] ) ? (int) $stat['size'] : 0;
+			if ( $entry_size < 0 ) {
+				$zip->close();
+				return new \WP_Error( 'wpbridge_invalid_zip', __( '更新包条目大小异常。', 'wpbridge' ) );
+			}
+
+			$total_uncompressed += $entry_size;
+			if ( $total_uncompressed > $uncompressed_cap ) {
+				$zip->close();
+				return new \WP_Error( 'wpbridge_package_too_large', __( '更新包解压后体积超出安全上限，已中止安装。', 'wpbridge' ) );
+			}
+		}
+
+		$zip->close();
+		return true;
+	}
+
+	private static function max_zip_bytes(): int {
+		$limit = defined( 'WPBRIDGE_MAX_PACKAGE_BYTES' ) ? (int) WPBRIDGE_MAX_PACKAGE_BYTES : self::DEFAULT_MAX_ZIP_BYTES;
+		if ( function_exists( 'apply_filters' ) ) {
+			$limit = (int) apply_filters( 'wpbridge_max_package_bytes', $limit );
+		}
+		return $limit > 0 ? $limit : self::DEFAULT_MAX_ZIP_BYTES;
+	}
+
+	private static function max_uncompressed_bytes(): int {
+		$limit = defined( 'WPBRIDGE_MAX_UNCOMPRESSED_BYTES' ) ? (int) WPBRIDGE_MAX_UNCOMPRESSED_BYTES : self::DEFAULT_MAX_UNCOMPRESSED_BYTES;
+		if ( function_exists( 'apply_filters' ) ) {
+			$limit = (int) apply_filters( 'wpbridge_max_uncompressed_bytes', $limit );
+		}
+		return $limit > 0 ? $limit : self::DEFAULT_MAX_UNCOMPRESSED_BYTES;
+	}
+
 	/** @return true|\WP_Error */
 	private static function verify_file( string $file, array $record ) {
+		if ( '' === $file || is_link( $file ) || ! is_file( $file ) ) {
+			return new \WP_Error( 'wpbridge_invalid_zip', __( '更新包文件不存在或类型无效。', 'wpbridge' ) );
+		}
+		$file_size = filesize( $file );
+		if ( ! is_int( $file_size ) || $file_size > self::max_zip_bytes() ) {
+			return new \WP_Error( 'wpbridge_package_too_large', __( '更新包体积超出安全上限，已中止安装。', 'wpbridge' ) );
+		}
 		$actual = hash_file( 'sha256', $file );
 		if ( ! is_string( $actual ) || ! hash_equals( $record['sha256'], strtolower( $actual ) ) ) {
 			return new \WP_Error(
@@ -148,7 +271,7 @@ class PackageIntegrityVerifier {
 		}
 
 		if ( ! $record['signature_required'] && '' === $record['signature'] ) {
-			return true;
+			return self::verify_zip_if_archive( $file );
 		}
 
 		if ( ! function_exists( 'sodium_crypto_sign_verify_detached' ) || ! defined( 'SODIUM_CRYPTO_SIGN_PUBLICKEYBYTES' ) || ! defined( 'SODIUM_CRYPTO_SIGN_BYTES' ) ) {
@@ -174,6 +297,21 @@ class PackageIntegrityVerifier {
 		$canonical = self::canonical( $record );
 		if ( ! SodiumSafe::verify_detached( $signature, $canonical, $public_key ) ) {
 			return new \WP_Error( 'wpbridge_signature_mismatch', __( '更新包 Ed25519 签名校验失败，已中止安装。', 'wpbridge' ) );
+		}
+		return self::verify_zip_if_archive( $file );
+	}
+
+	/**
+	 * Enforce ZIP structure / Zip Slip safety whenever the verified payload carries ZIP magic bytes.
+	 *
+	 * @param string $file Verified local file path.
+	 * @return true|\WP_Error
+	 */
+	private static function verify_zip_if_archive( string $file ) {
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Reads 2 local magic bytes from verified temporary package file.
+		$magic = @file_get_contents( $file, false, null, 0, 2 );
+		if ( 'PK' === $magic ) {
+			return self::verify_zip_archive( $file );
 		}
 		return true;
 	}

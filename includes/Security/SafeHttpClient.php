@@ -19,6 +19,128 @@ final class SafeHttpClient {
 	/** Maximum redirect count. */
 	private const MAX_REDIRECTS = 5;
 
+	/** Default maximum downloaded package size (256 MB). */
+	public const MAX_PACKAGE_BYTES = 268435456;
+
+	/**
+	 * Return effective maximum package download size in bytes.
+	 *
+	 * @return int
+	 */
+	public static function max_package_bytes(): int {
+		$limit = defined( 'WPBRIDGE_MAX_PACKAGE_BYTES' ) ? (int) WPBRIDGE_MAX_PACKAGE_BYTES : self::MAX_PACKAGE_BYTES;
+		if ( function_exists( 'apply_filters' ) ) {
+			$limit = (int) apply_filters( 'wpbridge_max_package_bytes', $limit );
+		}
+		return $limit > 0 ? $limit : self::MAX_PACKAGE_BYTES;
+	}
+
+	/**
+	 * Download a remote package safely to a local temporary file with DNS pinning,
+	 * SSRF validation on every redirect hop, HTTPS downgrade protection, and size cap.
+	 *
+	 * @param string $url     Package URL.
+	 * @param int    $timeout Request timeout in seconds.
+	 * @param array  $args    Optional request overrides (headers, redirection, max_bytes, allow_http).
+	 * @return string|\WP_Error Temporary file path on success.
+	 */
+	public static function download( string $url, int $timeout = 300, array $args = [] ) {
+		$scheme     = strtolower( (string) wp_parse_url( $url, PHP_URL_SCHEME ) );
+		$allow_http = ! empty( $args['allow_http'] );
+		if ( '' === $url || ( 'https' !== $scheme && ( ! $allow_http || 'http' !== $scheme ) ) ) {
+			return new \WP_Error( 'wpbridge_invalid_url', __( '更新包下载地址必须使用安全的 HTTPS 协议。', 'wpbridge' ) );
+		}
+
+		$max_bytes = isset( $args['max_bytes'] ) && (int) $args['max_bytes'] > 0
+			? (int) $args['max_bytes']
+			: self::max_package_bytes();
+
+		if ( ! function_exists( 'wp_tempnam' ) && defined( 'ABSPATH' ) && file_exists( ABSPATH . 'wp-admin/includes/file.php' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/file.php';
+		}
+		$tmpfile = function_exists( 'wp_tempnam' )
+			? wp_tempnam( $url )
+			: tempnam( sys_get_temp_dir(), 'wpbridge-pkg-' );
+
+		if ( ! is_string( $tmpfile ) || '' === $tmpfile ) {
+			return new \WP_Error( 'wpbridge_package_temp_failed', __( '无法创建更新包临时文件。', 'wpbridge' ) );
+		}
+
+		$headers = isset( $args['headers'] ) && is_array( $args['headers'] ) ? $args['headers'] : [];
+		if ( ! isset( $headers['Accept'] ) ) {
+			$headers['Accept'] = 'application/zip, application/octet-stream, */*;q=0.8';
+		}
+
+		$request_args = [
+			'method'                      => 'GET',
+			'timeout'                     => max( 5, $timeout ),
+			'redirection'                 => isset( $args['redirection'] ) ? max( 0, (int) $args['redirection'] ) : 3,
+			'stream'                      => true,
+			'filename'                    => $tmpfile,
+			'limit_response_size'         => $max_bytes + 1,
+			'headers'                     => $headers,
+			'_wpbridge_sensitive_headers' => isset( $args['_wpbridge_sensitive_headers'] ) && is_array( $args['_wpbridge_sensitive_headers'] )
+				? $args['_wpbridge_sensitive_headers']
+				: array_keys( $headers ),
+		];
+
+		$response = self::request( $url, $request_args );
+		if ( is_wp_error( $response ) ) {
+			self::cleanup_temp_file( $tmpfile );
+			return $response;
+		}
+
+		$status = (int) wp_remote_retrieve_response_code( $response );
+		if ( 200 !== $status ) {
+			self::cleanup_temp_file( $tmpfile );
+			return new \WP_Error(
+				'wpbridge_package_download_failed',
+				sprintf(
+					/* translators: %d: HTTP status code */
+					__( '更新包下载失败（HTTP %d）。', 'wpbridge' ),
+					$status
+				),
+				[ 'status' => $status ]
+			);
+		}
+
+		$content_length = wp_remote_retrieve_header( $response, 'content-length' );
+		if ( is_scalar( $content_length ) && '' !== (string) $content_length && (int) $content_length > $max_bytes ) {
+			self::cleanup_temp_file( $tmpfile );
+			return new \WP_Error( 'wpbridge_package_too_large', __( '更新包体积超出安全上限。', 'wpbridge' ) );
+		}
+
+		clearstatcache( true, $tmpfile );
+		$actual_size = is_file( $tmpfile ) ? filesize( $tmpfile ) : false;
+		if ( ! is_int( $actual_size ) || $actual_size < 1 ) {
+			self::cleanup_temp_file( $tmpfile );
+			return new \WP_Error( 'wpbridge_package_empty', __( '下载的更新包为空文件。', 'wpbridge' ) );
+		}
+		if ( $actual_size > $max_bytes ) {
+			self::cleanup_temp_file( $tmpfile );
+			return new \WP_Error( 'wpbridge_package_too_large', __( '更新包体积超出安全上限。', 'wpbridge' ) );
+		}
+
+		return $tmpfile;
+	}
+
+	/**
+	 * Safely delete a temporary file without throwing if wp_delete_file is absent.
+	 *
+	 * @param string $file Temporary file path.
+	 */
+	private static function cleanup_temp_file( string $file ): void {
+		if ( '' === $file || is_link( $file ) || ! is_file( $file ) ) {
+			return;
+		}
+		if ( function_exists( 'wp_delete_file' ) ) {
+			wp_delete_file( $file );
+			return;
+		}
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.unlink_unlink -- Fallback only when WordPress file helpers are not loaded.
+		@unlink( $file );
+	}
+
 	/**
 	 * Perform an HTTP request with request-time DNS validation and pinning.
 	 *
@@ -27,10 +149,12 @@ final class SafeHttpClient {
 	 * @return array|\WP_Error
 	 */
 	public static function request( string $url, array $args = [] ) {
+		$return_redirects           = ! empty( $args['_wpbridge_return_redirects'] );
 		$remaining                  = min( self::MAX_REDIRECTS, max( 0, (int) ( $args['redirection'] ?? self::MAX_REDIRECTS ) ) );
 		$args['redirection']        = 0;
 		$args['reject_unsafe_urls'] = true;
 		$args['sslverify']          = true;
+		unset( $args['_wpbridge_return_redirects'] );
 
 		while ( true ) {
 			$target = Validator::resolve_public_url( $url );
@@ -111,7 +235,7 @@ final class SafeHttpClient {
 			}
 
 			$status = (int) wp_remote_retrieve_response_code( $response );
-			if ( ! in_array( $status, [ 301, 302, 303, 307, 308 ], true ) ) {
+			if ( ! in_array( $status, [ 301, 302, 303, 307, 308 ], true ) || $return_redirects ) {
 				return $response;
 			}
 
@@ -129,8 +253,20 @@ final class SafeHttpClient {
 				return $next_url;
 			}
 
+			if ( 0 === stripos( $url, 'https://' ) && 0 !== stripos( $next_url, 'https://' ) ) {
+				return new \WP_Error( 'wpbridge_safe_http_downgrade', __( '禁止从 HTTPS 重定向降级到非 HTTPS 地址。', 'wpbridge' ) );
+			}
+
 			if ( self::origin( $next_url ) !== self::origin( $url ) ) {
-				$args['headers'] = self::strip_sensitive_headers( (array) ( $args['headers'] ?? [] ) );
+				$extra_sensitive = isset( $args['_wpbridge_sensitive_headers'] ) && is_array( $args['_wpbridge_sensitive_headers'] )
+					? $args['_wpbridge_sensitive_headers']
+					: [];
+				$args['headers'] = self::strip_sensitive_headers( (array) ( $args['headers'] ?? [] ), $extra_sensitive );
+			}
+
+			if ( ! empty( $args['stream'] ) && ! empty( $args['filename'] ) && is_string( $args['filename'] ) && is_file( $args['filename'] ) && ! is_link( $args['filename'] ) ) {
+				// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- Resets temporary stream target between redirect hops.
+				@file_put_contents( $args['filename'], '' );
 			}
 
 			if ( 303 === $status || ( in_array( $status, [ 301, 302 ], true ) && 'POST' === strtoupper( (string) ( $args['method'] ?? 'GET' ) ) ) ) {
@@ -197,12 +333,35 @@ final class SafeHttpClient {
 	/**
 	 * Do not forward credentials to a different redirect origin.
 	 *
-	 * @param array $headers Headers.
+	 * @param array $headers         Headers.
+	 * @param array $extra_sensitive Additional caller-designated sensitive header names.
 	 * @return array
 	 */
-	private static function strip_sensitive_headers( array $headers ): array {
+	public static function strip_sensitive_headers( array $headers, array $extra_sensitive = [] ): array {
+		$blocked = [
+			'authorization',
+			'proxy-authorization',
+			'x-api-key',
+			'api-key',
+			'private-token',
+			'x-wpbridge-api-key',
+			'x-wpbridge-signature',
+			'x-wpbridge-timestamp',
+			'x-wpbridge-nonce',
+			'x-wpbridge-key-id',
+			'x-signature',
+			'cookie',
+		];
+		foreach ( $extra_sensitive as $extra ) {
+			$lower = strtolower( (string) $extra );
+			if ( ! in_array( $lower, [ 'accept', 'user-agent', 'content-type' ], true ) ) {
+				$blocked[] = $lower;
+			}
+		}
 		foreach ( $headers as $name => $value ) {
-			if ( in_array( strtolower( (string) $name ), [ 'authorization', 'proxy-authorization', 'x-api-key', 'api-key' ], true ) ) {
+			unset( $value );
+			$lower_name = strtolower( (string) $name );
+			if ( in_array( $lower_name, $blocked, true ) ) {
 				unset( $headers[ $name ] );
 			}
 		}

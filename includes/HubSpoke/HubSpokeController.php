@@ -36,9 +36,13 @@ final class HubSpokeController {
 		$this->sources    = new SourceManager( $settings );
 		add_action( 'rest_api_init', [ $this, 'register_routes' ] );
 		add_filter( 'rest_pre_serve_request', [ $this, 'serve_package' ], 10, 4 );
-		add_action( self::RECONCILE_HOOK, [ $this, 'process_reconcile' ] );
-		if ( ! wp_next_scheduled( self::RECONCILE_HOOK ) ) {
-			wp_schedule_event( time() + 60, 'hourly', self::RECONCILE_HOOK );
+		if ( LinkAuthorizer::enabled() ) {
+			add_action( self::RECONCILE_HOOK, [ $this, 'process_reconcile' ] );
+			if ( ! wp_next_scheduled( self::RECONCILE_HOOK ) ) {
+				wp_schedule_event( time() + 60, 'hourly', self::RECONCILE_HOOK );
+			}
+		} elseif ( function_exists( 'wp_next_scheduled' ) && function_exists( 'wp_clear_scheduled_hook' ) && wp_next_scheduled( self::RECONCILE_HOOK ) ) {
+			wp_clear_scheduled_hook( self::RECONCILE_HOOK );
 		}
 	}
 

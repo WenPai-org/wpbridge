@@ -28,6 +28,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 class BridgeClient {
 
 	/**
+	 * 受控下载最大安全重定向跳数（支持 OSS/CDN 预签名 ZIP）
+	 */
+	public const MAX_DOWNLOAD_REDIRECTS = 3;
+
+	/**
 	 * 服务端 URL
 	 *
 	 * @var string
@@ -141,23 +146,79 @@ class BridgeClient {
 		if ( ! is_string( $file ) || '' === $file ) {
 			return new \WP_Error( 'wpbridge_package_temp_failed', __( '无法创建更新包临时文件。', 'wpbridge' ) );
 		}
-		$endpoint = $this->endpoint( 'download', '/api/v1/download/{slug}', $slug );
-		$response = call_user_func(
-			$this->package_transport,
-			$this->server_url . $endpoint,
-			[
-				'method'      => 'GET',
-				'timeout'     => 300,
-				'redirection' => 0,
-				'stream'      => true,
-				'filename'    => $file,
-				'headers'     => [ 'Accept' => 'application/zip', 'Authorization' => 'Bearer ' . $grant ],
-			]
-		);
-		if ( is_wp_error( $response ) ) {
-			wp_delete_file( $file );
-			return $response;
+		$endpoint    = $this->endpoint( 'download', '/api/v1/download/{slug}', $slug );
+		$current_url = $this->server_url . $endpoint;
+		$headers     = [
+			'Accept'        => 'application/zip',
+			'Authorization' => 'Bearer ' . $grant,
+		];
+		$remaining   = self::MAX_DOWNLOAD_REDIRECTS;
+		$response    = null;
+
+		while ( true ) {
+			$response = call_user_func(
+				$this->package_transport,
+				$current_url,
+				[
+					'method'                     => 'GET',
+					'timeout'                    => 300,
+					'redirection'                => 0,
+					'_wpbridge_return_redirects' => true,
+					'stream'                     => true,
+					'filename'                   => $file,
+					'headers'                    => $headers,
+				]
+			);
+			if ( is_wp_error( $response ) ) {
+				wp_delete_file( $file );
+				return $response;
+			}
+
+			$status = (int) wp_remote_retrieve_response_code( $response );
+			if ( ! in_array( $status, [ 301, 302, 303, 307, 308 ], true ) ) {
+				break;
+			}
+
+			if ( $remaining <= 0 ) {
+				wp_delete_file( $file );
+				return new \WP_Error( 'wpbridge_package_too_many_redirects', __( '受保护更新包重定向次数过多。', 'wpbridge' ) );
+			}
+
+			$location = self::extract_redirect_location( $response );
+			if ( '' === $location ) {
+				wp_delete_file( $file );
+				return new \WP_Error( 'wpbridge_safe_http_redirect', __( '远程服务器返回了无效重定向。', 'wpbridge' ) );
+			}
+
+			$next_url = self::resolve_redirect_url( $location, $current_url );
+			if ( is_wp_error( $next_url ) ) {
+				wp_delete_file( $file );
+				return $next_url;
+			}
+
+			if ( 0 !== stripos( $next_url, 'https://' ) ) {
+				wp_delete_file( $file );
+				return new \WP_Error( 'wpbridge_safe_http_downgrade', __( '禁止更新包从 HTTPS 重定向降级到非 HTTPS 地址。', 'wpbridge' ) );
+			}
+
+			if ( ! Validator::is_valid_url( $next_url ) ) {
+				wp_delete_file( $file );
+				return new \WP_Error( 'wpbridge_private_address', __( '更新包重定向目标地址未通过安全校验。', 'wpbridge' ) );
+			}
+
+			if ( self::url_origin( $next_url ) !== self::url_origin( $current_url ) ) {
+				unset( $headers['Authorization'] );
+			}
+
+			if ( is_file( $file ) && ! is_link( $file ) ) {
+				// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- Truncates temporary package file between controlled redirect hops.
+				@file_put_contents( $file, '' );
+			}
+
+			$current_url = $next_url;
+			--$remaining;
 		}
+
 		$status = (int) wp_remote_retrieve_response_code( $response );
 		if ( 200 !== $status ) {
 			wp_delete_file( $file );
@@ -169,6 +230,75 @@ class BridgeClient {
 			return $verified;
 		}
 		return $file;
+	}
+
+	/**
+	 * Extract Location header from a WP HTTP response array/object.
+	 *
+	 * @param mixed $response HTTP response.
+	 * @return string
+	 */
+	private static function extract_redirect_location( $response ): string {
+		if ( function_exists( 'wp_remote_retrieve_header' ) ) {
+			$loc = wp_remote_retrieve_header( $response, 'location' );
+			if ( is_string( $loc ) && '' !== trim( $loc ) ) {
+				return trim( $loc );
+			}
+		}
+		if ( is_array( $response ) && isset( $response['headers'] ) && ( is_array( $response['headers'] ) || $response['headers'] instanceof \Traversable ) ) {
+			foreach ( $response['headers'] as $k => $v ) {
+				if ( 'location' === strtolower( (string) $k ) && is_string( $v ) ) {
+					return trim( $v );
+				}
+			}
+		}
+		return '';
+	}
+
+	/**
+	 * Resolve a redirect Location header relative to base URL.
+	 *
+	 * @param string $location Location value.
+	 * @param string $base     Current hop URL.
+	 * @return string|\WP_Error
+	 */
+	private static function resolve_redirect_url( string $location, string $base ) {
+		if ( 1 === preg_match( '#^https?://#i', $location ) ) {
+			return $location;
+		}
+		$parts = function_exists( 'wp_parse_url' ) ? wp_parse_url( $base ) : parse_url( $base ); // phpcs:ignore WordPress.WP.AlternativeFunctions.parse_url_parse_url -- Fallback only in standalone unit tests.
+		if ( ! is_array( $parts ) || empty( $parts['scheme'] ) || empty( $parts['host'] ) ) {
+			return new \WP_Error( 'wpbridge_safe_http_redirect', __( '无法解析重定向来源。', 'wpbridge' ) );
+		}
+		if ( 0 === strpos( $location, '//' ) ) {
+			return $parts['scheme'] . ':' . $location;
+		}
+		$authority = $parts['scheme'] . '://' . $parts['host'];
+		if ( isset( $parts['port'] ) ) {
+			$authority .= ':' . (int) $parts['port'];
+		}
+		if ( 0 === strpos( $location, '/' ) ) {
+			return $authority . $location;
+		}
+		$path = isset( $parts['path'] ) ? (string) $parts['path'] : '/';
+		return $authority . rtrim( dirname( $path ), '/\\' ) . '/' . $location;
+	}
+
+	/**
+	 * Normalize scheme://host:port origin for cross-origin credential stripping.
+	 *
+	 * @param string $url URL.
+	 * @return string
+	 */
+	private static function url_origin( string $url ): string {
+		$parts = function_exists( 'wp_parse_url' ) ? wp_parse_url( $url ) : parse_url( $url ); // phpcs:ignore WordPress.WP.AlternativeFunctions.parse_url_parse_url -- Fallback only in standalone unit tests.
+		if ( ! is_array( $parts ) ) {
+			return '';
+		}
+		$scheme = strtolower( (string) ( $parts['scheme'] ?? '' ) );
+		$host   = strtolower( (string) ( $parts['host'] ?? '' ) );
+		$port   = (int) ( $parts['port'] ?? ( 'https' === $scheme ? 443 : 80 ) );
+		return $scheme . '://' . $host . ':' . $port;
 	}
 
 	/**

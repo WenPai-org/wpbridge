@@ -118,7 +118,7 @@ class VersionLock {
 		];
 
 		$this->locks = $locks;
-		return update_option( self::OPTION_NAME, $locks );
+		return update_option( self::OPTION_NAME, $locks, false );
 	}
 
 	/**
@@ -136,7 +136,7 @@ class VersionLock {
 
 		unset( $locks[ $item_key ] );
 		$this->locks = $locks;
-		return update_option( self::OPTION_NAME, $locks );
+		return update_option( self::OPTION_NAME, $locks, false );
 	}
 
 	/**

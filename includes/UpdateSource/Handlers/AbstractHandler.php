@@ -87,19 +87,36 @@ abstract class AbstractHandler implements HandlerInterface {
 	}
 
 	/**
+	 * 获取绑定具体请求上下文的请求头（支持 HMAC URL/Method/Body 签名绑定）
+	 *
+	 * @param string $url    请求 URL
+	 * @param string $method HTTP 方法
+	 * @param string $body   请求体
+	 * @return array
+	 */
+	protected function get_headers_for_request( string $url, string $method = 'GET', string $body = '' ): array {
+		$headers = $this->get_headers();
+		if ( SourceModel::AUTH_HMAC === $this->source->get_auth_scheme() ) {
+			$headers = array_merge( $headers, $this->source->get_headers( $url, $method, $body ) );
+		}
+		return $headers;
+	}
+
+	/**
 	 * 测试连通性
 	 *
 	 * @return HealthStatus
 	 */
 	public function test_connection(): HealthStatus {
-		$start = microtime( true );
+		$start     = microtime( true );
+		$check_url = $this->get_check_url();
 
 		$response = $this->http_request(
-			$this->get_check_url(),
+			$check_url,
 			[
 				'method'  => 'GET',
 				'timeout' => $this->timeout,
-				'headers' => $this->get_headers(),
+				'headers' => $this->get_headers_for_request( $check_url, 'GET' ),
 			]
 		);
 
@@ -130,30 +147,47 @@ abstract class AbstractHandler implements HandlerInterface {
 	 * @return array|null
 	 */
 	protected function request( string $url, array $args = [] ): ?array {
+		$this->source->clear_last_error();
+
+		$method   = isset( $args['method'] ) ? strtoupper( (string) $args['method'] ) : 'GET';
+		$req_body = isset( $args['body'] ) && is_string( $args['body'] ) ? $args['body'] : '';
 		$defaults = [
 			'timeout' => $this->timeout,
-			'headers' => $this->get_headers(),
+			'headers' => $this->get_headers_for_request( $url, $method, $req_body ),
 		];
 
-		$args     = wp_parse_args( $args, $defaults );
+		$args           = wp_parse_args( $args, $defaults );
 		$args['method'] = 'GET';
 		$response       = $this->http_request( $url, $args );
 
 		if ( is_wp_error( $response ) ) {
+			$err_code      = (string) $response->get_error_code();
+			$err_msg       = $response->get_error_message() ?: $err_code;
+			$non_retryable = in_array(
+				$err_code,
+				[ 'wpbridge_invalid_url', 'wpbridge_private_address', 'wpbridge_safe_http_downgrade' ],
+				true
+			);
+			$this->source->set_last_error( $err_msg, ! $non_retryable );
 			Logger::error(
 				'请求失败',
 				[
 					'url'   => $this->redact_url( $url ),
-					'error' => $response->get_error_message(),
+					'error' => $err_msg,
 				]
 			);
 			return null;
 		}
 
-		$code = wp_remote_retrieve_response_code( $response );
+		$code = (int) wp_remote_retrieve_response_code( $response );
 		$body = wp_remote_retrieve_body( $response );
 
 		if ( $code < 200 || $code >= 300 ) {
+			if ( $code >= 500 || 429 === $code || 408 === $code ) {
+				$this->source->set_last_error( sprintf( 'HTTP %d', $code ), true );
+			} elseif ( in_array( $code, [ 401, 403 ], true ) || ( 404 === $code && '' !== $this->source->slug ) ) {
+				$this->source->set_last_error( sprintf( 'HTTP %d', $code ), false );
+			}
 			Logger::warning(
 				'请求返回非 2xx 状态码',
 				[
@@ -167,6 +201,7 @@ abstract class AbstractHandler implements HandlerInterface {
 		$data = json_decode( $body, true );
 
 		if ( json_last_error() !== JSON_ERROR_NONE ) {
+			$this->source->set_last_error( 'JSON 解析失败: ' . json_last_error_msg(), false );
 			Logger::error(
 				'JSON 解析失败',
 				[

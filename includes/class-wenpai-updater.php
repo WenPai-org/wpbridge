@@ -77,7 +77,7 @@ class WPBridge_Updater {
 	private $verified_download = null;
 
 	/**
-	 * 守卫这次自己用 download_url() 下载的文件路径；没下载时为空串.
+	 * 守卫这次自己通过 SafeHttpClient 下载的文件路径；没下载时为空串.
 	 *
 	 * 失败时只删这个路径（精确相等才删）；前面 filter 给的路径、symlink 一律不删.
 	 *
@@ -597,10 +597,13 @@ class WPBridge_Updater {
 
 		$file = $local;
 		if ( '' === $file ) {
-			if ( ! function_exists( 'download_url' ) ) {
-				require_once ABSPATH . 'wp-admin/includes/file.php';
+			if ( ! class_exists( '\\WPBridge\\Security\\SafeHttpClient' ) ) {
+				return new WP_Error(
+					'wpbridge_http_client_unavailable',
+					__( 'WPBridge 安全下载组件不可用，已中止自更新安装。', 'wpbridge' )
+				);
 			}
-			$file = download_url( $package, 300 );
+			$file = \WPBridge\Security\SafeHttpClient::download( $package, 300 );
 			if ( is_wp_error( $file ) ) {
 				return $file;
 			}
@@ -610,11 +613,14 @@ class WPBridge_Updater {
 		// 先算摘要再验签：验签后文件再被改动，最后一道检查能发现.
 		$digest   = (string) hash_file( 'sha256', $file );
 		$verified = \WPBridge\Security\PackageIntegrityVerifier::verify_downloaded_file( $file, $record );
+		if ( ! is_wp_error( $verified ) ) {
+			$verified = \WPBridge\Security\PackageIntegrityVerifier::verify_zip_archive( $file );
+		}
 		if ( is_wp_error( $verified ) ) {
 			// 只删守卫自己下载的文件；前面 filter 给的本地文件只拒绝、不删.
 			self::delete_own_download( $file, $this->own_download );
 			$this->own_download = '';
-			$this->log_integrity_event( 'error', 'strict_verify_failed', '严格模式：自更新包签名校验失败，已中止安装', $context, false );
+			$this->log_integrity_event( 'error', 'strict_verify_failed', '严格模式：自更新包签名或归档安全校验失败，已中止安装', $context, false );
 			return $verified;
 		}
 
@@ -627,7 +633,7 @@ class WPBridge_Updater {
 	}
 
 	/**
-	 * 删除守卫自己下载的临时文件：路径必须与记下的 download_url() 返回值完全一致，
+	 * 删除守卫自己下载的临时文件：路径必须与记下的安全下载返回值完全一致，
 	 * 且不是 symlink（被换成 symlink 时只拒绝、不删）.
 	 *
 	 * @param string $path 要删的路径.

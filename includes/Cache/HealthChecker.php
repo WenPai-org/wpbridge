@@ -87,7 +87,7 @@ class HealthChecker {
 
 		// 如果失败，设置冷却
 		if ( ! $status->is_available() ) {
-			$this->set_cooldown( $source->id );
+			$this->set_cooldown( $source->id, $status->error );
 		}
 
 		Logger::debug(
@@ -146,18 +146,26 @@ class HealthChecker {
 	}
 
 	/**
-	 * 设置源冷却
+	 * 设置源冷却（熔断）
 	 *
 	 * @param string $source_id 源 ID
+	 * @param string $reason    触发熔断的错误原因
 	 */
-	private function set_cooldown( string $source_id ): void {
+	public function set_cooldown( string $source_id, string $reason = '' ): void {
 		$this->cache->set( 'cooldown_' . $source_id, time(), self::FAILED_COOLDOWN );
+
+		$existing = $this->get_status( $source_id );
+		if ( null === $existing || $existing->is_available() ) {
+			$failed = HealthStatus::failed( '' !== $reason ? $reason : __( '源请求失败，进入冷却期', 'wpbridge' ) );
+			$this->cache->set( 'health_' . $source_id, $failed, self::FAILED_COOLDOWN );
+		}
 
 		Logger::info(
 			'源进入冷却期',
 			[
 				'source'   => $source_id,
 				'duration' => self::FAILED_COOLDOWN,
+				'reason'   => $reason,
 			]
 		);
 	}
@@ -169,6 +177,7 @@ class HealthChecker {
 	 */
 	public function clear_cooldown( string $source_id ): void {
 		$this->cache->delete( 'cooldown_' . $source_id );
+		$this->cache->delete( 'health_' . $source_id );
 	}
 
 	/**

@@ -36,9 +36,19 @@ class RemoteConfig {
 	const CACHE_KEY = 'wpbridge_remote_config';
 
 	/**
+	 * 失败短负缓存键名
+	 */
+	const FAILURE_CACHE_KEY = 'wpbridge_remote_config_failed';
+
+	/**
 	 * 缓存时间（秒）- 默认 12 小时
 	 */
 	const CACHE_TTL = 43200;
+
+	/**
+	 * 失败负缓存时间（秒）- 5 分钟，避免每次请求 10s 同步阻塞
+	 */
+	const FAILURE_CACHE_TTL = 300;
 
 	/**
 	 * 单例实例
@@ -79,8 +89,14 @@ class RemoteConfig {
 	private function load_config() {
 		// 尝试从缓存加载
 		$cached = get_transient( self::CACHE_KEY );
-		if ( $cached !== false ) {
+		if ( $cached !== false && is_array( $cached ) ) {
 			$this->config = $cached;
+			return;
+		}
+
+		// 检查短负缓存，避免远程故障时每次请求都同步等待超时
+		if ( false !== get_transient( self::FAILURE_CACHE_KEY ) ) {
+			$this->config = $this->get_builtin_config();
 			return;
 		}
 
@@ -88,11 +104,13 @@ class RemoteConfig {
 		$remote = $this->fetch_remote_config();
 		if ( $remote !== null ) {
 			$this->config = $remote;
+			delete_transient( self::FAILURE_CACHE_KEY );
 			set_transient( self::CACHE_KEY, $remote, self::CACHE_TTL );
 			return;
 		}
 
-		// 降级到内置配置
+		// 记录短负缓存并降级到内置配置
+		set_transient( self::FAILURE_CACHE_KEY, time(), self::FAILURE_CACHE_TTL );
 		$this->config = $this->get_builtin_config();
 	}
 
@@ -283,12 +301,18 @@ class RemoteConfig {
 	 */
 	public function refresh() {
 		delete_transient( self::CACHE_KEY );
+		delete_transient( self::FAILURE_CACHE_KEY );
 
 		$remote = $this->fetch_remote_config();
 		if ( $remote !== null ) {
 			$this->config = $remote;
 			set_transient( self::CACHE_KEY, $remote, self::CACHE_TTL );
 			return true;
+		}
+
+		set_transient( self::FAILURE_CACHE_KEY, time(), self::FAILURE_CACHE_TTL );
+		if ( ! is_array( $this->config ) ) {
+			$this->config = $this->get_builtin_config();
 		}
 
 		// 刷新失败，保持当前配置

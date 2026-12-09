@@ -9,6 +9,7 @@ namespace WPBridge\UpdateSource;
 
 use WPBridge\Core\Settings;
 use WPBridge\Core\Logger;
+use WPBridge\Core\SourceRegistry;
 use WPBridge\HubSpoke\CredentialBoundary;
 
 // 防止直接访问
@@ -45,21 +46,83 @@ class SourceManager {
 	}
 
 	/**
-	 * 获取所有源
+	 * 获取所有源（统一读取 wpbridge_sources 与 wpbridge_source_registry）
 	 *
 	 * @return SourceModel[]
 	 */
 	public function get_all(): array {
-		$sources = $this->settings->get_sources();
-		$models  = [];
+		$sources       = $this->settings->get_sources();
+		$models        = [];
+		$registry_rows = class_exists( SourceRegistry::class ) && function_exists( 'get_option' )
+			? get_option( SourceRegistry::OPTION_NAME, [] )
+			: [];
+		$registry_map  = [];
+
+		if ( is_array( $registry_rows ) ) {
+			foreach ( $registry_rows as $reg_row ) {
+				if ( is_array( $reg_row ) && ! empty( $reg_row['source_key'] ) ) {
+					$registry_map[ (string) $reg_row['source_key'] ] = $reg_row;
+				}
+			}
+		}
 
 		foreach ( $sources as $source ) {
-			$model                = SourceModel::from_array( $source );
+			if ( ! is_array( $source ) ) {
+				continue;
+			}
+			$model = SourceModel::from_array( $source );
+			if ( '' === $model->id ) {
+				continue;
+			}
+			if ( isset( $registry_map[ $model->id ] ) ) {
+				$this->enrich_model_from_registry( $model, $registry_map[ $model->id ] );
+			}
 			$models[ $model->id ] = $model;
+		}
+
+		// 合并仅存在于 wpbridge_source_registry 中的非预置、非供应商源（如 hub_spoke 或注册表直写源），避免模板重复渲染预置/供应商项.
+		foreach ( $registry_map as $source_key => $reg_row ) {
+			if ( isset( $models[ $source_key ] ) ) {
+				continue;
+			}
+			$reg_type = (string) ( $reg_row['type'] ?? '' );
+			if ( ! empty( $reg_row['is_preset'] ) || in_array( $reg_type, [ SourceRegistry::TYPE_WPORG, SourceRegistry::TYPE_VENDOR ], true ) ) {
+				continue;
+			}
+			$reg_model = SourceModel::from_registry_entry( $reg_row );
+			if ( null !== $reg_model ) {
+				$models[ $reg_model->id ] = $reg_model;
+			}
 		}
 
 		$this->source_models = $models;
 		return $models;
+	}
+
+	/**
+	 * 用注册表记录补齐 SourceModel 缺失的鉴权方案、密钥或元数据.
+	 *
+	 * @param SourceModel $model   源模型.
+	 * @param array       $reg_row 注册表记录.
+	 */
+	private function enrich_model_from_registry( SourceModel $model, array $reg_row ): void {
+		$reg_meta = is_array( $reg_row['metadata'] ?? null ) ? $reg_row['metadata'] : [];
+		if ( ! empty( $reg_meta ) ) {
+			$model->metadata = array_merge( $reg_meta, $model->metadata );
+		}
+		$auth_type = strtolower( trim( (string) ( $reg_row['auth_type'] ?? '' ) ) );
+		if ( '' !== $auth_type && SourceRegistry::AUTH_NONE !== $auth_type && '' === $model->get_auth_scheme() ) {
+			$model->metadata['auth_scheme'] = $auth_type;
+		}
+		if ( ( '' === $model->auth_token || '***REDACTED***' === $model->auth_token ) && ! empty( $reg_row['auth_secret_ref'] ) ) {
+			$secret = SourceModel::read_secret_option( (string) $reg_row['auth_secret_ref'] );
+			if ( '' !== $secret ) {
+				$model->auth_token = $secret;
+			}
+		}
+		if ( '' === $model->slug && ! empty( $reg_row['slug'] ) ) {
+			$model->slug = (string) $reg_row['slug'];
+		}
 	}
 
 	/**
@@ -104,12 +167,35 @@ class SourceManager {
 			return $this->source_models[ $id ];
 		}
 
-		$source = $this->settings->get_source( $id );
-		if ( null === $source ) {
-			return null;
+		$source       = $this->settings->get_source( $id );
+		$registry_row = null;
+		if ( class_exists( SourceRegistry::class ) && function_exists( 'get_option' ) ) {
+			$registry_rows = get_option( SourceRegistry::OPTION_NAME, [] );
+			if ( is_array( $registry_rows ) ) {
+				foreach ( $registry_rows as $candidate ) {
+					if ( is_array( $candidate ) && ( $candidate['source_key'] ?? '' ) === $id ) {
+						$registry_row = $candidate;
+						break;
+					}
+				}
+			}
 		}
 
-		$model                      = SourceModel::from_array( $source );
+		if ( null === $source ) {
+			if ( null === $registry_row ) {
+				return null;
+			}
+			$reg_model = SourceModel::from_registry_entry( $registry_row );
+			if ( null !== $reg_model ) {
+				$this->source_models[ $id ] = $reg_model;
+			}
+			return $reg_model;
+		}
+
+		$model = SourceModel::from_array( $source );
+		if ( null !== $registry_row ) {
+			$this->enrich_model_from_registry( $model, $registry_row );
+		}
 		$this->source_models[ $id ] = $model;
 		return $model;
 	}

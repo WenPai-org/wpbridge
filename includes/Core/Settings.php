@@ -58,12 +58,12 @@ class Settings {
 	public function init_defaults(): void {
 		// 初始化基础设置
 		if ( false === get_option( self::OPTION_SETTINGS ) ) {
-			update_option( self::OPTION_SETTINGS, $this->defaults );
+			update_option( self::OPTION_SETTINGS, $this->defaults, false );
 		}
 
 		// 初始化更新源（包含预置源）
 		if ( false === get_option( self::OPTION_SOURCES ) ) {
-			update_option( self::OPTION_SOURCES, $this->get_preset_sources() );
+			update_option( self::OPTION_SOURCES, $this->get_preset_sources(), false );
 		}
 
 		// 初始化 AI 设置
@@ -75,7 +75,8 @@ class Settings {
 					'mode'            => 'disabled',
 					'whitelist'       => [ 'api.openai.com', 'api.anthropic.com' ],
 					'custom_endpoint' => '',
-				]
+				],
+				false
 			);
 		}
 	}
@@ -144,7 +145,7 @@ class Settings {
 			$updated = $settings;
 			$updated[ $key ] = $value;
 			$this->cached_settings = $updated;
-			return update_option( self::OPTION_SETTINGS, $updated );
+			return update_option( self::OPTION_SETTINGS, $updated, false );
 		} );
 	}
 
@@ -159,7 +160,7 @@ class Settings {
 		$merged  = wp_parse_args( $settings, $current );
 		return CredentialBoundary::guarded_write( $settings, $current, function () use ( $merged ): bool {
 			$this->cached_settings = $merged;
-			return update_option( self::OPTION_SETTINGS, $merged );
+			return update_option( self::OPTION_SETTINGS, $merged, false );
 		} );
 	}
 
@@ -241,7 +242,7 @@ class Settings {
 
 		return CredentialBoundary::guarded_write( $source, [], function () use ( $sources ): bool {
 			$this->cached_sources = $sources;
-			return update_option( self::OPTION_SOURCES, $sources );
+			return update_option( self::OPTION_SOURCES, $sources, false );
 		} );
 	}
 
@@ -260,7 +261,7 @@ class Settings {
 				$sources[ $index ]    = wp_parse_args( $data, $source );
 				return CredentialBoundary::guarded_write( $data, $source, function () use ( $sources ): bool {
 					$this->cached_sources = $sources;
-					return update_option( self::OPTION_SOURCES, $sources );
+					return update_option( self::OPTION_SOURCES, $sources, false );
 				} );
 			}
 		}
@@ -288,7 +289,7 @@ class Settings {
 				$sources = array_values( $sources ); // 重新索引
 				return CredentialBoundary::guarded_write( [], $source, function () use ( $sources ): bool {
 					$this->cached_sources = $sources;
-					return update_option( self::OPTION_SOURCES, $sources );
+					return update_option( self::OPTION_SOURCES, $sources, false );
 				} );
 			}
 		}
@@ -311,7 +312,7 @@ class Settings {
 				$sources[ $index ] = $updated;
 				return CredentialBoundary::guarded_write( $updated, $enabled ? [] : $source, function () use ( $sources ): bool {
 					$this->cached_sources = $sources;
-					return update_option( self::OPTION_SOURCES, $sources );
+					return update_option( self::OPTION_SOURCES, $sources, false );
 				} );
 			}
 		}
@@ -344,7 +345,7 @@ class Settings {
 	public function update_ai_settings( array $settings ): bool {
 		$current = $this->get_ai_settings();
 		$merged  = wp_parse_args( $settings, $current );
-		return update_option( self::OPTION_AI_SETTINGS, $merged );
+		return update_option( self::OPTION_AI_SETTINGS, $merged, false );
 	}
 
 	/**

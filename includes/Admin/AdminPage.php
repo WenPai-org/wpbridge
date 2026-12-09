@@ -258,6 +258,14 @@ class AdminPage {
 			}
 		}
 		$source->metadata = $existing ? (array) $existing->metadata : [];
+		$posted_scheme    = sanitize_key( (string) $this->post_value( 'auth_scheme', $this->post_value( 'auth_type', '' ) ) );
+		if ( '' !== $posted_scheme && in_array( $posted_scheme, SourceModel::ALLOWED_AUTH_SCHEMES, true ) ) {
+			$source->metadata['auth_scheme'] = $posted_scheme;
+		}
+		$posted_header = sanitize_text_field( (string) $this->post_value( 'auth_header', '' ) );
+		if ( '' !== $posted_header && 1 === preg_match( '/^[A-Za-z0-9][A-Za-z0-9-]{0,63}$/', $posted_header ) ) {
+			$source->metadata['auth_header'] = $posted_header;
+		}
 		if ( SourceType::BRIDGE_SERVER !== $source->type ) {
 			foreach ( [ 'license_server_url', 'update_device_id', 'update_private_key', 'update_site_url', 'update_product_slug', 'update_bridge_url' ] as $metadata_key ) {
 				unset( $source->metadata[ $metadata_key ] );
@@ -582,13 +590,17 @@ class AdminPage {
 							),
 						]
 					);
+					return;
 				}
 			}
 
-			// 自动识别类型
-			$host = wp_parse_url( $api_url, PHP_URL_HOST );
-			$path = wp_parse_url( $api_url, PHP_URL_PATH ) ?? '';
-			if ( strpos( $path, '/wp-json/bridge/v1' ) !== false ) {
+			// 优先采用显式提交的合法源类型，未提交时自动识别类型
+			$host        = wp_parse_url( $api_url, PHP_URL_HOST );
+			$path        = wp_parse_url( $api_url, PHP_URL_PATH ) ?? '';
+			$posted_type = sanitize_key( (string) $this->post_value( 'type', '' ) );
+			if ( '' !== $posted_type && SourceType::is_valid( $posted_type ) ) {
+				$type = $posted_type;
+			} elseif ( strpos( $path, '/wp-json/bridge/v1' ) !== false ) {
 				$type = SourceType::BRIDGE_SERVER;
 			} elseif ( $host && strpos( $host, 'github.com' ) !== false ) {
 				$type = SourceType::GITHUB;
@@ -598,29 +610,39 @@ class AdminPage {
 				$type = SourceType::GITEE;
 			} elseif ( $host && strpos( $host, 'feicode.com' ) !== false ) {
 				$type = 'wenpai_git';
-			} elseif ( preg_match( '/\.zip$/i', wp_parse_url( $api_url, PHP_URL_PATH ) ?? '' ) ) {
+			} elseif ( preg_match( '/\.zip$/i', $path ) ) {
 				$type = SourceType::ZIP;
 			} else {
 				$type = SourceType::JSON;
 			}
 
+			$posted_priority  = $this->post_value( 'priority', '' );
+			$posted_enabled   = $this->post_value( 'enabled', null );
 			$source           = new SourceModel();
 			$source->type     = $type;
 			$source->api_url  = $api_url;
-			$source->enabled  = true;
-			$source->priority = 50;
+			$source->enabled  = null === $posted_enabled ? true : ! empty( $posted_enabled );
+			$source->priority = '' !== (string) $posted_priority ? max( 1, min( 100, (int) $posted_priority ) ) : 50;
 
-			// 自动提取 slug
-			$path = trim( wp_parse_url( $api_url, PHP_URL_PATH ) ?? '', '/' );
-			if ( preg_match( '#([^/]+)/([^/]+?)(?:\.git)?$#', $path, $m ) ) {
-				$slug_candidate = sanitize_title( $m[2] );
-				if ( ! empty( $slug_candidate ) ) {
-					$source->slug = $slug_candidate;
+			// 优先采用显式 slug，否则从非 API 版本路径自动提取 slug
+			$posted_slug = sanitize_title( (string) $this->post_value( 'slug', '' ) );
+			if ( '' !== $posted_slug ) {
+				$source->slug = $posted_slug;
+			} else {
+				$trimmed_path = trim( $path, '/' );
+				if ( SourceType::BRIDGE_SERVER !== $type && ! preg_match( '#^api/v\d+$#i', $trimmed_path ) && preg_match( '#([^/]+)/([^/]+?)(?:\.git)?$#', $trimmed_path, $m ) ) {
+					$slug_candidate = sanitize_title( $m[2] );
+					if ( ! empty( $slug_candidate ) ) {
+						$source->slug = $slug_candidate;
+					}
 				}
 			}
 
-			// 自动生成名称
-			if ( $type === SourceType::BRIDGE_SERVER ) {
+			// 优先采用显式名称，否则自动生成名称
+			$posted_name = sanitize_text_field( (string) $this->post_value( 'name', '' ) );
+			if ( '' !== $posted_name ) {
+				$source->name = $posted_name;
+			} elseif ( $type === SourceType::BRIDGE_SERVER ) {
 				$source->name = $host ? sprintf( /* translators: %s: Bridge server host */ __( 'Bridge: %s', 'wpbridge' ), $host ) : __( 'Bridge Server', 'wpbridge' );
 			} elseif ( ! empty( $source->slug ) ) {
 				$source->name = ucwords( str_replace( [ '-', '_' ], ' ', $source->slug ) );
@@ -628,13 +650,26 @@ class AdminPage {
 				$source->name = $host ?: __( '自定义源', 'wpbridge' );
 			}
 
-			// 推断 item_type
-			$slug_lower        = strtolower( $source->slug . ' ' . $source->name );
-			$source->item_type = ( strpos( $slug_lower, 'theme' ) !== false ) ? 'theme' : 'plugin';
+			// 优先采用显式 item_type，否则推断
+			$posted_item_type = sanitize_key( (string) $this->post_value( 'item_type', '' ) );
+			if ( in_array( $posted_item_type, [ 'plugin', 'theme' ], true ) ) {
+				$source->item_type = $posted_item_type;
+			} else {
+				$slug_lower        = strtolower( $source->slug . ' ' . $source->name );
+				$source->item_type = ( strpos( $slug_lower, 'theme' ) !== false ) ? 'theme' : 'plugin';
+			}
 
-			// 加密 token
+			// 加密 token 与可选鉴权方案
 			if ( ! empty( $raw_token ) ) {
 				$source->auth_token = Encryption::encrypt( $raw_token );
+			}
+			$posted_scheme = sanitize_key( (string) $this->post_value( 'auth_scheme', $this->post_value( 'auth_type', '' ) ) );
+			if ( '' !== $posted_scheme && in_array( $posted_scheme, SourceModel::ALLOWED_AUTH_SCHEMES, true ) ) {
+				$source->metadata['auth_scheme'] = $posted_scheme;
+			}
+			$posted_header = sanitize_text_field( (string) $this->post_value( 'auth_header', '' ) );
+			if ( '' !== $posted_header && 1 === preg_match( '/^[A-Za-z0-9][A-Za-z0-9-]{0,63}$/', $posted_header ) ) {
+				$source->metadata['auth_header'] = $posted_header;
 			}
 
 			// 验证
@@ -644,12 +679,13 @@ class AdminPage {
 				return;
 			}
 
-			// 保存
+			// 保存并同步至 SourceRegistry，消除双选项分裂
 			$result = $this->source_manager->add( $source );
 			if ( ! $result ) {
 				wp_send_json_error( [ 'message' => __( '保存失败', 'wpbridge' ) ] );
 				return;
 			}
+			$this->sync_source_to_registry( $source );
 
 			wp_send_json_success(
 				[
@@ -811,60 +847,34 @@ class AdminPage {
 	}
 
 	/**
-	 * 同步更新源到 SourceRegistry（方案 B）
+	 * 同步更新源到 SourceRegistry（方案 B，无损保留 BRIDGE_SERVER/slug/metadata/auth_type）
 	 *
 	 * @param SourceModel $source 源模型
 	 */
 	private function sync_source_to_registry( SourceModel $source ): void {
 		$registry = new SourceRegistry();
-		$existing = $registry->get( $source->id );
+		$existing = $registry->get_stored( $source->id );
+		$data     = SourceRegistry::model_to_registry_data( $source, $existing );
 
-		$type_map = [
-			SourceType::JSON        => SourceRegistry::TYPE_JSON,
-			SourceType::GITHUB      => SourceRegistry::TYPE_GIT,
-			SourceType::GITLAB      => SourceRegistry::TYPE_GIT,
-			SourceType::GITEE       => SourceRegistry::TYPE_GIT,
-			SourceType::WENPAI_GIT  => SourceRegistry::TYPE_GIT,
-			SourceType::ZIP         => SourceRegistry::TYPE_CUSTOM,
-			SourceType::ARKPRESS    => SourceRegistry::TYPE_ARKPRESS,
-			SourceType::ASPIRECLOUD => SourceRegistry::TYPE_CUSTOM,
-			SourceType::FAIR        => SourceRegistry::TYPE_FAIR,
-			SourceType::PUC         => SourceRegistry::TYPE_CUSTOM,
-		];
+		$auth_secret_ref = (string) ( $existing['auth_secret_ref'] ?? '' );
+		$token           = $this->decrypt_auth_token( $source->auth_token );
 
-		$base_url = '';
-		$parsed   = wp_parse_url( $source->api_url );
-		if ( ! empty( $parsed['scheme'] ) && ! empty( $parsed['host'] ) ) {
-			$base_url = $parsed['scheme'] . '://' . $parsed['host'];
-			if ( ! empty( $parsed['port'] ) ) {
-				$base_url .= ':' . $parsed['port'];
-			}
-		}
-
-		$auth_type       = $existing['auth_type'] ?? SourceRegistry::AUTH_NONE;
-		$auth_secret_ref = $existing['auth_secret_ref'] ?? '';
-
-		$token = $this->decrypt_auth_token( $source->auth_token );
 		if ( '' !== $token ) {
-			if ( empty( $auth_secret_ref ) ) {
+			if ( '' === $auth_secret_ref ) {
 				$auth_secret_ref = 'secret_' . wp_generate_uuid4();
 			}
 			self::save_source_secret( $auth_secret_ref, Encryption::encrypt( $token ) );
-			$auth_type = SourceRegistry::AUTH_TOKEN;
+			$data['auth_secret_ref'] = $auth_secret_ref;
+			if ( '' === $data['auth_type'] || SourceRegistry::AUTH_NONE === $data['auth_type'] ) {
+				$data['auth_type'] = SourceRegistry::AUTH_TOKEN;
+			}
+		} elseif ( '' === $source->auth_token ) {
+			if ( '' !== $auth_secret_ref ) {
+				self::delete_source_secret( $auth_secret_ref );
+			}
+			$data['auth_secret_ref'] = '';
+			$data['auth_type']       = SourceRegistry::AUTH_NONE;
 		}
-
-		$data = [
-			'name'             => $source->name,
-			'type'             => $type_map[ $source->type ] ?? SourceRegistry::TYPE_CUSTOM,
-			'base_url'         => $base_url,
-			'api_url'          => $source->api_url,
-			'enabled'          => $source->enabled,
-			'default_priority' => $source->priority,
-			'auth_type'        => $auth_type,
-			'auth_secret_ref'  => $auth_secret_ref,
-			'headers'          => [],
-			'is_preset'        => false,
-		];
 
 		if ( $existing ) {
 			$registry->update( $source->id, $data );
@@ -1126,7 +1136,7 @@ class AdminPage {
 		}
 
 		// 验证源类型白名单
-		$allowed_types = [ 'json', 'github', 'gitlab', 'gitee', 'wenpai_git', 'zip', 'arkpress', 'aspirecloud', 'fair', 'puc' ];
+		$allowed_types = [ 'json', 'github', 'gitlab', 'gitee', 'wenpai_git', 'zip', 'arkpress', 'aspirecloud', 'fair', 'puc', 'bridge_server' ];
 		if ( ! in_array( $type, $allowed_types, true ) ) {
 			$type = 'json';
 		}
@@ -1259,7 +1269,7 @@ class AdminPage {
 				}
 
 				// 验证源类型白名单
-				$allowed_types = [ 'json', 'github', 'gitlab', 'gitee', 'wenpai_git', 'zip', 'arkpress', 'aspirecloud', 'fair', 'puc' ];
+				$allowed_types = [ 'json', 'github', 'gitlab', 'gitee', 'wenpai_git', 'zip', 'arkpress', 'aspirecloud', 'fair', 'puc', 'bridge_server' ];
 				if ( ! in_array( $type, $allowed_types, true ) ) {
 					$type = 'json';
 				}

@@ -23,6 +23,7 @@ $package_lock = json_decode( (string) file_get_contents( $root . '/package-lock.
 preg_match( '/^ \* Version:\s*(\S+)/m', $main, $header_match );
 preg_match( "/define\( 'WPBRIDGE_VERSION', '([^']+)' \)/", $main, $constant_match );
 preg_match( '/^ \* Requires at least:\s*(\S+)/m', $main, $requires_wp_match );
+preg_match( '/^ \* Tested up to:\s*(\S+)/m', $main, $plugin_tested_match );
 preg_match( '/^ \* Requires PHP:\s*(\S+)/m', $main, $requires_php_match );
 preg_match( '/^ \* Update URI:\s*(\S+)/m', $main, $update_uri_match );
 preg_match( '/^Stable tag:\s*(\S+)/m', $readme, $stable_match );
@@ -45,7 +46,8 @@ $assert( '5.9' === ( $requires_wp_match[1] ?? null ), 'Plugin minimum WordPress 
 $assert( ( $requires_wp_match[1] ?? null ) === ( $readme_wp_match[1] ?? null ), 'Plugin and readme minimum WordPress versions match' );
 $assert( '7.4' === ( $requires_php_match[1] ?? null ), 'Plugin minimum PHP version is 7.4' );
 $assert( ( $requires_php_match[1] ?? null ) === ( $readme_php_match[1] ?? null ), 'Plugin and readme minimum PHP versions match' );
-$assert( '7.0' === ( $tested_match[1] ?? null ), 'Readme tested WordPress version is 7.0' );
+$assert( '7.2' === ( $tested_match[1] ?? null ), 'Readme tested WordPress version is 7.2' );
+$assert( ( $plugin_tested_match[1] ?? null ) === ( $tested_match[1] ?? null ), 'Plugin and readme tested WordPress versions match' );
 $assert( 'https://updates.wenpai.net' === ( $update_uri_match[1] ?? null ), 'Private Update URI is exact and HTTPS' );
 
 $uninstall = (string) file_get_contents( $root . '/uninstall.php' );

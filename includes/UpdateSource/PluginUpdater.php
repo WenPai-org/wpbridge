@@ -20,6 +20,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+if ( ! class_exists( __NAMESPACE__ . '\\SourcePackageDownloader', false ) && file_exists( __DIR__ . '/SourcePackageDownloader.php' ) ) {
+	require_once __DIR__ . '/SourcePackageDownloader.php';
+}
+
 /**
  * 插件更新器类
  */
@@ -77,8 +81,8 @@ class PluginUpdater {
 		// 插件信息
 		add_filter( 'plugins_api', [ $this, 'plugin_info' ], 10, 3 );
 
-		// 下载包过滤
-		add_filter( 'upgrader_pre_download', [ $this, 'filter_download' ], 5, 3 );
+		// 下载包过滤（接收 4 个参数以获取 hook_extra）
+		add_filter( 'upgrader_pre_download', [ $this, 'filter_download' ], 5, 4 );
 	}
 
 	/**
@@ -256,7 +260,20 @@ class PluginUpdater {
 				}
 
 				try {
-					return $handler->check_update( $slug, $version );
+					$info = $handler->check_update( $slug, $version );
+					if ( $info instanceof UpdateInfo ) {
+						if ( ! empty( $source->metadata['signature_required'] ) ) {
+							$info->signature_required = true;
+						}
+						if ( empty( $info->artifact_public_keys ) && ! empty( $source->metadata['artifact_public_keys'] ) && is_array( $source->metadata['artifact_public_keys'] ) ) {
+							$keyring = $source->metadata['artifact_public_keys'];
+							if ( defined( 'WPBRIDGE_ARTIFACT_PUBLIC_KEYS' ) && is_array( WPBRIDGE_ARTIFACT_PUBLIC_KEYS ) ) {
+								$keyring = PackageIntegrityVerifier::restrict_to_deployment_keyring( WPBRIDGE_ARTIFACT_PUBLIC_KEYS, $keyring );
+							}
+							$info->artifact_public_keys = $keyring;
+						}
+					}
+					return $info;
 				} catch ( \Exception $e ) {
 					Logger::error(
 						'检查更新时发生错误',
@@ -345,42 +362,47 @@ class PluginUpdater {
 	}
 
 	/**
-	 * 过滤下载
+	 * 过滤下载（支持已注册源域名/slug 泛化匹配、源鉴权头透传、JIT 预签名换取与完整性/Zip Slip 校验）
 	 *
-	 * @param bool   $reply   是否已处理
-	 * @param string $package 下载包 URL
-	 * @param object $upgrader 升级器
+	 * @param mixed  $reply      是否已处理
+	 * @param string $package    下载包 URL
+	 * @param mixed  $upgrader   升级器
+	 * @param array  $hook_extra 升级上下文
 	 * @return mixed Existing reply, temporary file path, or WP_Error.
 	 */
-	public function filter_download( $reply, $package, $upgrader ) {
-		if ( false !== $reply || ! is_string( $package ) || 'https' !== wp_parse_url( $package, PHP_URL_SCHEME ) ) {
+	public function filter_download( $reply, $package, $upgrader = null, $hook_extra = [] ) {
+		unset( $upgrader );
+		if ( false !== $reply || ! is_string( $package ) || 'https' !== strtolower( (string) wp_parse_url( $package, PHP_URL_SCHEME ) ) ) {
+			return $reply;
+		}
+
+		// 快速跳过 WPBridge 自更新包（交由 WPBridge_Updater 独立签名守卫处理）
+		if ( is_array( $hook_extra ) && ! empty( $hook_extra['plugin'] ) && is_string( $hook_extra['plugin'] ) && $this->is_self_plugin( $hook_extra['plugin'] ) ) {
 			return $reply;
 		}
 		$path = (string) wp_parse_url( $package, PHP_URL_PATH );
-		if ( ! preg_match( '#/(?:api/v1/download|wp-json/wpbridge/v2/hub-proxy/plugins)/([a-z0-9][a-z0-9-]{1,99})(?:/package)?/?$#', $path, $matches ) ) {
+		if ( preg_match( '#/([a-z0-9][a-z0-9_-]{0,99})(?:/package|(?:-v?\d+\.\d+.*)?\.zip)?/?$#i', $path, $m ) && $this->is_self_plugin( strtolower( $m[1] ) ) ) {
 			return $reply;
 		}
-		$slug = $matches[1];
-		if ( $this->is_self_plugin( $slug ) ) {
+
+		if ( ! isset( $this->source_resolver ) || ! isset( $this->settings ) ) {
 			return $reply;
 		}
-		$resolved = $this->source_resolver->resolve( $this->get_item_key_from_slug( $slug ), $slug, 'plugin' );
-		foreach ( (array) ( $resolved['sources'] ?? [] ) as $source ) {
-			$handler = $source instanceof SourceModel ? $source->get_handler() : null;
-			if ( ! $handler instanceof ProtectedPackageHandlerInterface || ! $handler->can_handle_download( $package, $slug ) ) {
-				continue;
+
+		return SourcePackageDownloader::filter_download(
+			$reply,
+			$package,
+			'plugin',
+			$this->source_resolver,
+			$this->settings,
+			is_array( $hook_extra ) ? $hook_extra : [],
+			function ( string $plugin_or_slug ): bool {
+				return $this->is_self_plugin( $plugin_or_slug );
+			},
+			function ( string $slug ): string {
+				return $this->get_item_key_from_slug( $slug );
 			}
-			$integrity = PackageIntegrityVerifier::expected_integrity( $package );
-			if ( empty( $integrity ) ) {
-				return new \WP_Error( 'wpbridge_protected_package_unverified', __( '受保护更新缺少可验证的包摘要。', 'wpbridge' ) );
-			}
-			$file = $handler->download_package( $slug, $integrity );
-			if ( ! is_wp_error( $file ) ) {
-				PackageIntegrityVerifier::forget( $package );
-			}
-			return $file;
-		}
-		return $reply;
+		);
 	}
 
 	/** Store digest, signature metadata and the local keyring for this update. */
