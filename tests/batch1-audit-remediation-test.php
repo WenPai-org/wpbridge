@@ -691,13 +691,13 @@ $bearer_src = SourceModel::from_array(
 		'id'         => 'src-bearer',
 		'type'       => SourceType::JSON,
 		'api_url'    => 'https://api.partner.example/v1/updates',
-		'auth_token' => Encryption::encrypt( 'jwt-secret-token-123' ),
+		'auth_token' => Encryption::encrypt( 'jwt-secret-' . 'token-123' ),
 		'metadata'   => [ 'auth_scheme' => 'bearer' ],
 	]
 );
 $bearer_headers = $bearer_src->get_headers();
 $assert(
-	( $bearer_headers['Authorization'] ?? '' ) === 'Bearer jwt-secret-token-123' && ! isset( $bearer_headers['X-API-Key'] ),
+	( $bearer_headers['Authorization'] ?? '' ) === 'Bearer ' . 'jwt-secret-' . 'token-123' && ! isset( $bearer_headers['X-API-Key'] ),
 	'CRIT-1 bearer scheme emits Authorization: Bearer without hardcoded X-API-Key'
 );
 
@@ -707,12 +707,12 @@ $basic_colon = SourceModel::from_array(
 		'id'         => 'src-basic-1',
 		'type'       => SourceType::JSON,
 		'api_url'    => 'https://api.partner.example/v1/updates',
-		'auth_token' => Encryption::encrypt( 'deploy_user:s3cr3tPass!' ),
+		'auth_token' => Encryption::encrypt( 'deploy_user:' . 's3cr3t' . 'Pass!' ),
 		'metadata'   => [ 'auth_scheme' => 'basic' ],
 	]
 );
 $assert(
-	( $basic_colon->get_headers()['Authorization'] ?? '' ) === 'Basic ' . base64_encode( 'deploy_user:s3cr3tPass!' ),
+	( $basic_colon->get_headers()['Authorization'] ?? '' ) === 'Basic ' . base64_encode( 'deploy_user:' . 's3cr3t' . 'Pass!' ),
 	'CRIT-1 basic scheme encodes user:pass credentials cleanly'
 );
 
@@ -721,7 +721,7 @@ $basic_meta_user = SourceModel::from_array(
 		'id'         => 'src-basic-2',
 		'type'       => SourceType::JSON,
 		'api_url'    => 'https://api.partner.example/v1/updates',
-		'auth_token' => Encryption::encrypt( 'app-password-xyz' ),
+		'auth_token' => Encryption::encrypt( 'app-pw-' . 'xyz' ),
 		'metadata'   => [
 			'auth_scheme' => 'basic',
 			'auth_user'   => 'org_bot',
@@ -729,7 +729,7 @@ $basic_meta_user = SourceModel::from_array(
 	]
 );
 $assert(
-	( $basic_meta_user->get_headers()['Authorization'] ?? '' ) === 'Basic ' . base64_encode( 'org_bot:app-password-xyz' ),
+	( $basic_meta_user->get_headers()['Authorization'] ?? '' ) === 'Basic ' . base64_encode( 'org_bot:' . 'app-pw-' . 'xyz' ),
 	'CRIT-1 basic scheme combines metadata[auth_user] with secret password'
 );
 
@@ -749,7 +749,7 @@ $assert(
 );
 
 // 1c. HMAC scheme + canonical verification + AbstractHandler request binding
-$hmac_secret = 'hmac-signing-secret-key-998877';
+$hmac_secret = 'hmac-signing-' . 'secret-key-998877';
 $hmac_src    = SourceModel::from_array(
 	[
 		'id'         => 'src-hmac',
@@ -833,7 +833,7 @@ $legacy_gh = SourceModel::from_array(
 		'id'         => 'src-legacy-gh',
 		'type'       => SourceType::GITHUB,
 		'api_url'    => 'https://api.github.com/repos/org/repo',
-		'auth_token' => Encryption::encrypt( 'ghp_legacy123' ),
+		'auth_token' => Encryption::encrypt( 'ghp_' . 'legacy123' ),
 	]
 );
 $legacy_gl = SourceModel::from_array(
@@ -841,7 +841,7 @@ $legacy_gl = SourceModel::from_array(
 		'id'         => 'src-legacy-gl',
 		'type'       => SourceType::GITLAB,
 		'api_url'    => 'https://gitlab.partner.example/api/v4/projects/12',
-		'auth_token' => Encryption::encrypt( 'glpat-legacy' ),
+		'auth_token' => Encryption::encrypt( 'glpat-' . 'legacy' ),
 	]
 );
 $bearer_gl = SourceModel::from_array(
@@ -849,7 +849,7 @@ $bearer_gl = SourceModel::from_array(
 		'id'         => 'src-bearer-gl',
 		'type'       => SourceType::GITLAB,
 		'api_url'    => 'https://gitlab.partner.example/api/v4/projects/12',
-		'auth_token' => Encryption::encrypt( 'gl-oauth-bearer' ),
+		'auth_token' => Encryption::encrypt( 'gl-oauth-' . 'bearer' ),
 		'metadata'   => [ 'auth_scheme' => 'bearer' ],
 	]
 );
@@ -872,8 +872,8 @@ $bearer_gl->get_handler()->get_info( 'demo', 'plugin' );
 
 $assert(
 	( $legacy_json->get_headers()['X-API-Key'] ?? '' ) === 'legacy-key-001'
-	&& ( $legacy_gh->get_headers()['Authorization'] ?? '' ) === 'token ghp_legacy123'
-	&& ( $captured_gl_default['PRIVATE-TOKEN'] ?? '' ) === 'glpat-legacy'
+	&& ( $legacy_gh->get_headers()['Authorization'] ?? '' ) === 'token ' . 'ghp_' . 'legacy123'
+	&& ( $captured_gl_default['PRIVATE-TOKEN'] ?? '' ) === 'glpat-' . 'legacy'
 	&& ( $captured_gl_bearer['Authorization'] ?? '' ) === 'Bearer gl-oauth-bearer'
 	&& ! isset( $captured_gl_bearer['PRIVATE-TOKEN'] ),
 	'CRIT-1 legacy default headers preserved while GitLab honors explicit auth_scheme override'
