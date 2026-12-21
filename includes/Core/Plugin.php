@@ -236,6 +236,9 @@ class Plugin {
 					'rematched'                 => __( '商城产品重新匹配完成', 'wpbridge' ),
 					'version_locked'            => __( '已锁定当前版本', 'wpbridge' ),
 					'version_unlocked'          => __( '已解除版本锁定', 'wpbridge' ),
+					'confirm_rollback'          => __( '确定回退到该历史快照吗？当前目录文件将被旧版本覆盖。', 'wpbridge' ),
+					'rollback_done'             => __( '已回退到所选快照版本', 'wpbridge' ),
+					'no_backups'                => __( '暂无本地升级快照，开启自动备份后每次升级前自动保留。', 'wpbridge' ),
 				],
 			]
 		);

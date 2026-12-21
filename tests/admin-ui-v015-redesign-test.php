@@ -88,6 +88,7 @@ function apply_filters( string $tag, $value, ...$extra ) {
 	return $value;
 }
 function __( $t, $d = '' ) { unset( $d ); return (string) $t; }
+function wp_using_ext_object_cache() { return false; }
 function esc_html__( $t, $d = '' ) { unset( $d ); return htmlspecialchars( (string) $t, ENT_QUOTES, 'UTF-8' ); }
 function esc_attr__( $t, $d = '' ) { unset( $d ); return htmlspecialchars( (string) $t, ENT_QUOTES, 'UTF-8' ); }
 function esc_html_e( $t, $d = '' ): void { echo esc_html__( $t, $d ); }
@@ -212,12 +213,14 @@ $refactored_files = [
 	'includes/CLI/BridgeCommand.php',
 	'includes/Admin/SuiteIntegration.php',
 	'includes/Admin/AdminPage.php',
+	'includes/Admin/ViewData.php',
 	'includes/Admin/SourceAjaxController.php',
 	'includes/Admin/ProjectAjaxController.php',
 	'includes/Admin/VendorPackageInstaller.php',
 	'includes/Admin/VendorAdmin.php',
 	'templates/admin/main.php',
 	'templates/admin/source-editor.php',
+	'templates/admin/partials/source-drawers.php',
 	'templates/admin/tabs/overview.php',
 	'templates/admin/tabs/sources.php',
 	'templates/admin/tabs/projects.php',
@@ -278,12 +281,12 @@ ob_start();
 include WPBRIDGE_PATH . 'templates/admin/source-editor.php';
 $pages['editor'] = (string) ob_get_clean();
 
-$assert( false !== strpos( $pages['overview'], '活跃更新源' ) && false !== strpos( $pages['overview'], '已连接更新源状态' ) && false !== strpos( $pages['overview'], '核心更新与安全摘要' ), 'Overview tab renders 4 statbar metrics + connected sources + core security summary' );
+$assert( false !== strpos( $pages['overview'], '全站扩展来源分布' ) && false !== strpos( $pages['overview'], '解析路由优先级' ) && false !== strpos( $pages['overview'], '更新队列与安全快照' ) && false === strpos( $pages['overview'], 'wenpai-quick-bar' ), 'Overview tab renders native supply distribution, resolution pipeline & rollback snapshots without nav-duplicating quick_bar' );
 $assert( false === strpos( $pages['overview'], '快速开始' ) && false === strpos( $pages['overview'], '常用操作' ), 'Overview tab eliminates quick-start and common-actions clutter' );
-$assert( false !== strpos( $pages['sources'], '授权商城源' ) && false !== strpos( $pages['sources'], '开源与自定义源' ) && false !== strpos( $pages['sources'], '薇晓朵商城' ) && false !== strpos( $pages['sources'], '核心必选' ), 'Sources tab renders upper commercial mall card and lower open/custom source card' );
-$assert( false !== strpos( $pages['projects'], 'data-wenpai-tabs="projects"' ) && false !== strpos( $pages['projects'], '匹配商城产品' ), 'Projects tab renders plugins/themes segmented view_tabs + rematch button' );
-$assert( false !== strpos( $pages['settings'], '文派核心更新通道' ) && false === strpos( $pages['settings'], 'wpbridge_updates' ) && false !== strpos( $pages['settings'], '连通性自检与调试日志' ), 'Settings tab renders clean Tier 0 core channel without raw internal key + collapsed diagnostics disclosure' );
-$assert( 1 === preg_match( '/<details(?=[^>]*\bid="wpbridge-diagnostics-disclosure")(?=[^>]*\bopen\b)[^>]*>/', $pages['diagnostics'] ), 'Legacy ?tab=diagnostics renders Settings with diagnostics disclosure auto-expanded' );
+$assert( false !== strpos( $pages['sources'], '快速接入更新源' ) && false !== strpos( $pages['sources'], '授权商业商城' ) && false !== strpos( $pages['sources'], '开源主备路由通道' ) && false !== strpos( $pages['sources'], '薇晓朵商城' ) && false !== strpos( $pages['sources'], '核心必选' ), 'Sources tab renders quick-connect bar, commercial malls & tiered primary/fallback open channels' );
+$assert( false !== strpos( $pages['projects'], 'data-wenpai-tabs="projects"' ) && false !== strpos( $pages['projects'], 'wpbridge-batch-bar' ) && false !== strpos( $pages['projects'], 'wpbridge-item-drawer' ) && false !== strpos( $pages['projects'], 'data-wpbridge-ext-search' ), 'Projects tab renders segmented tabs, batch routing bar, inline drawer (source/lock/rollback) & live search' );
+$assert( false !== strpos( $pages['settings'], '文派核心更新通道' ) && false === strpos( $pages['settings'], 'wpbridge_updates' ) && false !== strpos( $pages['settings'], '常规与安全' ) && false !== strpos( $pages['settings'], '快照与迁移' ), 'Settings tab renders clean subnav and Tier 0 core channel without raw internal key' );
+$assert( false !== strpos( $pages['diagnostics'], 'wpbridge-diagnostics-panel' ) && false !== strpos( $pages['diagnostics'], '连通性自检与调试日志' ), 'Legacy ?tab=diagnostics routes cleanly to Settings diagnostics section' );
 $assert( false !== strpos( $pages['help'], 'wenpai-help-page' ) && false !== strpos( $pages['help'], '文派联属插件' ), 'Help tab renders help_page() and affiliated_plugins()' );
 $assert( false !== strpos( $pages['editor'], 'wenpai-subhead' ) && false !== strpos( $pages['editor'], '返回更新源列表' ), 'Source editor renders Wenpai_Admin_Shell::subpage_head' );
 

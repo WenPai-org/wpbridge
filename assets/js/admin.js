@@ -9,9 +9,7 @@
 
 	function showToast(message, level) {
 		const slot = document.getElementById('wpbridge-toast-slot');
-		if (!slot || !message) {
-			return;
-		}
+		if (!slot || !message) return;
 		const tone = level === 'bad' || level === 'warn' ? level : 'ok';
 		const wrap = document.createElement('div');
 		wrap.className = 'wenpai-notice-wrap';
@@ -31,37 +29,31 @@
 		params.set('nonce', cfg.nonce || '');
 		Object.keys(payload || {}).forEach((key) => {
 			const val = payload[key];
-			if (val !== undefined && val !== null) {
+			if (Array.isArray(val)) {
+				val.forEach((v) => params.append(key + '[]', String(v)));
+			} else if (val !== undefined && val !== null) {
 				params.set(key, String(val));
 			}
 		});
-
-		const response = await fetch(cfg.ajax_url || '/wp-admin/admin-ajax.php', {
+		const res = await fetch(cfg.ajax_url || '/wp-admin/admin-ajax.php', {
 			method: 'POST',
 			credentials: 'same-origin',
-			headers: {
-				'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
-			},
+			headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
 			body: params.toString(),
 		});
-		const json = await response.json();
+		const json = await res.json();
 		if (!json || !json.success) {
-			const msg = (json && json.data && json.data.message) || i18n.failed || 'Error';
-			throw new Error(msg);
+			throw new Error((json && json.data && json.data.message) || i18n.failed || 'Error');
 		}
 		return json.data || {};
 	}
 
 	function setBusy(el, busy) {
-		if (!el) {
-			return;
-		}
+		if (!el) return;
 		if (busy) {
 			el.dataset.wpbridgeOrigText = el.textContent || '';
 			el.disabled = true;
-			if (el.tagName === 'BUTTON') {
-				el.textContent = i18n.working || '...';
-			}
+			if (el.tagName === 'BUTTON') el.textContent = i18n.working || '...';
 		} else {
 			el.disabled = false;
 			if (el.tagName === 'BUTTON' && el.dataset.wpbridgeOrigText) {
@@ -70,14 +62,13 @@
 		}
 	}
 
-	function togglePanel(panelId) {
+	function togglePanel(panelId, forceOpen) {
 		const panel = document.getElementById(panelId);
-		if (!panel) {
-			return;
-		}
-		const willShow = panel.hasAttribute('hidden');
+		if (!panel) return;
+		const willShow = typeof forceOpen === 'boolean' ? forceOpen : panel.hasAttribute('hidden');
 		if (willShow) {
 			panel.removeAttribute('hidden');
+			if (typeof panel.scrollIntoView === 'function') panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 		} else {
 			panel.setAttribute('hidden', '');
 		}
@@ -86,302 +77,346 @@
 		});
 	}
 
-	function syncMallProtocolFields(selectEl) {
-		const form = selectEl.closest('form');
-		if (!form) {
-			return;
+	function detectUrlProtocol(raw) {
+		const url = (raw || '').trim().toLowerCase();
+		if (!url) return null;
+		if (url.indexOf('feicode.com') !== -1) return { kind: 'source', type: 'wenpai_git', label: '菲码源库' };
+		if (url.indexOf('github.com') !== -1) return { kind: 'source', type: 'github', label: 'GitHub' };
+		if (url.indexOf('gitlab.com') !== -1) return { kind: 'source', type: 'gitlab', label: 'GitLab' };
+		if (url.indexOf('gitee.com') !== -1) return { kind: 'source', type: 'gitee', label: 'Gitee' };
+		if (/\.zip(\?|$)/.test(url)) return { kind: 'source', type: 'zip', label: 'ZIP 直链' };
+		if (/\.json(\?|$)/.test(url)) return { kind: 'source', type: 'json', label: 'JSON 清单' };
+		if (url.indexOf('mall.') !== -1 || url.indexOf('shop.') !== -1 || url.indexOf('store.') !== -1) {
+			return { kind: 'mall', type: 'wc_am', label: '商业商城' };
 		}
-		const mode = selectEl.value || 'wc_am';
-		form.querySelectorAll('[data-wpbridge-mall-field]').forEach((row) => {
-			if (row.getAttribute('data-wpbridge-mall-field') === mode) {
-				row.removeAttribute('hidden');
-			} else {
-				row.setAttribute('hidden', '');
-			}
-		});
+		return { kind: 'source', type: '', label: '自动识别' };
 	}
 
-	async function handleActionButton(btn) {
-		const act = btn.getAttribute('data-wpbridge-action');
-		if (!act) {
-			return;
+	function activePane() {
+		return document.querySelector('.wenpai-view-pane:not(.is-inactive)') || document;
+	}
+
+	let activeFilter = 'all';
+
+	function applyProjectFilters() {
+		const searchInput = document.querySelector('[data-wpbridge-ext-search]');
+		const query = searchInput ? (searchInput.value || '').trim().toLowerCase() : '';
+		const rows = activePane().querySelectorAll('tr[data-wpbridge-ext-row]');
+		if (!rows.length) return;
+		let visible = 0;
+		rows.forEach((tr) => {
+			const buckets = (tr.getAttribute('data-wpbridge-buckets') || '').split(/\s+/);
+			const hay = tr.getAttribute('data-wpbridge-search') || '';
+			const ok = (activeFilter === 'all' || buckets.indexOf(activeFilter) !== -1) && (!query || hay.indexOf(query) !== -1);
+			const drawer = tr.nextElementSibling && tr.nextElementSibling.matches('tr.wpbridge-drawer-row') ? tr.nextElementSibling : null;
+			if (ok) {
+				tr.removeAttribute('hidden');
+				visible += 1;
+			} else {
+				tr.setAttribute('hidden', '');
+				if (drawer) drawer.setAttribute('hidden', '');
+			}
+		});
+		const hint = document.getElementById('wpbridge-ext-empty-hint');
+		if (hint) hint.hidden = visible !== 0;
+	}
+
+	function selectedKeys() {
+		return Array.from(activePane().querySelectorAll('tr[data-wpbridge-ext-row]:not([hidden]) [data-wpbridge-ext-check]:checked')).map((el) => el.value);
+	}
+
+	function syncBatchBar() {
+		const bar = document.getElementById('wpbridge-batch-bar');
+		if (!bar) return;
+		const keys = selectedKeys();
+		const countEl = bar.querySelector('[data-wpbridge-batch-count]');
+		bar.hidden = keys.length === 0;
+		if (countEl && keys.length > 0) countEl.textContent = '已选 ' + keys.length + ' 项扩展';
+	}
+
+	async function loadItemBackups(itemKey, slot) {
+		if (!slot || slot.dataset.wpbridgeLoaded === '1') return;
+		try {
+			const data = await postAjax('wpbridge_get_backups', { item_key: itemKey });
+			slot.dataset.wpbridgeLoaded = '1';
+			const list = Array.isArray(data.backups) ? data.backups : [];
+			if (!list.length) {
+				slot.innerHTML = '<span class="wpbridge-state-muted">' + (i18n.no_backups || '暂无本地升级快照。') + '</span>';
+				return;
+			}
+			slot.replaceChildren();
+			list.forEach((bk) => {
+				const row = document.createElement('div');
+				row.className = 'wpbridge-backup-item';
+				const meta = document.createElement('span');
+				meta.textContent = 'v' + (bk.version || '') + ' · ' + (bk.created_at || '');
+				const btn = document.createElement('button');
+				btn.type = 'button';
+				btn.className = 'btn btn-ghost btn-sm';
+				btn.textContent = '回退';
+				btn.setAttribute('data-wpbridge-action', 'rollback-backup');
+				btn.setAttribute('data-wpbridge-item-key', itemKey);
+				btn.setAttribute('data-wpbridge-backup-id', bk.id || '');
+				row.append(meta, btn);
+				slot.appendChild(row);
+			});
+		} catch (err) {
+			slot.textContent = err.message;
 		}
+	}
+
+	async function runReloadAction(trigger, ajaxAction, payload, fallbackMsg, confirmMsg) {
+		if (confirmMsg && !window.confirm(confirmMsg)) return;
+		setBusy(trigger, true);
+		try {
+			const data = await postAjax(ajaxAction, payload);
+			showToast(data.message || fallbackMsg || i18n.success, 'ok');
+			window.setTimeout(() => window.location.reload(), 450);
+		} catch (err) {
+			showToast(err && err.message ? err.message : (i18n.network_error || 'Error'), 'bad');
+		} finally {
+			setBusy(trigger, false);
+		}
+	}
+
+	async function handleAction(trigger) {
+		const action = trigger.getAttribute('data-wpbridge-action');
+		if (!action) return;
+		const g = (attr) => trigger.getAttribute(attr) || '';
+		if (action === 'check-updates') return runReloadAction(trigger, 'wpbridge_check_updates', {}, i18n.updates_checked);
+		if (action === 'delete-source') return runReloadAction(trigger, 'wpbridge_delete_source', { source_id: g('data-wpbridge-source-id') }, i18n.success, i18n.confirm_delete_source);
+		if (action === 'sync-vendor') return runReloadAction(trigger, 'wpbridge_sync_vendor_plugins', { vendor_id: g('data-wpbridge-vendor-id') }, i18n.success);
+		if (action === 'toggle-vendor') return runReloadAction(trigger, 'wpbridge_toggle_vendor', { vendor_id: g('data-wpbridge-vendor-id'), enabled: g('data-wpbridge-enabled') }, i18n.success);
+		if (action === 'remove-vendor') return runReloadAction(trigger, 'wpbridge_remove_vendor', { vendor_id: g('data-wpbridge-vendor-id') }, i18n.success, i18n.confirm_remove_vendor);
+		if (action === 'deactivate-preset') return runReloadAction(trigger, 'wpbridge_deactivate_preset', { preset_id: g('data-wpbridge-preset-id') }, i18n.success, i18n.confirm_deactivate_preset);
+		if (action === 'install-vendor-pkg') return runReloadAction(trigger, 'wpbridge_install_plugin', { plugin_slug: g('data-wpbridge-plugin-slug'), vendor_id: g('data-wpbridge-vendor-id') }, i18n.success);
+		if (action === 'rematch-products') return runReloadAction(trigger, 'wpbridge_rematch_products', {}, i18n.rematched);
+		if (action === 'unlock-version') return runReloadAction(trigger, 'wpbridge_unlock_version', { item_key: g('data-wpbridge-item-key') }, i18n.version_unlocked);
+		if (action === 'reset-item-source') return runReloadAction(trigger, 'wpbridge_set_item_source', { item_key: g('data-wpbridge-item-key'), source_key: 'default' }, i18n.success);
+		if (action === 'rollback-backup') return runReloadAction(trigger, 'wpbridge_rollback', { item_key: g('data-wpbridge-item-key'), backup_id: g('data-wpbridge-backup-id') }, i18n.rollback_done, i18n.confirm_rollback);
+		if (action === 'clear-logs') return runReloadAction(trigger, 'wpbridge_clear_logs', {}, i18n.success, i18n.confirm_clear_logs);
 
 		try {
-			if (act === 'clear-cache') {
-				setBusy(btn, true);
+			if (action === 'clear-cache') {
+				setBusy(trigger, true);
 				const data = await postAjax('wpbridge_clear_cache', {});
 				showToast(data.message || i18n.cache_cleared, 'ok');
-				setBusy(btn, false);
-				return;
-			}
-
-			if (act === 'check-updates') {
-				setBusy(btn, true);
-				const data = await postAjax('wpbridge_check_updates', {});
-				showToast(data.message || i18n.updates_checked, 'ok');
-				setBusy(btn, false);
-				return;
-			}
-
-			if (act === 'rematch-products') {
-				setBusy(btn, true);
-				const data = await postAjax('wpbridge_rematch_products', {});
-				showToast(data.message || i18n.rematched, 'ok');
-				window.setTimeout(() => window.location.reload(), 600);
-				return;
-			}
-
-			if (act === 'test-source') {
-				const sourceId = btn.getAttribute('data-wpbridge-source-id') || '';
-				setBusy(btn, true);
-				const data = await postAjax('wpbridge_test_source', { source_id: sourceId });
-				showToast(data.message, data.status === 'healthy' ? 'ok' : 'warn');
-				setBusy(btn, false);
-				return;
-			}
-
-			if (act === 'delete-source') {
-				if (!window.confirm(i18n.confirm_delete_source || '确认删除？')) {
-					return;
+			} else if (action === 'test-source') {
+				setBusy(trigger, true);
+				const data = await postAjax('wpbridge_test_source', { source_id: g('data-wpbridge-source-id') });
+				showToast((data.message || i18n.success) + (data.response_time ? ' (' + data.response_time + 'ms)' : ''), 'ok');
+			} else if (action === 'test-vendor') {
+				setBusy(trigger, true);
+				const data = await postAjax('wpbridge_test_vendor', { vendor_id: g('data-wpbridge-vendor-id') });
+				showToast(data.message || i18n.success, 'ok');
+			} else if (action === 'run-diagnostics') {
+				setBusy(trigger, true);
+				const data = await postAjax('wpbridge_run_diagnostics', {});
+				const out = document.getElementById('wpbridge-diag-output');
+				if (out && Array.isArray(data.results)) {
+					out.textContent = data.results.map((r) => (r.ok ? '[正常] ' : '[异常] ') + r.name + '：' + r.message + (r.ms ? ' (' + r.ms + 'ms)' : '')).join(' ｜ ');
 				}
-				const sourceId = btn.getAttribute('data-wpbridge-source-id') || '';
-				setBusy(btn, true);
-				const data = await postAjax('wpbridge_delete_source', { source_id: sourceId });
 				showToast(data.message || i18n.success, 'ok');
-				window.setTimeout(() => window.location.reload(), 400);
-				return;
-			}
-
-			if (act === 'sync-vendor') {
-				const vendorId = btn.getAttribute('data-wpbridge-vendor-id') || '';
-				setBusy(btn, true);
-				const data = await postAjax('wpbridge_sync_vendor_plugins', { vendor_id: vendorId });
-				showToast(data.message || i18n.success, 'ok');
-				window.setTimeout(() => window.location.reload(), 600);
-				return;
-			}
-
-			if (act === 'test-vendor') {
-				const vendorId = btn.getAttribute('data-wpbridge-vendor-id') || '';
-				setBusy(btn, true);
-				const data = await postAjax('wpbridge_test_vendor', { vendor_id: vendorId });
-				showToast(data.message || i18n.success, 'ok');
-				setBusy(btn, false);
-				return;
-			}
-
-			if (act === 'toggle-vendor') {
-				const vendorId = btn.getAttribute('data-wpbridge-vendor-id') || '';
-				const enabled = btn.getAttribute('data-wpbridge-enabled') || '0';
-				setBusy(btn, true);
-				const data = await postAjax('wpbridge_toggle_vendor', { vendor_id: vendorId, enabled: enabled });
-				showToast(data.message || i18n.success, 'ok');
-				window.setTimeout(() => window.location.reload(), 400);
-				return;
-			}
-
-			if (act === 'remove-vendor') {
-				if (!window.confirm(i18n.confirm_remove_vendor || '确认移除？')) {
-					return;
-				}
-				const vendorId = btn.getAttribute('data-wpbridge-vendor-id') || '';
-				setBusy(btn, true);
-				const data = await postAjax('wpbridge_remove_vendor', { vendor_id: vendorId });
-				showToast(data.message || i18n.success, 'ok');
-				window.setTimeout(() => window.location.reload(), 400);
-				return;
-			}
-
-			if (act === 'deactivate-preset') {
-				if (!window.confirm(i18n.confirm_deactivate_preset || '确认断开连接？')) {
-					return;
-				}
-				const presetId = btn.getAttribute('data-wpbridge-preset-id') || '';
-				setBusy(btn, true);
-				const data = await postAjax('wpbridge_deactivate_preset', { preset_id: presetId });
-				showToast(data.message || i18n.success, 'ok');
-				window.setTimeout(() => window.location.reload(), 400);
-				return;
-			}
-
-			if (act === 'toggle-lock') {
-				const itemKey = btn.getAttribute('data-wpbridge-item-key') || '';
-				const version = btn.getAttribute('data-wpbridge-version') || '';
-				const locked = btn.getAttribute('data-wpbridge-locked') === '1';
-				setBusy(btn, true);
-				const endpoint = locked ? 'wpbridge_unlock_version' : 'wpbridge_lock_version';
-				const data = await postAjax(endpoint, {
-					item_key: itemKey,
-					lock_type: 'current',
-					version: version,
-				});
-				showToast(data.message || (locked ? i18n.version_unlocked : i18n.version_locked), 'ok');
-				window.setTimeout(() => window.location.reload(), 400);
-				return;
-			}
-
-			if (act === 'export-config') {
-				const secretToggle = document.getElementById('wpbridge-export-secrets');
-				setBusy(btn, true);
-				const data = await postAjax('wpbridge_export_config', {
-					include_secrets: secretToggle && secretToggle.checked ? 'true' : 'false',
-				});
+			} else if (action === 'export-config') {
+				setBusy(trigger, true);
+				const inc = document.getElementById('wpbridge-export-secrets');
+				const data = await postAjax('wpbridge_export_config', { include_secrets: inc && inc.checked ? 'true' : 'false' });
 				const blob = new Blob([JSON.stringify(data.config || {}, null, 2)], { type: 'application/json' });
 				const url = URL.createObjectURL(blob);
-				const link = document.createElement('a');
-				link.href = url;
-				link.download = data.filename || 'wpbridge-config.json';
-				document.body.appendChild(link);
-				link.click();
-				link.remove();
+				const a = document.createElement('a');
+				a.href = url;
+				a.download = data.filename || 'wpbridge-config.json';
+				document.body.appendChild(a);
+				a.click();
+				a.remove();
 				URL.revokeObjectURL(url);
-				showToast(i18n.success || '导出完成', 'ok');
-				setBusy(btn, false);
-				return;
-			}
-
-			if (act === 'import-config') {
-				const fileInput = document.getElementById('wpbridge-import-file');
-				const file = fileInput && fileInput.files ? fileInput.files[0] : null;
-				if (!file) {
-					showToast(i18n.invalid_file || '请选择 JSON 文件', 'warn');
-					return;
-				}
-				if (!window.confirm(i18n.confirm_import || '确认导入？')) {
-					return;
-				}
-				const rawText = await file.text();
-				JSON.parse(rawText);
-				setBusy(btn, true);
-				const data = await postAjax('wpbridge_import_config', { config: rawText, merge: 'true' });
+				showToast(i18n.success || '已导出', 'ok');
+			} else if (action === 'import-config') {
+				const input = document.getElementById('wpbridge-import-file');
+				const file = input && input.files ? input.files[0] : null;
+				if (!file) return showToast(i18n.invalid_file || '请选择文件', 'warn');
+				if (!window.confirm(i18n.confirm_import || '确认导入？')) return;
+				setBusy(trigger, true);
+				const data = await postAjax('wpbridge_import_config', { config: await file.text() });
 				showToast(data.message || i18n.success, 'ok');
-				window.setTimeout(() => window.location.reload(), 600);
-				return;
-			}
-
-			if (act === 'run-diagnostics') {
-				setBusy(btn, true);
-				const data = await postAjax('wpbridge_run_diagnostics', {});
-				const out = document.getElementById('wpbridge-diagnostics-output');
-				if (out && Array.isArray(data.results)) {
-					const lines = data.results.map((row) => {
-						const state = row.status === 'healthy' ? '正常' : (row.error || '异常');
-						return row.name + '：' + state + '（' + (row.response_time || 0) + ' ms）';
-					});
-					out.textContent = lines.join(' · ');
-				}
-				showToast(data.message || i18n.success, 'ok');
-				setBusy(btn, false);
-				return;
-			}
-
-			if (act === 'clear-logs') {
-				if (!window.confirm(i18n.confirm_clear_logs || '确认清空日志？')) {
-					return;
-				}
-				setBusy(btn, true);
-				const data = await postAjax('wpbridge_clear_logs', {});
-				showToast(data.message || i18n.success, 'ok');
-				window.setTimeout(() => window.location.reload(), 400);
+				window.setTimeout(() => window.location.reload(), 500);
 			}
 		} catch (err) {
-			setBusy(btn, false);
 			showToast(err && err.message ? err.message : (i18n.network_error || 'Error'), 'bad');
+		} finally {
+			setBusy(trigger, false);
 		}
+	}
+
+	async function handleFormSubmit(form) {
+		const kind = form.getAttribute('data-wpbridge-form');
+		const map = {
+			'activate-preset': 'wpbridge_activate_preset',
+			'add-vendor': 'wpbridge_add_vendor',
+			'add-source': 'wpbridge_add_source',
+			'item-inline-source': 'wpbridge_save_item_config',
+			'item-lock': 'wpbridge_lock_version',
+		};
+		if (!kind || !map[kind]) return;
+		const payload = {};
+		new FormData(form).forEach((v, k) => { payload[k] = v; });
+		if (kind === 'item-inline-source') payload.mode = 'custom';
+		await runReloadAction(form.querySelector('button[type="submit"]'), map[kind], payload, i18n.success);
 	}
 
 	document.addEventListener('click', (event) => {
 		const toggleBtn = event.target.closest('[data-wpbridge-toggle-panel]');
 		if (toggleBtn) {
 			event.preventDefault();
-			togglePanel(toggleBtn.getAttribute('data-wpbridge-toggle-panel'));
+			return togglePanel(toggleBtn.getAttribute('data-wpbridge-toggle-panel'));
+		}
+		const drawerBtn = event.target.closest('[data-wpbridge-open-drawer]');
+		if (drawerBtn) {
+			event.preventDefault();
+			const row = document.getElementById(drawerBtn.getAttribute('data-wpbridge-open-drawer'));
+			if (!row) return;
+			const willOpen = row.hasAttribute('hidden');
+			row.hidden = !willOpen;
+			drawerBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+			if (willOpen) loadItemBackups(drawerBtn.getAttribute('data-wpbridge-item-key') || '', row.querySelector('[data-wpbridge-backup-slot]'));
 			return;
 		}
-
-		const actBtn = event.target.closest('button[data-wpbridge-action]');
-		if (actBtn) {
+		const filterBtn = event.target.closest('[data-wpbridge-ext-filter]');
+		if (filterBtn) {
 			event.preventDefault();
-			handleActionButton(actBtn);
+			activeFilter = filterBtn.getAttribute('data-wpbridge-ext-filter') || 'all';
+			document.querySelectorAll('[data-wpbridge-ext-filter]').forEach((b) => {
+				const on = b === filterBtn;
+				b.classList.toggle('is-active', on);
+				b.setAttribute('aria-pressed', on ? 'true' : 'false');
+			});
+			applyProjectFilters();
+			return syncBatchBar();
+		}
+		const batchBtn = event.target.closest('[data-wpbridge-batch-action]');
+		if (batchBtn) {
+			event.preventDefault();
+			const keys = selectedKeys();
+			if (!keys.length) return;
+			const srcSel = document.getElementById('wpbridge-batch-source');
+			return runReloadAction(batchBtn, 'wpbridge_batch_set_source', {
+				item_keys: keys,
+				bulk_action: batchBtn.getAttribute('data-wpbridge-batch-action'),
+				source_key: srcSel ? srcSel.value : '',
+			}, i18n.success);
+		}
+		if (event.target.closest('[data-wpbridge-batch-clear]')) {
+			event.preventDefault();
+			document.querySelectorAll('[data-wpbridge-ext-check], [data-wpbridge-check-all]').forEach((cb) => { cb.checked = false; });
+			return syncBatchBar();
+		}
+		if (event.target.closest('[data-wenpai-tab]')) {
+			window.setTimeout(() => { applyProjectFilters(); syncBatchBar(); }, 0);
+			return;
+		}
+		const actionBtn = event.target.closest('[data-wpbridge-action]');
+		if (actionBtn && actionBtn.tagName !== 'INPUT') {
+			event.preventDefault();
+			handleAction(actionBtn);
 		}
 	});
 
 	document.addEventListener('change', async (event) => {
-		const mallSelect = event.target.closest('[data-wpbridge-mall-type]');
-		if (mallSelect) {
-			syncMallProtocolFields(mallSelect);
+		const target = event.target;
+		if (!target) return;
+		if (target.matches('[data-wpbridge-check-all]')) {
+			activePane().querySelectorAll('tr[data-wpbridge-ext-row]:not([hidden]) [data-wpbridge-ext-check]').forEach((cb) => { cb.checked = target.checked; });
+			return syncBatchBar();
+		}
+		if (target.matches('[data-wpbridge-ext-check]')) return syncBatchBar();
+		if (target.id === 'wpbridge-import-file') {
+			const label = document.getElementById('wpbridge-import-filename');
+			if (label) label.textContent = target.files && target.files[0] ? target.files[0].name : '支持 .json 格式，不含明文密钥';
 			return;
 		}
-
-		const sw = event.target.closest('input[data-wpbridge-action="toggle-source"]');
-		if (sw) {
-			const sourceId = sw.getAttribute('data-wpbridge-source-id') || '';
-			try {
-				const data = await postAjax('wpbridge_toggle_source', {
-					source_id: sourceId,
-					enabled: sw.checked ? '1' : '',
+		if (target.matches('[data-wpbridge-mall-type]')) {
+			const form = target.closest('form');
+			if (form) {
+				form.querySelectorAll('[data-wpbridge-mall-field]').forEach((node) => {
+					node.hidden = node.getAttribute('data-wpbridge-mall-field') !== target.value;
 				});
-				showToast(data.message || i18n.success, 'ok');
-				window.setTimeout(() => window.location.reload(), 400);
-			} catch (err) {
-				sw.checked = !sw.checked;
-				showToast(err && err.message ? err.message : (i18n.failed || 'Error'), 'bad');
 			}
 			return;
 		}
-
-		const itemSel = event.target.closest('select[data-wpbridge-action="set-item-source"]');
-		if (itemSel) {
-			const itemKey = itemSel.getAttribute('data-wpbridge-item-key') || '';
-			itemSel.disabled = true;
+		if (target.matches('input[data-wpbridge-action="toggle-source"]')) {
+			target.disabled = true;
 			try {
-				const data = await postAjax('wpbridge_set_item_source', {
-					item_key: itemKey,
-					source_key: itemSel.value,
-				});
+				const data = await postAjax('wpbridge_toggle_source', { source_id: target.getAttribute('data-wpbridge-source-id') || '', enabled: target.checked ? '1' : '0' });
 				showToast(data.message || i18n.success, 'ok');
-				window.setTimeout(() => window.location.reload(), 400);
 			} catch (err) {
-				itemSel.disabled = false;
-				showToast(err && err.message ? err.message : (i18n.failed || 'Error'), 'bad');
+				target.checked = !target.checked;
+				showToast(err.message, 'bad');
+			} finally {
+				target.disabled = false;
+			}
+			return;
+		}
+		if (target.matches('[data-wpbridge-item-source]')) {
+			target.disabled = true;
+			try {
+				const data = await postAjax('wpbridge_set_item_source', { item_key: target.getAttribute('data-wpbridge-item-source') || '', source_key: target.value });
+				target.classList.toggle('is-custom', target.value !== 'default');
+				showToast(data.message || i18n.success, 'ok');
+			} catch (err) {
+				showToast(err.message, 'bad');
+			} finally {
+				target.disabled = false;
 			}
 		}
 	});
 
-	document.addEventListener('submit', async (event) => {
+	document.addEventListener('input', (event) => {
+		const target = event.target;
+		if (!target) return;
+		if (target.matches('[data-wpbridge-ext-search]')) { applyProjectFilters(); return syncBatchBar(); }
+		if (target.matches('[data-wpbridge-quick-url]')) {
+			const tag = document.querySelector('[data-wpbridge-kind-tag]');
+			const det = detectUrlProtocol(target.value);
+			if (tag) {
+				tag.hidden = !det;
+				if (det) tag.textContent = det.label;
+			}
+		}
+	});
+
+	document.addEventListener('submit', (event) => {
+		const quick = event.target.closest('form[data-wpbridge-quick-connect]');
+		if (quick) {
+			event.preventDefault();
+			const input = quick.querySelector('[data-wpbridge-quick-url]');
+			const val = input ? input.value.trim() : '';
+			const det = detectUrlProtocol(val) || { kind: 'source', type: '' };
+			if (det.kind === 'mall') {
+				togglePanel('wpbridge-add-mall-panel', true);
+				const u = document.getElementById('wpbridge-mall-url');
+				if (u && val) u.value = val;
+			} else {
+				togglePanel('wpbridge-add-source-panel', true);
+				const u = document.getElementById('wpbridge-newsrc-url');
+				const t = document.getElementById('wpbridge-newsrc-type');
+				if (u && val) u.value = val;
+				if (t && det.type) t.value = det.type;
+			}
+			return;
+		}
 		const form = event.target.closest('form[data-wpbridge-form]');
-		if (!form) {
-			return;
-		}
-		event.preventDefault();
-		const kind = form.getAttribute('data-wpbridge-form');
-		const submitBtn = form.querySelector('button[type="submit"]');
-		const fd = new FormData(form);
-		const payload = {};
-		fd.forEach((value, key) => {
-			payload[key] = value;
-		});
-
-		let endpoint = '';
-		if (kind === 'activate-preset') {
-			endpoint = 'wpbridge_activate_preset';
-		} else if (kind === 'add-vendor') {
-			endpoint = 'wpbridge_add_vendor';
-		} else if (kind === 'add-source') {
-			endpoint = 'wpbridge_add_source';
-		}
-		if (!endpoint) {
-			return;
-		}
-
-		try {
-			setBusy(submitBtn, true);
-			const data = await postAjax(endpoint, payload);
-			showToast(data.message || i18n.success, 'ok');
-			window.setTimeout(() => window.location.reload(), 500);
-		} catch (err) {
-			setBusy(submitBtn, false);
-			showToast(err && err.message ? err.message : (i18n.failed || 'Error'), 'bad');
+		if (form) {
+			event.preventDefault();
+			handleFormSubmit(form);
 		}
 	});
+
+	const initWrap = document.querySelector('[data-wpbridge-init-filter]');
+	if (initWrap) {
+		const initFilter = initWrap.getAttribute('data-wpbridge-init-filter') || 'all';
+		if (initFilter && initFilter !== 'all') {
+			activeFilter = initFilter;
+			applyProjectFilters();
+		}
+	}
 })();
