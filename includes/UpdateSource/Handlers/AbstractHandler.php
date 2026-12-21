@@ -165,7 +165,13 @@ abstract class AbstractHandler implements HandlerInterface {
 			$err_msg       = $response->get_error_message() ?: $err_code;
 			$non_retryable = in_array(
 				$err_code,
-				[ 'wpbridge_invalid_url', 'wpbridge_private_address', 'wpbridge_safe_http_downgrade' ],
+				[
+					'wpbridge_invalid_url',
+					'wpbridge_private_address',
+					'wpbridge_safe_http_downgrade',
+					'http_request_not_executed',
+					'fleet_bed_blocked',
+				],
 				true
 			);
 			$this->source->set_last_error( $err_msg, ! $non_retryable );

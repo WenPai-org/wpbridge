@@ -27,6 +27,8 @@ function wpbridge_uninstall_site(): void {
 
 	wp_clear_scheduled_hook( 'wpbridge_update_sources' );
 	wp_clear_scheduled_hook( 'wpbridge_automatch_scan' );
+	wp_clear_scheduled_hook( 'wpbridge_async_check_updates' );
+	wp_clear_scheduled_hook( 'wpbridge_async_check_theme_updates' );
 }
 
 if ( is_multisite() ) {

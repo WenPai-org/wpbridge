@@ -13,7 +13,6 @@ use WPBridge\UpdateSource\Handlers\UpdateInfo;
 use WPBridge\Core\ItemSourceManager;
 use WPBridge\Cache\FallbackStrategy;
 use WPBridge\Security\PackageIntegrityVerifier;
-use WPBridge\UpdateSource\Handlers\ProtectedPackageHandlerInterface;
 
 // 防止直接访问
 if ( ! defined( 'ABSPATH' ) ) {
@@ -23,39 +22,35 @@ if ( ! defined( 'ABSPATH' ) ) {
 if ( ! class_exists( __NAMESPACE__ . '\\SourcePackageDownloader', false ) && file_exists( __DIR__ . '/SourcePackageDownloader.php' ) ) {
 	require_once __DIR__ . '/SourcePackageDownloader.php';
 }
+if ( ! class_exists( __NAMESPACE__ . '\\UpdateCheckContext', false ) && file_exists( __DIR__ . '/UpdateCheckContext.php' ) ) {
+	require_once __DIR__ . '/UpdateCheckContext.php';
+}
 
 /**
  * 插件更新器类
  */
 class PluginUpdater {
 
-	/**
-	 * 设置实例
-	 *
-	 * @var Settings
-	 */
+	/** @var Settings 设置实例 */
 	private Settings $settings;
 
-	/**
-	 * 源解析器（方案 B）
-	 *
-	 * @var SourceResolver
-	 */
+	/** @var SourceResolver 源解析器 */
 	private SourceResolver $source_resolver;
 
-	/**
-	 * 降级策略
-	 *
-	 * @var FallbackStrategy
-	 */
+	/** @var FallbackStrategy 降级策略 */
 	private FallbackStrategy $fallback_strategy;
 
-	/**
-	 * 缓存键前缀
-	 *
-	 * @var string
-	 */
+	/** @var string 缓存键前缀 */
 	const CACHE_PREFIX = 'wpbridge_plugin_update_';
+
+	/** @var string 异步插件更新检查 WP-Cron 钩子 */
+	const ASYNC_CRON_HOOK = 'wpbridge_async_check_updates';
+
+	/** @var bool 异步持久化重入保护标记 */
+	private bool $is_persisting_async = false;
+
+	/** @var array<string, bool> 当前请求内已执行显式 force-check 强刷的插件 slug 集合 */
+	private array $force_checked_slugs = [];
 
 	/**
 	 * 构造函数
@@ -77,12 +72,35 @@ class PluginUpdater {
 		PackageIntegrityVerifier::init();
 		// 插件更新检查
 		add_filter( 'pre_set_site_transient_update_plugins', [ $this, 'check_updates' ], 10, 1 );
+		// WP-Cron 异步刷新插件更新缓存
+		add_action( self::ASYNC_CRON_HOOK, [ $this, 'run_async_check_updates' ] );
 
 		// 插件信息
 		add_filter( 'plugins_api', [ $this, 'plugin_info' ], 10, 3 );
 
 		// 下载包过滤（接收 4 个参数以获取 hook_extra）
 		add_filter( 'upgrader_pre_download', [ $this, 'filter_download' ], 5, 4 );
+	}
+
+	/**
+	 * 执行异步 WP-Cron 插件更新刷新并回写 update_plugins transient
+	 */
+	public function run_async_check_updates(): void {
+		if ( $this->is_persisting_async ) {
+			return;
+		}
+		UpdateCheckContext::run_in_async_refresh(
+			function (): void {
+				$current = get_site_transient( 'update_plugins' );
+				$updated = $this->check_updates( is_object( $current ) ? $current : new \stdClass() );
+				$this->is_persisting_async = true;
+				try {
+					set_site_transient( 'update_plugins', $updated );
+				} finally {
+					$this->is_persisting_async = false;
+				}
+			}
+		);
 	}
 
 	/**
@@ -104,132 +122,137 @@ class PluginUpdater {
 			$transient->no_update = [];
 		}
 
+		if ( $this->is_persisting_async ) {
+			return $transient;
+		}
+
 		// 获取已安装的插件
 		if ( ! function_exists( 'get_plugins' ) ) {
 			require_once ABSPATH . 'wp-admin/includes/plugin.php';
 		}
-		$plugins = get_plugins();
+		$plugins          = get_plugins();
+		$defer_sync_http  = UpdateCheckContext::should_defer_sync_http();
+		$force_check      = ! $defer_sync_http && UpdateCheckContext::has_force_check_flag();
+		$schedule_refresh = false;
 
 		foreach ( $plugins as $plugin_file => $plugin_data ) {
-			// WPBridge 自身的更新只交给 WPBridge_Updater（带签名策略），这里不碰
-			// 它的 offer 和完整性记录.
-			if ( $this->is_self_plugin( $plugin_file ) ) {
+			// WPBridge 自身的更新只交给 WPBridge_Updater（带签名策略），这里不碰它的 offer 和完整性记录.
+			if ( $this->is_self_plugin( $plugin_file ) || ! isset( $this->source_resolver, $this->settings ) ) {
 				continue;
 			}
 
-			$slug = $this->get_plugin_slug( $plugin_file );
-
-			$item_key             = 'plugin:' . $plugin_file;
-			$resolved             = $this->source_resolver->resolve( $item_key, $slug, 'plugin' );
+			$slug                 = $this->get_plugin_slug( $plugin_file );
+			$version              = (string) ( $plugin_data['Version'] ?? '' );
+			$resolved             = $this->source_resolver->resolve( 'plugin:' . $plugin_file, $slug, 'plugin' );
 			$mode                 = $resolved['mode'];
 			$matching_sources     = $resolved['sources'];
 			$allow_wporg_fallback = ! empty( $resolved['has_wporg'] );
 
 			if ( $mode === ItemSourceManager::MODE_DISABLED ) {
-				unset( $transient->response[ $plugin_file ] );
-				$transient->no_update[ $plugin_file ] = (object) [
-					'slug'        => $slug,
-					'plugin'      => $plugin_file,
-					'new_version' => $plugin_data['Version'],
-				];
+				$this->mark_no_update( $transient, $plugin_file, $slug, $version );
 				continue;
 			}
 
 			if ( empty( $matching_sources ) ) {
 				if ( $mode === ItemSourceManager::MODE_CUSTOM ) {
-					unset( $transient->response[ $plugin_file ] );
-					$transient->no_update[ $plugin_file ] = (object) [
-						'slug'        => $slug,
-						'plugin'      => $plugin_file,
-						'new_version' => $plugin_data['Version'],
-					];
+					$this->mark_no_update( $transient, $plugin_file, $slug, $version );
 				}
 				continue;
 			}
 
 			$take_over = ( $mode === ItemSourceManager::MODE_CUSTOM ) || ! $allow_wporg_fallback;
-
 			if ( $take_over ) {
-				// 接管更新检查，清除默认响应
 				unset( $transient->response[ $plugin_file ] );
 			}
 
-			// 尝试从缓存获取（使用 md5 哈希防止缓存污染）
-			$cache_key = self::CACHE_PREFIX . md5( $slug . get_site_url() );
-			$cached    = get_transient( $cache_key );
+			$cache_key   = self::CACHE_PREFIX . md5( $slug . get_site_url() );
+			$bypass_once = $force_check && empty( $this->force_checked_slugs[ $slug ] );
+			$cached      = $bypass_once ? false : get_transient( $cache_key );
+			if ( $bypass_once ) {
+				$this->force_checked_slugs[ $slug ] = true;
+			}
 
 			if ( false !== $cached ) {
 				if ( ! empty( $cached['update'] ) ) {
 					if ( ! $this->remember_integrity( (array) $cached['update'] ) ) {
-						unset( $transient->response[ $plugin_file ] );
-						$transient->no_update[ $plugin_file ] = (object) [ 'slug' => $slug, 'plugin' => $plugin_file, 'new_version' => $plugin_data['Version'] ];
+						$this->mark_no_update( $transient, $plugin_file, $slug, $version );
 						continue;
 					}
 					$transient->response[ $plugin_file ] = (object) $cached['update'];
 					unset( $transient->no_update[ $plugin_file ] );
 				} elseif ( $take_over ) {
-						$transient->no_update[ $plugin_file ] = (object) [
-							'slug'        => $slug,
-							'plugin'      => $plugin_file,
-							'new_version' => $plugin_data['Version'],
-						];
+					$this->mark_no_update( $transient, $plugin_file, $slug, $version );
 				}
 				continue;
 			}
 
-			// 检查更新
-			$update_info = $this->check_plugin_update( $slug, $plugin_data['Version'], $matching_sources );
+			// 常规 admin_init（非 Cron、非显式手动检查更新）：仅读本地快照并异步调度，绝不发同步外部 HTTP.
+			if ( $defer_sync_http ) {
+				$schedule_refresh = true;
+				$this->apply_stale_snapshot( $transient, $plugin_file, $slug, $version, $take_over );
+				continue;
+			}
+
+			// 检查更新（仅限 Cron、显式手动检查更新或纯后台 CLI）
+			$update_info = $this->check_plugin_update( $slug, $version, $matching_sources );
 
 			if ( null !== $update_info ) {
 				$update_object         = $update_info->to_wp_update_object();
 				$update_object->plugin = $plugin_file;
 				if ( ! $this->remember_integrity( (array) $update_object ) ) {
-					unset( $transient->response[ $plugin_file ] );
-					$transient->no_update[ $plugin_file ] = (object) [ 'slug' => $slug, 'plugin' => $plugin_file, 'new_version' => $plugin_data['Version'] ];
+					$this->mark_no_update( $transient, $plugin_file, $slug, $version );
 					continue;
 				}
 
 				$transient->response[ $plugin_file ] = $update_object;
 				unset( $transient->no_update[ $plugin_file ] );
 
-				// 缓存结果
-				set_transient(
-					$cache_key,
-					[
-						'update' => (array) $update_object,
-					],
-					$this->settings->get_cache_ttl()
-				);
-
-				Logger::info(
-					'插件更新可用',
-					[
-						'plugin'  => $plugin_file,
-						'current' => $plugin_data['Version'],
-						'new'     => $update_info->version,
-					]
-				);
+				set_transient( $cache_key, [ 'update' => (array) $update_object ], $this->settings->get_cache_ttl() );
+				Logger::info( '插件更新可用', [ 'plugin' => $plugin_file, 'current' => $version, 'new' => $update_info->version ] );
 			} else {
 				if ( $take_over ) {
-					$transient->no_update[ $plugin_file ] = (object) [
-						'slug'        => $slug,
-						'plugin'      => $plugin_file,
-						'new_version' => $plugin_data['Version'],
-					];
+					$this->mark_no_update( $transient, $plugin_file, $slug, $version );
 				}
-
-				// 缓存无更新结果（短缓存，避免临时网络失败长期阻塞真正的更新）
-				set_transient(
-					$cache_key,
-					[
-						'update' => null,
-					],
-					min( 300, $this->settings->get_cache_ttl() )
-				);
+				set_transient( $cache_key, [ 'update' => null ], min( 300, $this->settings->get_cache_ttl() ) );
 			}
 		}
 
+		if ( $schedule_refresh ) {
+			UpdateCheckContext::schedule_single_refresh( self::ASYNC_CRON_HOOK );
+		}
+
 		return $transient;
+	}
+
+	/**
+	 * 标记插件为无可用更新并移除潜在上游响应
+	 */
+	private function mark_no_update( object $transient, string $plugin_file, string $slug, string $version ): void {
+		unset( $transient->response[ $plugin_file ] );
+		$transient->no_update[ $plugin_file ] = (object) [
+			'slug'        => $slug,
+			'plugin'      => $plugin_file,
+			'new_version' => $version,
+		];
+	}
+
+	/**
+	 * 常规后台请求缓存过期时，仅从本地 _stale 快照回填有效更新（零外部 HTTP）
+	 */
+	private function apply_stale_snapshot( object $transient, string $plugin_file, string $slug, string $version, bool $take_over ): void {
+		$stale = UpdateCheckContext::get_valid_stale_update( 'plugin', $slug, $version );
+		if ( null !== $stale ) {
+			$update_object         = $stale->to_wp_update_object();
+			$update_object->plugin = $plugin_file;
+			if ( $this->remember_integrity( (array) $update_object ) ) {
+				$transient->response[ $plugin_file ] = $update_object;
+				unset( $transient->no_update[ $plugin_file ] );
+				return;
+			}
+		}
+		if ( $take_over ) {
+			$this->mark_no_update( $transient, $plugin_file, $slug, $version );
+		}
 	}
 
 	/**
@@ -247,42 +270,14 @@ class PluginUpdater {
 			$sources,
 			function ( SourceModel $source ) use ( $slug, $version ) {
 				$handler = $source->get_handler();
-
 				if ( null === $handler ) {
-					Logger::warning(
-						'无法获取处理器',
-						[
-							'source' => $source->id,
-							'type'   => $source->type,
-						]
-					);
+					Logger::warning( '无法获取处理器', [ 'source' => $source->id, 'type' => $source->type ] );
 					return null;
 				}
-
 				try {
-					$info = $handler->check_update( $slug, $version );
-					if ( $info instanceof UpdateInfo ) {
-						if ( ! empty( $source->metadata['signature_required'] ) ) {
-							$info->signature_required = true;
-						}
-						if ( empty( $info->artifact_public_keys ) && ! empty( $source->metadata['artifact_public_keys'] ) && is_array( $source->metadata['artifact_public_keys'] ) ) {
-							$keyring = $source->metadata['artifact_public_keys'];
-							if ( defined( 'WPBRIDGE_ARTIFACT_PUBLIC_KEYS' ) && is_array( WPBRIDGE_ARTIFACT_PUBLIC_KEYS ) ) {
-								$keyring = PackageIntegrityVerifier::restrict_to_deployment_keyring( WPBRIDGE_ARTIFACT_PUBLIC_KEYS, $keyring );
-							}
-							$info->artifact_public_keys = $keyring;
-						}
-					}
-					return $info;
+					return UpdateCheckContext::enrich_update_info_for_source( $handler->check_update( $slug, $version ), $source );
 				} catch ( \Exception $e ) {
-					Logger::error(
-						'检查更新时发生错误',
-						[
-							'source' => $source->id,
-							'slug'   => $slug,
-							'error'  => $e->getMessage(),
-						]
-					);
+					Logger::error( '检查更新时发生错误', [ 'source' => $source->id, 'slug' => $slug, 'error' => $e->getMessage() ] );
 					throw $e;
 				}
 			},

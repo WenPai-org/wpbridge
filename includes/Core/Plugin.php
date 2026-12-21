@@ -462,8 +462,9 @@ class Plugin {
 
 	public static function deactivate(): void {
 		self::clear_all_cache();
-		wp_clear_scheduled_hook( 'wpbridge_update_sources' );
-		wp_clear_scheduled_hook( 'wpbridge_automatch_scan' );
+		foreach ( [ 'wpbridge_update_sources', 'wpbridge_automatch_scan', 'wpbridge_async_check_updates', 'wpbridge_async_check_theme_updates' ] as $hook ) {
+			wp_clear_scheduled_hook( $hook );
+		}
 	}
 
 	public static function clear_all_cache(): void {

@@ -9,12 +9,17 @@ namespace WPBridge\Cache;
 
 use WPBridge\UpdateSource\SourceModel;
 use WPBridge\UpdateSource\SourceManager;
+use WPBridge\UpdateSource\UpdateCheckContext;
 use WPBridge\Core\Settings;
 use WPBridge\Core\Logger;
 
 // 防止直接访问
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
+}
+
+if ( ! class_exists( 'WPBridge\\UpdateSource\\UpdateCheckContext', false ) && file_exists( dirname( __DIR__ ) . '/UpdateSource/UpdateCheckContext.php' ) ) {
+	require_once dirname( __DIR__ ) . '/UpdateSource/UpdateCheckContext.php';
 }
 
 /**
@@ -51,11 +56,18 @@ class FallbackStrategy {
 	private HealthChecker $health_checker;
 
 	/**
-	 * 最大重试次数
+	 * 最大重试次数（仅限 Cron 与纯后台无头 CLI）
 	 *
 	 * @var int
 	 */
 	const MAX_RETRIES = 2;
+
+	/**
+	 * 非 Cron 交互式请求单源最大尝试次数（禁止同步连续重试）
+	 *
+	 * @var int
+	 */
+	const NON_CRON_MAX_ATTEMPTS = 1;
 
 	/**
 	 * 构造函数
@@ -99,6 +111,18 @@ class FallbackStrategy {
 	}
 
 	/**
+	 * 获取当前上下文允许的单源最大尝试次数
+	 *
+	 * 非 Cron 交互式请求（含手动 force-check / update-core.php）限制为 1 次尝试（零同步连续重试），
+	 * 失败后立即触发熔断并切换备用源；Cron 与纯后台 CLI 保留 MAX_RETRIES 次瞬断重试。
+	 *
+	 * @return int
+	 */
+	public function get_max_attempts(): int {
+		return UpdateCheckContext::allow_sync_retries() ? self::MAX_RETRIES : self::NON_CRON_MAX_ATTEMPTS;
+	}
+
+	/**
 	 * 执行带降级的操作
 	 *
 	 * @param SourceModel[] $sources  源列表
@@ -124,12 +148,13 @@ class FallbackStrategy {
 			return null;
 		}
 
-		$last_error = null;
+		$last_error   = null;
+		$max_attempts = $this->get_max_attempts();
 
 		foreach ( $available as $source ) {
 			$retries = 0;
 
-			while ( $retries < self::MAX_RETRIES ) {
+			while ( $retries < $max_attempts ) {
 				$source->clear_last_error();
 
 				try {
@@ -161,7 +186,7 @@ class FallbackStrategy {
 							]
 						);
 
-						if ( ! $source->is_last_error_retryable() || $retries >= self::MAX_RETRIES ) {
+						if ( ! $source->is_last_error_retryable() || $retries >= $max_attempts ) {
 							$this->health_checker->set_cooldown( $source->id, $transport_error );
 							$this->handle_source_failure( $source, $transport_error );
 							break;
@@ -185,7 +210,7 @@ class FallbackStrategy {
 						]
 					);
 
-					if ( $retries >= self::MAX_RETRIES ) {
+					if ( $retries >= $max_attempts ) {
 						// 标记源进入熔断冷却期（避免对超时节点再次发起同步探测请求）
 						$this->health_checker->set_cooldown( $source->id, $e->getMessage() );
 						$this->handle_source_failure( $source, $e->getMessage() );

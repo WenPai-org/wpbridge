@@ -48,6 +48,7 @@ run "Multisite source options and WP 7.2 headers" "$PHP_BIN" "$SODIUM_PREPEND" t
 run "Batch 1 backend, link, security, and performance audit" "$PHP_BIN" "$SODIUM_PREPEND" tests/batch1-audit-remediation-test.php
 run "WenPai Admin UI 4.0 & ecosystem suite integration" "$PHP_BIN" "$SODIUM_PREPEND" tests/suite-integration-test.php
 run "WenPai Admin UI v0.15.0 redesign & decoupled mall contracts" "$PHP_BIN" "$SODIUM_PREPEND" tests/admin-ui-v015-redesign-test.php
+run "Wave C5 routine admin_init zero-sync-HTTP & non-Cron zero-retry contracts" "$PHP_BIN" "$SODIUM_PREPEND" tests/wave-c5-async-updater-test.php
 
 if (( failures > 0 )); then
   echo "Test groups failed: ${failures}"

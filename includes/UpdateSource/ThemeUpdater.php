@@ -22,6 +22,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 if ( ! class_exists( __NAMESPACE__ . '\\SourcePackageDownloader', false ) && file_exists( __DIR__ . '/SourcePackageDownloader.php' ) ) {
 	require_once __DIR__ . '/SourcePackageDownloader.php';
 }
+if ( ! class_exists( __NAMESPACE__ . '\\UpdateCheckContext', false ) && file_exists( __DIR__ . '/UpdateCheckContext.php' ) ) {
+	require_once __DIR__ . '/UpdateCheckContext.php';
+}
 
 /**
  * 主题更新器类
@@ -57,6 +60,27 @@ class ThemeUpdater {
 	const CACHE_PREFIX = 'wpbridge_theme_update_';
 
 	/**
+	 * 异步主题更新检查 WP-Cron 钩子（避免常规 admin_init 同步外部 HTTP 阻塞）
+	 *
+	 * @var string
+	 */
+	const ASYNC_CRON_HOOK = 'wpbridge_async_check_theme_updates';
+
+	/**
+	 * 异步持久化重入保护标记
+	 *
+	 * @var bool
+	 */
+	private bool $is_persisting_async = false;
+
+	/**
+	 * 当前请求内已执行显式 force-check 强刷的主题 slug 集合
+	 *
+	 * @var array<string, bool>
+	 */
+	private array $force_checked_slugs = [];
+
+	/**
 	 * 构造函数
 	 *
 	 * @param Settings $settings 设置实例
@@ -77,12 +101,35 @@ class ThemeUpdater {
 
 		// 主题更新检查
 		add_filter( 'pre_set_site_transient_update_themes', [ $this, 'check_updates' ], 10, 1 );
+		// WP-Cron 异步刷新主题更新缓存
+		add_action( self::ASYNC_CRON_HOOK, [ $this, 'run_async_check_updates' ] );
 
 		// 主题信息
 		add_filter( 'themes_api', [ $this, 'theme_info' ], 10, 3 );
 
 		// 主题下载包过滤与完整性校验
 		add_filter( 'upgrader_pre_download', [ $this, 'filter_download' ], 6, 4 );
+	}
+
+	/**
+	 * 执行异步 WP-Cron 主题更新刷新并回写 update_themes transient
+	 */
+	public function run_async_check_updates(): void {
+		if ( $this->is_persisting_async ) {
+			return;
+		}
+		UpdateCheckContext::run_in_async_refresh(
+			function (): void {
+				$current = get_site_transient( 'update_themes' );
+				$updated = $this->check_updates( is_object( $current ) ? $current : new \stdClass() );
+				$this->is_persisting_async = true;
+				try {
+					set_site_transient( 'update_themes', $updated );
+				} finally {
+					$this->is_persisting_async = false;
+				}
+			}
+		);
 	}
 
 	/**
@@ -104,142 +151,151 @@ class ThemeUpdater {
 			$transient->no_update = [];
 		}
 
+		if ( $this->is_persisting_async ) {
+			return $transient;
+		}
+
 		// 获取已安装的主题
-		$themes = wp_get_themes();
+		$themes           = wp_get_themes();
+		$defer_sync_http  = UpdateCheckContext::should_defer_sync_http();
+		$force_check      = ! $defer_sync_http && UpdateCheckContext::has_force_check_flag();
+		$schedule_refresh = false;
 
 		foreach ( $themes as $slug => $theme ) {
-			$item_key             = 'theme:' . $slug;
-			$resolved             = $this->source_resolver->resolve( $item_key, $slug, 'theme' );
+			if ( ! isset( $this->source_resolver, $this->settings ) ) {
+				continue;
+			}
+			$version              = (string) $theme->get( 'Version' );
+			$resolved             = $this->source_resolver->resolve( 'theme:' . $slug, $slug, 'theme' );
 			$mode                 = $resolved['mode'];
 			$matching_sources     = $resolved['sources'];
 			$allow_wporg_fallback = ! empty( $resolved['has_wporg'] );
 
 			if ( $mode === ItemSourceManager::MODE_DISABLED ) {
-				unset( $transient->response[ $slug ] );
-				$transient->no_update[ $slug ] = [
-					'theme'       => $slug,
-					'new_version' => $theme->get( 'Version' ),
-				];
+				$this->mark_no_update( $transient, $slug, $version );
 				continue;
 			}
 
 			if ( empty( $matching_sources ) ) {
 				if ( $mode === ItemSourceManager::MODE_CUSTOM ) {
-					unset( $transient->response[ $slug ] );
-					$transient->no_update[ $slug ] = [
-						'theme'       => $slug,
-						'new_version' => $theme->get( 'Version' ),
-					];
+					$this->mark_no_update( $transient, $slug, $version );
 				}
 				continue;
 			}
 
 			$take_over = ( $mode === ItemSourceManager::MODE_CUSTOM ) || ! $allow_wporg_fallback;
-
 			if ( $take_over ) {
-				// 接管更新检查，清除默认响应
 				unset( $transient->response[ $slug ] );
 			}
 
-			$version = $theme->get( 'Version' );
-
-			// 尝试从缓存获取（使用 md5 哈希防止缓存污染）
-			$cache_key = self::CACHE_PREFIX . md5( $slug . get_site_url() );
-			$cached    = get_transient( $cache_key );
+			$cache_key   = self::CACHE_PREFIX . md5( $slug . get_site_url() );
+			$bypass_once = $force_check && empty( $this->force_checked_slugs[ $slug ] );
+			$cached      = $bypass_once ? false : get_transient( $cache_key );
+			if ( $bypass_once ) {
+				$this->force_checked_slugs[ $slug ] = true;
+			}
 
 			if ( false !== $cached ) {
 				if ( ! empty( $cached['update'] ) ) {
 					if ( ! $this->remember_integrity( (array) $cached['update'] ) ) {
-						unset( $transient->response[ $slug ] );
-						$transient->no_update[ $slug ] = [
-							'theme'       => $slug,
-							'new_version' => $version,
-						];
+						$this->mark_no_update( $transient, $slug, $version );
 						continue;
 					}
 					$transient->response[ $slug ] = $cached['update'];
 					unset( $transient->no_update[ $slug ] );
 				} elseif ( $take_over ) {
-						$transient->no_update[ $slug ] = [
-							'theme'       => $slug,
-							'new_version' => $version,
-						];
+					$this->mark_no_update( $transient, $slug, $version );
 				}
 				continue;
 			}
 
-			// 检查更新
+			if ( $defer_sync_http ) {
+				$schedule_refresh = true;
+				$this->apply_stale_snapshot( $transient, $slug, $version, $take_over );
+				continue;
+			}
+
+			// 检查更新（仅限 Cron、显式手动检查更新或纯后台 CLI）
 			$update_info = $this->check_theme_update( $slug, $version, $matching_sources );
 
 			if ( null !== $update_info ) {
-				$update_data = [
-					'theme'                   => $slug,
-					'slug'                    => $slug,
-					'new_version'             => $update_info->version,
-					'url'                     => $update_info->details_url,
-					'package'                 => $update_info->download_url,
-					'requires'                => $update_info->requires,
-					'requires_php'            => $update_info->requires_php,
-					'sha256'                  => $update_info->sha256,
-					'signature_scheme'        => $update_info->signature_scheme,
-					'signature_kid'           => $update_info->signature_kid,
-					'signature'               => $update_info->signature,
-					'signature_required'      => $update_info->signature_required,
-					'artifact_size'           => $update_info->artifact_size,
-					'artifact_file'           => $update_info->artifact_file,
-					'artifact_signed_at'      => $update_info->artifact_signed_at,
-					'_wpbridge_artifact_keys' => $update_info->artifact_public_keys,
-				];
-
+				$update_data = $this->build_theme_update_array( $slug, $update_info );
 				if ( ! $this->remember_integrity( $update_data ) ) {
-					unset( $transient->response[ $slug ] );
-					$transient->no_update[ $slug ] = [
-						'theme'       => $slug,
-						'new_version' => $version,
-					];
+					$this->mark_no_update( $transient, $slug, $version );
 					continue;
 				}
 
 				$transient->response[ $slug ] = $update_data;
 				unset( $transient->no_update[ $slug ] );
 
-				// 缓存结果
-				set_transient(
-					$cache_key,
-					[
-						'update' => $update_data,
-					],
-					$this->settings->get_cache_ttl()
-				);
-
-				Logger::info(
-					'主题更新可用',
-					[
-						'theme'   => $slug,
-						'current' => $version,
-						'new'     => $update_info->version,
-					]
-				);
+				set_transient( $cache_key, [ 'update' => $update_data ], $this->settings->get_cache_ttl() );
+				Logger::info( '主题更新可用', [ 'theme' => $slug, 'current' => $version, 'new' => $update_info->version ] );
 			} else {
 				if ( $take_over ) {
-					$transient->no_update[ $slug ] = [
-						'theme'       => $slug,
-						'new_version' => $version,
-					];
+					$this->mark_no_update( $transient, $slug, $version );
 				}
-
-				// 缓存无更新结果（短缓存，避免临时网络失败长期阻塞真正的更新）
-				set_transient(
-					$cache_key,
-					[
-						'update' => null,
-					],
-					min( 300, $this->settings->get_cache_ttl() )
-				);
+				set_transient( $cache_key, [ 'update' => null ], min( 300, $this->settings->get_cache_ttl() ) );
 			}
 		}
 
+		if ( $schedule_refresh ) {
+			UpdateCheckContext::schedule_single_refresh( self::ASYNC_CRON_HOOK );
+		}
+
 		return $transient;
+	}
+
+	/**
+	 * 标记主题为无可用更新
+	 */
+	private function mark_no_update( object $transient, string $slug, string $version ): void {
+		unset( $transient->response[ $slug ] );
+		$transient->no_update[ $slug ] = [
+			'theme'       => $slug,
+			'new_version' => $version,
+		];
+	}
+
+	/**
+	 * 组装主题更新元数据数组
+	 */
+	private function build_theme_update_array( string $slug, UpdateInfo $update_info ): array {
+		return [
+			'theme'                   => $slug,
+			'slug'                    => $slug,
+			'new_version'             => $update_info->version,
+			'url'                     => $update_info->details_url,
+			'package'                 => $update_info->download_url,
+			'requires'                => $update_info->requires,
+			'requires_php'            => $update_info->requires_php,
+			'sha256'                  => $update_info->sha256,
+			'signature_scheme'        => $update_info->signature_scheme,
+			'signature_kid'           => $update_info->signature_kid,
+			'signature'               => $update_info->signature,
+			'signature_required'      => $update_info->signature_required,
+			'artifact_size'           => $update_info->artifact_size,
+			'artifact_file'           => $update_info->artifact_file,
+			'artifact_signed_at'      => $update_info->artifact_signed_at,
+			'_wpbridge_artifact_keys' => $update_info->artifact_public_keys,
+		];
+	}
+
+	/**
+	 * 常规后台请求缓存过期时，仅从本地 _stale 快照回填有效主题更新（零外部 HTTP）
+	 */
+	private function apply_stale_snapshot( object $transient, string $slug, string $version, bool $take_over ): void {
+		$stale = UpdateCheckContext::get_valid_stale_update( 'theme', $slug, $version );
+		if ( null !== $stale ) {
+			$update_data = $this->build_theme_update_array( $slug, $stale );
+			if ( $this->remember_integrity( $update_data ) ) {
+				$transient->response[ $slug ] = $update_data;
+				unset( $transient->no_update[ $slug ] );
+				return;
+			}
+		}
+		if ( $take_over ) {
+			$this->mark_no_update( $transient, $slug, $version );
+		}
 	}
 
 	/**
@@ -257,42 +313,14 @@ class ThemeUpdater {
 			$sources,
 			function ( SourceModel $source ) use ( $slug, $version ) {
 				$handler = $source->get_handler();
-
 				if ( null === $handler ) {
-					Logger::warning(
-						'无法获取处理器',
-						[
-							'source' => $source->id,
-							'type'   => $source->type,
-						]
-					);
+					Logger::warning( '无法获取处理器', [ 'source' => $source->id, 'type' => $source->type ] );
 					return null;
 				}
-
 				try {
-					$info = $handler->check_update( $slug, $version );
-					if ( $info instanceof UpdateInfo ) {
-						if ( ! empty( $source->metadata['signature_required'] ) ) {
-							$info->signature_required = true;
-						}
-						if ( empty( $info->artifact_public_keys ) && ! empty( $source->metadata['artifact_public_keys'] ) && is_array( $source->metadata['artifact_public_keys'] ) ) {
-							$keyring = $source->metadata['artifact_public_keys'];
-							if ( defined( 'WPBRIDGE_ARTIFACT_PUBLIC_KEYS' ) && is_array( WPBRIDGE_ARTIFACT_PUBLIC_KEYS ) ) {
-								$keyring = PackageIntegrityVerifier::restrict_to_deployment_keyring( WPBRIDGE_ARTIFACT_PUBLIC_KEYS, $keyring );
-							}
-							$info->artifact_public_keys = $keyring;
-						}
-					}
-					return $info;
+					return UpdateCheckContext::enrich_update_info_for_source( $handler->check_update( $slug, $version ), $source );
 				} catch ( \Exception $e ) {
-					Logger::error(
-						'检查主题更新时发生错误',
-						[
-							'source' => $source->id,
-							'slug'   => $slug,
-							'error'  => $e->getMessage(),
-						]
-					);
+					Logger::error( '检查主题更新时发生错误', [ 'source' => $source->id, 'slug' => $slug, 'error' => $e->getMessage() ] );
 					throw $e;
 				}
 			},
