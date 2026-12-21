@@ -141,7 +141,7 @@
 			slot.dataset.wpbridgeLoaded = '1';
 			const list = Array.isArray(data.backups) ? data.backups : [];
 			if (!list.length) {
-				slot.innerHTML = '<span class="wpbridge-state-muted">' + (i18n.no_backups || '暂无本地升级快照。') + '</span>';
+				slot.innerHTML = '<p class="wpbridge-row-meta">' + (i18n.no_backups || '暂无本地升级快照。') + '</p>';
 				return;
 			}
 			slot.replaceChildren();

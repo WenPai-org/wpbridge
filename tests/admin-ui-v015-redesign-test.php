@@ -283,11 +283,50 @@ $pages['editor'] = (string) ob_get_clean();
 
 $assert( false !== strpos( $pages['overview'], '全站扩展来源分布' ) && false !== strpos( $pages['overview'], '解析路由优先级' ) && false !== strpos( $pages['overview'], '更新队列与安全快照' ) && false === strpos( $pages['overview'], 'wenpai-quick-bar' ), 'Overview tab renders native supply distribution, resolution pipeline & rollback snapshots without nav-duplicating quick_bar' );
 $assert( false === strpos( $pages['overview'], '快速开始' ) && false === strpos( $pages['overview'], '常用操作' ), 'Overview tab eliminates quick-start and common-actions clutter' );
-$assert( false !== strpos( $pages['sources'], '授权商业商城' ) && false !== strpos( $pages['sources'], '开源主备路由通道' ) && false !== strpos( $pages['sources'], '薇晓朵商城' ) && false !== strpos( $pages['sources'], 'weixiaoduo-logo.svg' ) && false !== strpos( $pages['sources'], 'wenpai-logo.svg' ) && false !== strpos( $pages['sources'], 'FAIR 联邦源' ) && false === strpos( $pages['sources'], 'ArkPress' ) && false !== strpos( $pages['sources'], '核心必选' ), 'Sources tab renders official brand logos, merged FAIR channel, no ArkPress & conditional custom sources' );
-$assert( false !== strpos( $pages['projects'], 'data-wenpai-tabs="projects"' ) && false !== strpos( $pages['projects'], 'wpbridge-batch-bar' ) && false !== strpos( $pages['projects'], 'wpbridge-item-drawer' ) && false !== strpos( $pages['projects'], 'data-wpbridge-ext-search' ), 'Projects tab renders segmented tabs, batch routing bar, inline drawer (source/lock/rollback) & live search' );
-$assert( false !== strpos( $pages['settings'], '文派核心更新通道' ) && false === strpos( $pages['settings'], 'wpbridge_updates' ) && false !== strpos( $pages['settings'], '常规与安全' ) && false !== strpos( $pages['settings'], '快照与迁移' ), 'Settings tab renders clean subnav and Tier 0 core channel without raw internal key' );
+$assert(
+	false !== strpos( $pages['sources'], '授权商业商城' )
+	&& false !== strpos( $pages['sources'], '开源主备路由通道' )
+	&& false !== strpos( $pages['sources'], '薇晓朵商城' )
+	&& false !== strpos( $pages['sources'], 'weixiaoduo-logo.svg' )
+	&& false !== strpos( $pages['sources'], 'wenpai-logo.svg' )
+	&& false !== strpos( $pages['sources'], 'FAIR 联邦源' )
+	&& false !== strpos( $pages['sources'], '需启用文派叶子后开启' )
+	&& false !== strpos( $pages['sources'], 'disabled="disabled"' )
+	&& false === strpos( $pages['sources'], 'ArkPress' )
+	&& false === strpos( $pages['sources'], '添加其他商城' )
+	&& false === strpos( $pages['sources'], '私有仓库与自定义源' )
+	&& false !== strpos( $pages['sources'], '核心必选' ),
+	'Sources tab renders wordmark SVGs, WPCY-gated disabled FAIR switch, no ArkPress/add-mall/custom-sources clutter'
+);
+add_filter( 'wpbridge_is_wpcy_active', static fn(): bool => true );
+$sources_with_wpcy = $render_main( [ 'tab' => 'sources' ] );
+remove_all_filters( 'wpbridge_is_wpcy_active' );
+$assert(
+	false !== strpos( $sources_with_wpcy, '已联动文派叶子' ) && false === strpos( $sources_with_wpcy, 'disabled="disabled"' ),
+	'Sources tab unlocks FAIR toggle when WPCY is active'
+);
+$assert(
+	false !== strpos( $pages['projects'], 'data-wenpai-tabs="projects"' )
+	&& false !== strpos( $pages['projects'], 'wpbridge-batch-bar' )
+	&& false !== strpos( $pages['projects'], 'wpbridge-item-drawer' )
+	&& false !== strpos( $pages['projects'], '锁定当前版本' )
+	&& false === strpos( $pages['projects'], '专属直连源' )
+	&& false === strpos( $pages['projects'], '菲码源库' )
+	&& false !== strpos( $pages['projects'], 'data-wpbridge-ext-search' ),
+	'Projects tab renders segmented tabs, batch routing bar, simplified 2-col drawer (lock/rollback only) & live search'
+);
+$assert(
+	false !== strpos( $pages['settings'], '文派核心更新通道' )
+	&& false === strpos( $pages['settings'], 'wpbridge_updates' )
+	&& false === strpos( $pages['settings'], 'allow_custom_sources' )
+	&& false !== strpos( $pages['settings'], '常规与安全' )
+	&& false !== strpos( $pages['settings'], '快照与迁移' ),
+	'Settings tab renders clean subnav, Tier 0 core channel & no custom-sources toggle clutter'
+);
 $assert( false !== strpos( $pages['diagnostics'], 'wpbridge-diagnostics-panel' ) && false !== strpos( $pages['diagnostics'], '连通性自检与调试日志' ), 'Legacy ?tab=diagnostics routes cleanly to Settings diagnostics section' );
 $assert( false !== strpos( $pages['help'], 'wenpai-help-page' ) && false !== strpos( $pages['help'], '文派联属插件' ), 'Help tab renders help_page() and affiliated_plugins()' );
+$site_summary = \WPBridge\Admin\SuiteIntegration::filter_site_summary( [] );
+$assert( isset( $site_summary['locked_count'], $site_summary['backup_count'], $site_summary['wpcy_active'] ), 'SuiteIntegration exposes wpbridge_site_summary for WPBee fleet linkage' );
 $assert( false !== strpos( $pages['editor'], 'wenpai-subhead' ) && false !== strpos( $pages['editor'], '返回更新源列表' ), 'Source editor renders Wenpai_Admin_Shell::subpage_head' );
 
 foreach ( $pages as $pname => $html ) {

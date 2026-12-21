@@ -75,6 +75,11 @@ class SourceAjaxController {
 			return;
 		}
 
+		if ( in_array( $source_id, [ 'fair', 'aspirecloud' ], true ) && $enabled && ! SuiteIntegration::is_wpcy_active() ) {
+			wp_send_json_error( [ 'message' => __( '需先安装并启用文派叶子（WPCY）后，才能开启 FAIR 联邦源', 'wpbridge' ) ] );
+			return;
+		}
+
 		$legacy_source   = $this->source_manager->get( $source_id );
 		$registry        = new SourceRegistry();
 		$registry_source = $registry->get( $source_id );

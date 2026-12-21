@@ -11,9 +11,11 @@ declare(strict_types=1);
 namespace WPBridge\Admin;
 
 use WPBridge\Commercial\BridgeManager;
+use WPBridge\Core\BackupManager;
 use WPBridge\Core\RemoteConfig;
 use WPBridge\Core\Settings;
 use WPBridge\Core\SourceRegistry;
+use WPBridge\Core\VersionLock;
 use WPBridge\UpdateSource\SourceManager;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -46,8 +48,67 @@ final class SuiteIntegration {
 		add_filter( 'wenpai_site_diagnostics', [ __CLASS__, 'filter_site_diagnostics' ] );
 		add_filter( 'wenpai_admin_ui_site_diagnostics', [ __CLASS__, 'filter_site_diagnostics' ] );
 		add_filter( 'wpcy_service_status', [ __CLASS__, 'filter_service_status' ], 10, 2 );
+		add_filter( 'wpbridge_site_summary', [ __CLASS__, 'filter_site_summary' ] );
 
 		self::$initialized = true;
+	}
+
+	/**
+	 * 检测站点是否已安装并启用文派叶子（WPCY）。
+	 * FAIR 联邦源接管 WordPress.org 官方源链路，需与文派叶子联动后才允许开启。
+	 */
+	public static function is_wpcy_active(): bool {
+		$active = defined( 'WPCY_VERSION' )
+			|| defined( 'CHINA_YES_VERSION' )
+			|| class_exists( 'WenPai\\ChinaYes\\Plugin', false )
+			|| class_exists( 'WP_China_Yes', false );
+
+		return function_exists( 'apply_filters' )
+			? (bool) apply_filters( 'wpbridge_is_wpcy_active', $active )
+			: $active;
+	}
+
+	/**
+	 * 供文派小蜜蜂（WPBee）等多站运维插件读取只读摘要（锁定数、快照数、更新源状态，不含任何密钥）。
+	 *
+	 * @param mixed $summary 现有摘要数组。
+	 * @return array<string, mixed>
+	 */
+	public static function filter_site_summary( $summary = [] ): array {
+		$base         = is_array( $summary ) ? $summary : [];
+		$snapshot     = self::collect_channel_snapshot();
+		$locked_count = 0;
+		$backup_count = 0;
+
+		try {
+			if ( class_exists( VersionLock::class ) ) {
+				$locks        = VersionLock::get_instance()->get_all();
+				$locked_count = is_array( $locks ) ? count( $locks ) : 0;
+			}
+			if ( class_exists( BackupManager::class ) ) {
+				foreach ( BackupManager::get_instance()->get_all() as $list ) {
+					if ( is_array( $list ) ) {
+						$backup_count += count( $list );
+					}
+				}
+			}
+		} catch ( \Throwable $e ) {
+			unset( $e );
+		}
+
+		return array_merge(
+			$base,
+			[
+				'version'         => $snapshot['version'],
+				'state'           => $snapshot['state'],
+				'enabled_sources' => $snapshot['enabled_sources'],
+				'vendor_count'    => $snapshot['vendor_count'],
+				'locked_count'    => $locked_count,
+				'backup_count'    => $backup_count,
+				'wpcy_active'     => self::is_wpcy_active(),
+				'summary'         => $snapshot['summary'],
+			]
+		);
 	}
 
 	/**

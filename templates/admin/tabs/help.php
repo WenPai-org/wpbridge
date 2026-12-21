@@ -94,17 +94,17 @@ foreach ( $wpbridge_diag_items as $wpbridge_ditem ) {
 				],
 			],
 			[
-				'title' => __( '支持哪些开源镜像与自定义更新源？', 'wpbridge' ),
+				'title' => __( '开源更新源与 FAIR 联邦源有什么关系？', 'wpbridge' ),
 				'icon'  => 'cloud',
 				'open'  => false,
 				'steps' => [
 					[
-						'title' => __( '开源镜像与联邦更新源', 'wpbridge' ),
-						'body'  => __( '内置文派开源更新源，并支持按需开启 FAIR、AspireCloud 与自托管 ArkPress 服务。', 'wpbridge' ),
+						'title' => __( '文派开源更新源为核心主通道', 'wpbridge' ),
+						'body'  => __( '安装云桥后默认接入 updates.wenpai.net，自动为文派生态插件提供国内加速更新与数字签名校验。', 'wpbridge' ),
 					],
 					[
-						'title' => __( 'Git 仓库、标准 JSON 与 ZIP 包', 'wpbridge' ),
-						'body'  => __( '支持连接 FeiCode、GitHub、GitLab、Gitee 公开或私有仓库，以及符合 WordPress 更新规范的 JSON 接口和 ZIP 地址。', 'wpbridge' ),
+						'title' => __( '启用文派叶子后解锁 FAIR 联邦源', 'wpbridge' ),
+						'body'  => __( 'FAIR 联邦源（含 AspireCloud）接管官方库备用路由，为避免裸站直连海外节点造成冲突，需安装并启用文派叶子后方可开启。', 'wpbridge' ),
 					],
 				],
 			],
@@ -114,8 +114,8 @@ foreach ( $wpbridge_diag_items as $wpbridge_ditem ) {
 				'open'  => false,
 				'steps' => [
 					[
-						'title' => __( '在扩展列表中锁定当前版本', 'wpbridge' ),
-						'body'  => __( '进入「插件与主题」页，在目标扩展右侧点击「锁定版本」即可跳过升级；需要恢复更新时点击「解除锁定」。', 'wpbridge' ),
+						'title' => __( '在扩展列表中一键锁定当前版本', 'wpbridge' ),
+						'body'  => __( '进入「插件与主题」页，点击目标扩展右侧的「管理」即可一键锁定当前版本跳过升级，或随时回退升级前自动快照。', 'wpbridge' ),
 					],
 				],
 			],
@@ -135,11 +135,10 @@ if ( method_exists( '\Wenpai_Admin_UI', 'affiliated_plugins' ) ) {
 	\Wenpai_Admin_UI::affiliated_plugins(
 		[
 			'current_slug'    => 'wpbridge',
-			'only'            => [ 'wp-china-yes', 'wpmind', 'wpsss' ],
+			'only'            => [ 'wp-china-yes', 'wpbee' ],
 			'synergies'       => [
-				'wp-china-yes' => __( '统一管理站点加速节点、环境诊断汇总与文派通行证。', 'wpbridge' ),
-				'wpmind'       => __( '统一管理站点模型通道与智能写作辅助。', 'wpbridge' ),
-				'wpsss'        => __( '将媒体库附件自动同步至对象存储与加速域名。', 'wpbridge' ),
+				'wp-china-yes' => __( '共享文派生态中枢、菜单收纳、白标配置，并解锁 FAIR 联邦备用源。', 'wpbridge' ),
+				'wpbee'        => __( '多站点远程巡检时同步读取云桥的版本锁定状态、更新源健康度与回退快照。', 'wpbridge' ),
 			],
 			'show_all_drawer' => false,
 			'show_partners'   => false,

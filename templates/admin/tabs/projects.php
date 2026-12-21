@@ -10,7 +10,6 @@ use WPBridge\Admin\ViewData;
 use WPBridge\Core\Settings;
 use WPBridge\Core\SourceRegistry;
 use WPBridge\UpdateSource\SourceManager;
-use WPBridge\UpdateSource\SourceType;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -21,14 +20,6 @@ $wpbridge_registry       = new SourceRegistry();
 $wpbridge_source_manager = new SourceManager( $wpbridge_settings );
 $wpbridge_installed      = ViewData::installed_items( $wpbridge_settings, $wpbridge_source_manager );
 $wpbridge_source_choices = ViewData::source_choices( $wpbridge_settings, $wpbridge_registry, $wpbridge_source_manager );
-$wpbridge_inline_types   = [
-	SourceType::WENPAI_GIT => SourceType::get_label( SourceType::WENPAI_GIT ),
-	SourceType::GITHUB     => SourceType::get_label( SourceType::GITHUB ),
-	SourceType::GITLAB     => SourceType::get_label( SourceType::GITLAB ),
-	SourceType::GITEE      => SourceType::get_label( SourceType::GITEE ),
-	SourceType::JSON       => SourceType::get_label( SourceType::JSON ),
-	SourceType::ZIP        => SourceType::get_label( SourceType::ZIP ),
-];
 
 // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only filter tab query parameter.
 $wpbridge_init_filter = isset( $_GET['filter'] ) ? sanitize_key( (string) wp_unslash( $_GET['filter'] ) ) : 'all';
@@ -41,8 +32,7 @@ $wpbridge_render_table = static function (
 	array $items,
 	string $table_id
 ) use (
-	$wpbridge_source_choices,
-	$wpbridge_inline_types
+	$wpbridge_source_choices
 ): string {
 	if ( empty( $items ) ) {
 		return \Wenpai_Admin_UI::empty_state_html(
@@ -167,40 +157,28 @@ $wpbridge_render_table = static function (
 					<tr id="<?php echo esc_attr( $drawer_id ); ?>" class="wpbridge-drawer-row" data-wpbridge-drawer-for="<?php echo esc_attr( $item_key ); ?>" hidden>
 						<td colspan="5">
 							<div class="wpbridge-item-drawer">
-								<form class="wenpai-stack wenpai-stack--xs" data-wpbridge-form="item-inline-source">
-									<input type="hidden" name="item_key" value="<?php echo esc_attr( $item_key ); ?>" />
-									<div class="wpbridge-drawer-head"><?php esc_html_e( '专属直连源', 'wpbridge' ); ?></div>
-									<input type="url" name="url" placeholder="https://feicode.com/team/plugin" required />
-									<div class="wpbridge-drawer-inline">
-										<select name="type">
-											<?php foreach ( $wpbridge_inline_types as $tk => $tl ) : ?>
-												<option value="<?php echo esc_attr( (string) $tk ); ?>"><?php echo esc_html( (string) $tl ); ?></option>
-											<?php endforeach; ?>
-										</select>
-										<input type="password" name="token" placeholder="<?php esc_attr_e( '私有令牌（可选）', 'wpbridge' ); ?>" autocomplete="new-password" />
-									</div>
-									<div class="wenpai-row wenpai-row--tight">
-										<button type="submit" class="btn btn-secondary btn-sm"><?php esc_html_e( '绑定直连源', 'wpbridge' ); ?></button>
-										<?php if ( 'default' !== $current ) : ?>
-											<button type="button" class="btn btn-ghost btn-sm" data-wpbridge-action="reset-item-source" data-wpbridge-item-key="<?php echo esc_attr( $item_key ); ?>"><?php esc_html_e( '恢复默认', 'wpbridge' ); ?></button>
-										<?php endif; ?>
-									</div>
-								</form>
-
 								<form class="wenpai-stack wenpai-stack--xs" data-wpbridge-form="item-lock">
 									<input type="hidden" name="item_key" value="<?php echo esc_attr( $item_key ); ?>" />
+									<input type="hidden" name="lock_type" value="current" />
+									<input type="hidden" name="version" value="<?php echo esc_attr( (string) $it['version'] ); ?>" />
 									<div class="wpbridge-drawer-head"><?php esc_html_e( '版本锁定', 'wpbridge' ); ?></div>
-									<div class="wpbridge-drawer-inline">
-										<select name="lock_type">
-											<option value="current"<?php selected( $lock_type, 'current' ); ?>><?php esc_html_e( '锁定当前版本', 'wpbridge' ); ?></option>
-											<option value="specific"<?php selected( $lock_type, 'specific' ); ?>><?php esc_html_e( '锁定上限版本', 'wpbridge' ); ?></option>
-										</select>
-										<input type="text" name="version" value="<?php echo esc_attr( $lock_ver ); ?>" placeholder="<?php echo esc_attr( (string) $it['version'] ); ?>" />
-									</div>
+									<p class="wpbridge-row-meta">
+										<?php
+										echo esc_html(
+											$locked
+												? sprintf( /* translators: %s: locked version */ __( '已锁定在 v%s，后续检查更新时将自动跳过。', 'wpbridge' ), '' !== $lock_ver ? $lock_ver : (string) $it['version'] )
+												: sprintf( /* translators: %s: current version */ __( '当前版本 v%s，锁定后可防止误升级破坏定制样式或功能。', 'wpbridge' ), (string) $it['version'] )
+										);
+										?>
+									</p>
 									<div class="wenpai-row wenpai-row--tight">
-										<button type="submit" class="btn btn-secondary btn-sm"><?php echo esc_html( $locked ? __( '更新锁定', 'wpbridge' ) : __( '保存锁定', 'wpbridge' ) ); ?></button>
 										<?php if ( $locked ) : ?>
-											<button type="button" class="btn btn-ghost btn-sm" data-wpbridge-action="unlock-version" data-wpbridge-item-key="<?php echo esc_attr( $item_key ); ?>"><?php esc_html_e( '解除锁定', 'wpbridge' ); ?></button>
+											<button type="button" class="btn btn-secondary btn-sm" data-wpbridge-action="unlock-version" data-wpbridge-item-key="<?php echo esc_attr( $item_key ); ?>"><?php esc_html_e( '解除版本锁定', 'wpbridge' ); ?></button>
+										<?php else : ?>
+											<button type="submit" class="btn btn-secondary btn-sm"><?php esc_html_e( '锁定当前版本', 'wpbridge' ); ?></button>
+										<?php endif; ?>
+										<?php if ( 'default' !== $current ) : ?>
+											<button type="button" class="btn btn-ghost btn-sm" data-wpbridge-action="reset-item-source" data-wpbridge-item-key="<?php echo esc_attr( $item_key ); ?>"><?php esc_html_e( '恢复默认来源', 'wpbridge' ); ?></button>
 										<?php endif; ?>
 									</div>
 								</form>
@@ -241,7 +219,7 @@ $wpbridge_render_table = static function (
 		[
 			'title'             => __( '扩展路由表', 'wpbridge' ),
 			'icon'              => 'plug',
-			'tip'               => __( '勾选多行可批量切换更新源；点击行尾「管理」可直连私有仓库、锁定版本或回退历史快照。', 'wpbridge' ),
+			'tip'               => __( '勾选多行可批量切换更新源；点击行尾「管理」可一键锁定当前版本或回退历史快照。', 'wpbridge' ),
 			'head_control_html' => \Wenpai_Admin_UI::view_tabs_html(
 				[
 					'group' => 'projects',
@@ -263,7 +241,7 @@ $wpbridge_render_table = static function (
 					'all'    => __( '全部来源', 'wpbridge' ),
 					'wenpai' => __( '文派开源通道', 'wpbridge' ),
 					'vendor' => __( '授权商业商城', 'wpbridge' ),
-					'custom' => __( '私有与声明源', 'wpbridge' ),
+					'custom' => __( '第三方声明源', 'wpbridge' ),
 					'wporg'  => 'WordPress.org',
 					'locked' => __( '已锁定版本', 'wpbridge' ),
 					'paused' => __( '已暂停更新', 'wpbridge' ),

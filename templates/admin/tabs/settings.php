@@ -20,7 +20,6 @@ $wpbridge_settings       = new Settings();
 $wpbridge_source_manager = new SourceManager( $wpbridge_settings );
 $wpbridge_sig_verify     = (bool) $wpbridge_settings->get( 'signature_verification', true );
 $wpbridge_auto_backup    = (bool) $wpbridge_settings->get( 'backup_enabled', true );
-$wpbridge_allow_custom   = (bool) $wpbridge_settings->get( 'allow_custom_sources', false );
 $wpbridge_cache_ttl      = (int) $wpbridge_settings->get( 'cache_ttl', 43200 );
 $wpbridge_timeout        = (int) $wpbridge_settings->get( 'request_timeout', 10 );
 $wpbridge_debug_mode     = (bool) $wpbridge_settings->get( 'debug_mode', false );
@@ -113,24 +112,6 @@ if ( ! in_array( $wpbridge_section, [ 'general', 'backup', 'diagnostics' ], true
 							'name'       => 'backup_enabled',
 							'checked'    => $wpbridge_auto_backup,
 							'labelledby' => 'wpbridge-lbl-backup',
-						]
-					),
-				]
-			);
-
-			\Wenpai_Admin_UI::row(
-				[
-					'icon'         => 'plug',
-					'title'        => __( '允许接入自定义更新源', 'wpbridge' ),
-					'title_id'     => 'wpbridge-lbl-custom-src',
-					'tip'          => __( '仅建议开发或运维团队开启。开启后可在「更新源」页接入私有 Git 仓库、JSON 清单或直链安装包；多站点下仅限超级管理员可用。', 'wpbridge' ),
-					'attrs'        => [ 'id' => 'wpbridge-custom-sources-row' ],
-					'control_html' => \Wenpai_Admin_Settings::switch_html(
-						[
-							'id'         => 'wpbridge-allow-custom',
-							'name'       => 'allow_custom_sources',
-							'checked'    => $wpbridge_allow_custom,
-							'labelledby' => 'wpbridge-lbl-custom-src',
 						]
 					),
 				]

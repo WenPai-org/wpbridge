@@ -44,29 +44,6 @@
 	font-variant-numeric: tabular-nums;
 }
 
-/* 更新源页：单行快速接入条 */
-.wenpai-app .wpbridge-quick-connect {
-	display: flex;
-	align-items: center;
-	gap: var(--wenpai-space-3);
-}
-
-.wenpai-app .wpbridge-quick-connect__field { position: relative; flex: 1 1 auto; min-width: 0; }
-.wenpai-app .wpbridge-quick-connect input[type="url"] { width: 100%; max-width: none; }
-
-.wenpai-app .wpbridge-kind-tag {
-	position: absolute;
-	right: var(--wenpai-space-2-5);
-	top: 50%;
-	transform: translateY(-50%);
-	padding: var(--wenpai-space-0-5) var(--wenpai-space-2);
-	border-radius: var(--wenpai-radius-pill);
-	background: var(--wenpai-accent-soft);
-	color: var(--wenpai-accent);
-	font-size: var(--wenpai-text-caption);
-	pointer-events: none;
-}
-
 /* 抽屉与编辑页双栏表单 */
 .wenpai-app .wpbridge-form-grid {
 	display: grid;
@@ -111,7 +88,9 @@
 }
 
 .wenpai-app .wpbridge-batch-bar[hidden] { display: none; }
-.wenpai-app .wpbridge-col-check { width: 28px; }
+.wenpai-app .tbl .wpbridge-col-check { width: 34px; padding-left: var(--wenpai-space-1); padding-right: var(--wenpai-space-2); }
+.wenpai-app .tbl .wpbridge-col-check input[type="checkbox"] { margin: 0; vertical-align: middle; }
+.wenpai-app .wenpai-table-wrap .wenpai-row-actions > .btn-ghost:last-of-type { margin-inline-end: 0; }
 
 .wenpai-app .tbl .wpbridge-source-select--quiet {
 	width: auto;
@@ -135,16 +114,18 @@
 .wenpai-app .wpbridge-drawer-row td { padding: 0; background: var(--wenpai-surface-soft); }
 
 .wenpai-app .wpbridge-item-drawer {
+	box-sizing: border-box;
+	width: 0;
+	min-width: 100%;
 	display: grid;
-	grid-template-columns: repeat(3, minmax(0, 1fr));
-	gap: var(--wenpai-space-5);
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: var(--wenpai-space-6);
 	padding: var(--wenpai-space-4) var(--wenpai-space-5);
+	align-items: start;
 }
 
-.wenpai-app .wpbridge-item-drawer input,
-.wenpai-app .wpbridge-item-drawer select { width: 100%; max-width: none; }
-.wenpai-app .wpbridge-drawer-head { color: var(--wenpai-ink-2); font-size: var(--wenpai-text-caption); }
-.wenpai-app .wpbridge-drawer-inline { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--wenpai-space-2); }
+.wenpai-app .wpbridge-item-drawer p.wpbridge-row-meta { margin: 0; line-height: 1.6; }
+.wenpai-app .wpbridge-drawer-head { color: var(--wenpai-ink); font-size: var(--wenpai-text-meta); }
 
 .wenpai-app .wpbridge-backup-item {
 	display: flex;
@@ -164,25 +145,33 @@
 .wenpai-app .wpbridge-nowrap { flex-wrap: nowrap; white-space: nowrap; }
 .wenpai-app .wpbridge-row-meta { color: var(--wenpai-ink-3); font-size: var(--wenpai-text-caption); }
 
-/* 商业商城品牌 SVG 标志（文派 / 薇晓朵） */
+/* 商业商城横版官方文字标 SVG（文派 / 薇晓朵） */
 .wenpai-app .wenpai-logo:has(.wpbridge-mall-logo) {
-	width: var(--wenpai-space-9);
-	height: var(--wenpai-space-9);
-	padding: var(--wenpai-space-1);
-	background: var(--wenpai-card);
-	border: 1px solid var(--wenpai-line);
-	border-radius: var(--wenpai-radius-sm);
+	width: 104px;
+	height: 36px;
+	padding: 0;
+	background: transparent;
+	border: 0;
+	border-radius: 0;
+	justify-content: flex-start;
 }
 
 .wenpai-app .wpbridge-mall-logo {
 	display: block;
-	width: 100%;
-	height: 100%;
+	height: 28px;
+	width: auto;
+	max-width: 104px;
 	object-fit: contain;
+	object-position: left center;
 }
 
-.wenpai-app .wpbridge-mall-logo--wide {
-	padding: var(--wenpai-space-0-5) 0;
+.wenpai-app .wpbridge-mall-logo--wxd {
+	height: 32px;
+}
+
+.wenpai-app .wenpai-switch:has(input:disabled) {
+	opacity: 0.45;
+	cursor: not-allowed;
 }
 
 /* 扩展路由表 28x28 应用图标 */
@@ -232,6 +221,5 @@
 
 @media (max-width: 782px) {
 	.wenpai-app .wpbridge-form-grid { grid-template-columns: minmax(0, 1fr); }
-	.wenpai-app .wpbridge-quick-connect { flex-direction: column; align-items: stretch; }
 	.wenpai-app .wpbridge-toolbar__search { max-width: 100%; flex: 1 1 100%; }
 }

@@ -354,19 +354,6 @@ class AdminPage {
 		exit;
 	}
 
-	public static function can_manage_custom_sources( Settings $settings ): bool {
-		if ( defined( 'WPBRIDGE_DISABLE_CUSTOM_SOURCES' ) && WPBRIDGE_DISABLE_CUSTOM_SOURCES ) {
-			return false;
-		}
-		if ( function_exists( 'is_multisite' ) && is_multisite() && function_exists( 'is_super_admin' ) && ! is_super_admin() ) {
-			return false;
-		}
-		if ( function_exists( 'current_user_can' ) && ! current_user_can( 'install_plugins' ) && ! current_user_can( 'manage_options' ) ) {
-			return false;
-		}
-		return (bool) $settings->get( 'allow_custom_sources', false );
-	}
-
 	private function handle_save_settings(): void {
 		$request_timeout = max( 5, min( 60, (int) $this->post_value( 'request_timeout', 10 ) ) );
 		$valid_ttls      = [ 3600, 21600, 43200, 86400 ];
@@ -379,7 +366,6 @@ class AdminPage {
 			[
 				'signature_verification' => ! empty( $this->post_value( 'signature_verification' ) ),
 				'backup_enabled'         => ! empty( $this->post_value( 'backup_enabled' ) ),
-				'allow_custom_sources'   => ! empty( $this->post_value( 'allow_custom_sources' ) ),
 				'cache_ttl'              => $cache_ttl,
 				'request_timeout'        => $request_timeout,
 				'debug_mode'             => in_array( (string) $this->post_value( 'debug_mode', '' ), [ '1', 'on' ], true ),

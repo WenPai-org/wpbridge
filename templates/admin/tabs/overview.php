@@ -47,7 +47,7 @@ $wpbridge_buckets = [
 		'href'  => AdminPage::page_url( [ 'tab' => 'projects', 'filter' => 'vendor' ] ),
 	],
 	[
-		'label' => __( '私有与声明源', 'wpbridge' ),
+		'label' => __( '第三方声明源', 'wpbridge' ),
 		'count' => (int) $wpbridge_dist['custom'],
 		'href'  => AdminPage::page_url( [ 'tab' => 'projects', 'filter' => 'custom' ] ),
 	],
@@ -163,10 +163,9 @@ if ( empty( $wpbridge_logs ) ) {
 }
 
 $wpbridge_tier_icons = [
-	'01' => 'plug',
-	'02' => 'server',
-	'03' => 'wpcy',
-	'04' => 'cloud',
+	'01' => 'server',
+	'02' => 'wpcy',
+	'03' => 'cloud',
 ];
 ?>
 <div class="wenpai-stack">
@@ -277,12 +276,12 @@ $wpbridge_tier_icons = [
 		);
 		\Wenpai_Admin_UI::card_close();
 
-		// 右栏：4 级解析路由链（单行裸图标 + ? 气泡说明，零折行挤压）.
+		// 右栏：3 级解析路由链（单行裸图标 + ? 气泡说明，零折行挤压）.
 		\Wenpai_Admin_UI::card_open(
 			[
 				'title' => __( '解析路由优先级', 'wpbridge' ),
 				'icon'  => 'shield-check',
-				'tip'   => __( '检查更新时依次按 1 至 4 命中首个可用源，单源异常将自动冷却 30 分钟并回退。', 'wpbridge' ),
+				'tip'   => __( '检查更新时依次按 1 至 3 命中首个可用源，单源异常将自动冷却 30 分钟并回退。', 'wpbridge' ),
 			]
 		);
 

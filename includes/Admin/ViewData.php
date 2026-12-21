@@ -204,40 +204,35 @@ class ViewData {
 			$core_meta = 'updates.wenpai.net';
 		}
 
+		$wpcy_active = SuiteIntegration::is_wpcy_active();
+		$fair_active = $wpcy_active && $fed_active > 0;
+
 		return [
 			[
 				'step'  => '01',
-				'title' => __( '扩展专属直连源', 'wpbridge' ),
-				'desc'  => $custom_active > 0
-					? sprintf( /* translators: %d: count */ __( '已启用 %d 个私有或自定义源，优先接管绑定扩展', 'wpbridge' ), $custom_active )
-					: __( '按插件目录单独绑定私有 Git / JSON / ZIP 更新源', 'wpbridge' ),
-				'pill'  => $custom_active > 0
-					? [ 'text' => sprintf( /* translators: %d: count */ __( '%d 个活跃', 'wpbridge' ), $custom_active ), 'state' => 'ok' ]
-					: [ 'text' => __( '按需绑定', 'wpbridge' ), 'state' => 'mute' ],
-			],
-			[
-				'step'  => '02',
 				'title' => __( '已授权商业商城', 'wpbridge' ),
 				'desc'  => $mall_active > 0
 					? sprintf( /* translators: 1: malls, 2: products */ __( '已连 %1$d 个商城，同步 %2$d 款授权产品', 'wpbridge' ), $mall_active, $mall_prods )
-					: __( '连接薇晓朵商城或自建 WC / JSON 商城自动匹配正版更新', 'wpbridge' ),
+					: __( '连接薇晓朵商城后自动匹配已购正版插件与主题更新', 'wpbridge' ),
 				'pill'  => $mall_active > 0
 					? [ 'text' => sprintf( /* translators: %d: count */ __( '%d 个已连', 'wpbridge' ), $mall_active ), 'state' => 'ok' ]
 					: [ 'text' => __( '未连接', 'wpbridge' ), 'state' => 'mute' ],
 			],
 			[
-				'step'  => '03',
+				'step'  => '02',
 				'title' => __( '文派开源核心通道', 'wpbridge' ),
 				'desc'  => $core_meta,
 				'pill'  => $core_pill,
 			],
 			[
-				'step'  => '04',
+				'step'  => '03',
 				'title' => __( '联邦备用与官方回退', 'wpbridge' ),
-				'desc'  => $fed_active > 0
-					? __( '已启用 FAIR 联邦源，异常时自动回退 WordPress.org', 'wpbridge' )
-					: __( '默认直连 WordPress.org，可按需开启 FAIR 联邦备用源', 'wpbridge' ),
-				'pill'  => $fed_active > 0
+				'desc'  => $fair_active
+					? __( '已联动文派叶子启用 FAIR 联邦源，异常自动回退 WordPress.org', 'wpbridge' )
+					: ( $wpcy_active
+						? __( '默认直连 WordPress.org，可在更新源页按需开启 FAIR 联邦源', 'wpbridge' )
+						: __( '默认直连 WordPress.org，启用文派叶子后可开启 FAIR 联邦备用源', 'wpbridge' ) ),
+				'pill'  => $fair_active
 					? [ 'text' => __( 'FAIR 已启用', 'wpbridge' ), 'state' => 'ok' ]
 					: [ 'text' => __( '官方回退', 'wpbridge' ), 'state' => 'mute' ],
 			],
