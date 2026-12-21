@@ -1,8 +1,8 @@
 <?php
 /**
- * Plugin Name: WPBridge
+ * Plugin Name: 文派云桥
  * Plugin URI: https://wpcy.com/wpbridge
- * Description: 统一管理开源更新源与商业商城授权更新
+ * Description: 文派云桥（WPBridge）：统一管理 WordPress 开源更新源与商业商城授权更新，支持按扩展分流与升级前快照回退。
  * Version: 1.4.0
  * Author: 文派开源
  * Author URI: https://wpcy.com

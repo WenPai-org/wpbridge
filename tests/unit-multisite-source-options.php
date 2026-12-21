@@ -211,7 +211,7 @@ assert_true(
 $plugin_header = (string) file_get_contents( $repo_root . '/wpbridge.php' );
 $readme_text   = (string) file_get_contents( $repo_root . '/readme.txt' );
 
-assert_true( false !== strpos( $plugin_header, 'Plugin Name: WPBridge' ), 'wpbridge.php preserves Plugin Name' );
+assert_true( false !== strpos( $plugin_header, 'Plugin Name: 文派云桥' ), 'wpbridge.php aligns Plugin Name to 文派云桥' );
 assert_true( false !== strpos( $plugin_header, 'Update URI: https://updates.wenpai.net' ), 'wpbridge.php preserves Update URI' );
 assert_true( false !== strpos( $plugin_header, 'Text Domain: wpbridge' ), 'wpbridge.php preserves Text Domain' );
 assert_true( false !== strpos( $plugin_header, 'Tested up to: 7.2' ), 'wpbridge.php declares Tested up to: 7.2' );
