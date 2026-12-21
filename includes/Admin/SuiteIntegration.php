@@ -331,6 +331,12 @@ final class SuiteIntegration {
 			unset( $e );
 		}
 
+		if ( 0 === $total_sources ) {
+			// 文派开源更新源为核心必选通道，未写入自定义源表时仍默认生效。
+			$total_sources   = 1;
+			$enabled_sources = 1;
+		}
+
 		if ( 0 === $enabled_sources ) {
 			$state        = 'warn';
 			$channel_text = __( '未启用更新源', 'wpbridge' );
