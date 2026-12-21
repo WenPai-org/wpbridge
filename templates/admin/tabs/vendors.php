@@ -1,9 +1,9 @@
 <?php
 /**
- * 供应商管理 Tab
+ * 供应商管理 Tab（wenpai-admin-ui 4.0）
  *
  * @package WPBridge
- * @since 1.2.0
+ * @since   1.3.0
  */
 
 // 防止直接访问
@@ -12,8 +12,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 use WPBridge\Commercial\Vendors\PresetRegistry;
-use WPBridge\Core\SourceRegistry;
 use WPBridge\Core\ItemSourceManager;
+use WPBridge\Core\SourceRegistry;
 
 // $bridge_manager 和 $subscription 由 main.php 提供
 $vendors = $bridge_manager->get_vendors();
@@ -41,20 +41,19 @@ $status_labels = PresetRegistry::get_status_labels();
 $all_plugins = $bridge_manager->get_all_available_plugins();
 ?>
 
-<div class="wpbridge-vendors-section">
-	<!-- 供应商 -->
+<div class="wpbridge-vendors-section wenpai-stack">
+	<?php
+	if ( class_exists( '\\Wenpai_Admin_UI', false ) ) {
+		\Wenpai_Admin_UI::card_open(
+			[
+				'title' => __( '供应商连接', 'wpbridge' ),
+				'desc'  => __( '连接已购插件商城或主站 Bridge API，自动同步已购产品更新。', 'wpbridge' ),
+				'icon'  => 'globe',
+			]
+		);
+	}
+	?>
 	<div class="wpbridge-section">
-		<div class="wpbridge-section-header">
-			<h3>
-				<span class="dashicons dashicons-store"></span>
-				<?php esc_html_e( '供应商', 'wpbridge' ); ?>
-			</h3>
-		</div>
-
-		<p class="wpbridge-section-desc wpbridge-section-desc-padded">
-			<?php esc_html_e( '连接你购买插件的商店，自动获取已购产品的更新推送。', 'wpbridge' ); ?>
-		</p>
-
 		<?php
 		// 分组：商城类 vs Bridge API
 		$marketplace_presets = [];
@@ -101,7 +100,7 @@ $all_plugins = $bridge_manager->get_all_available_plugins();
 									alt="<?php echo esc_attr( $preset['name'] ); ?>"
 									class="wpbridge-vendor-logo-img">
 							<?php else : ?>
-								<span class="dashicons <?php echo esc_attr( $preset['icon'] ?? 'dashicons-store' ); ?> wpbridge-vendor-logo-icon"></span>
+								<span class="dashicons <?php echo esc_attr( $preset['icon'] ?? 'dashicons-store' ); ?> wpbridge-vendor-logo-icon" aria-hidden="true"></span>
 							<?php endif; ?>
 						</div>
 
@@ -124,7 +123,6 @@ $all_plugins = $bridge_manager->get_all_available_plugins();
 							<?php if ( $is_activated && null !== $plugin_count ) : ?>
 								<div class="wpbridge-vendor-preset-meta">
 									<span class="wpbridge-vendor-meta-item">
-										<span class="dashicons dashicons-admin-plugins"></span>
 										<?php
 										printf(
 											/* translators: %d: plugin count */
@@ -135,7 +133,6 @@ $all_plugins = $bridge_manager->get_all_available_plugins();
 									</span>
 									<?php if ( $last_sync ) : ?>
 										<span class="wpbridge-vendor-meta-item">
-											<span class="dashicons dashicons-clock"></span>
 											<?php echo esc_html( human_time_diff( $last_sync ) ); ?><?php esc_html_e( '前同步', 'wpbridge' ); ?>
 										</span>
 									<?php endif; ?>
@@ -162,7 +159,7 @@ $all_plugins = $bridge_manager->get_all_available_plugins();
 										target="_blank"
 										rel="noopener noreferrer"
 										class="wpbridge-btn wpbridge-btn-secondary wpbridge-btn-sm">
-										<?php esc_html_e( '获取 ↗', 'wpbridge' ); ?>
+										<?php esc_html_e( '获取密钥', 'wpbridge' ); ?>
 									</a>
 								<?php endif; ?>
 							<?php endif; ?>
@@ -174,7 +171,7 @@ $all_plugins = $bridge_manager->get_all_available_plugins();
 					if ( $is_activated && ! empty( $preset['subscription_vendor'] ) ) :
 						$plan_label = $subscription['label'] ?? $subscription['plan'] ?? 'free';
 						$plan_name  = $subscription['plan'] ?? 'free';
-						$is_free    = $plan_name === 'free';
+						$is_free    = 'free' === $plan_name;
 						$sub_status = $subscription['status'] ?? '';
 						$checked_at = $subscription['checked_at'] ?? 0;
 						$features   = $subscription['features'] ?? [];
@@ -185,9 +182,8 @@ $all_plugins = $bridge_manager->get_all_available_plugins();
 							<span class="wpbridge-subscription-badge <?php echo $is_free ? 'is-free' : ''; ?>">
 								<?php echo esc_html( $plan_label ); ?>
 							</span>
-							<?php if ( $sub_status === 'active' && ! $is_free ) : ?>
-								<span class="wpbridge-subscription-dot"></span>
-								<span class="wpbridge-subscription-active"><?php esc_html_e( '有效', 'wpbridge' ); ?></span>
+							<?php if ( 'active' === $sub_status && ! $is_free && class_exists( '\\Wenpai_Admin_UI', false ) ) : ?>
+								<?php \Wenpai_Admin_UI::pill( [ 'text' => __( '有效', 'wpbridge' ), 'state' => 'ok' ] ); ?>
 							<?php endif; ?>
 							<?php if ( ! $is_free ) : ?>
 								<span class="wpbridge-footer-sep"></span>
@@ -217,7 +213,6 @@ $all_plugins = $bridge_manager->get_all_available_plugins();
 								<span class="wpbridge-footer-sep"></span>
 								<a href="https://mall.weixiaoduo.com/item/wpbridge-pro" target="_blank" rel="noopener" class="wpbridge-vendor-upgrade-link">
 									<?php esc_html_e( '升级 Pro', 'wpbridge' ); ?>
-									<span class="dashicons dashicons-arrow-right-alt2"></span>
 								</a>
 							<?php endif; ?>
 						</div>
@@ -230,8 +225,8 @@ $all_plugins = $bridge_manager->get_all_available_plugins();
 									?>
 								</span>
 							<?php endif; ?>
-							<button type="button" class="wpbridge-refresh-subscription" title="<?php esc_attr_e( '刷新', 'wpbridge' ); ?>">
-								<span class="dashicons dashicons-update"></span>
+							<button type="button" class="wpbridge-refresh-subscription" title="<?php esc_attr_e( '刷新', 'wpbridge' ); ?>" aria-label="<?php esc_attr_e( '刷新订阅状态', 'wpbridge' ); ?>">
+								<span class="dashicons dashicons-update" aria-hidden="true"></span>
 							</button>
 						</div>
 					</div>
@@ -257,23 +252,22 @@ $all_plugins = $bridge_manager->get_all_available_plugins();
 				<div class="<?php echo esc_attr( $card_class ); ?>" data-preset-id="<?php echo esc_attr( $preset_id ); ?>">
 					<div class="wpbridge-vendor-card-main">
 						<div class="wpbridge-vendor-preset-logo">
-							<span class="dashicons <?php echo esc_attr( $preset['icon'] ?? 'dashicons-admin-links' ); ?> wpbridge-vendor-logo-icon"></span>
+							<span class="dashicons <?php echo esc_attr( $preset['icon'] ?? 'dashicons-admin-links' ); ?> wpbridge-vendor-logo-icon" aria-hidden="true"></span>
 						</div>
 
 						<div class="wpbridge-vendor-preset-body">
 							<div class="wpbridge-vendor-preset-header">
 								<span class="wpbridge-vendor-preset-name"><?php echo esc_html( $preset['name'] ); ?></span>
-								<span class="wpbridge-badge-inactive"><?php echo esc_html( $bridge_count ); ?> <?php esc_html_e( '个连接', 'wpbridge' ); ?></span>
+								<span class="wpbridge-badge-inactive"><?php echo esc_html( (string) $bridge_count ); ?> <?php esc_html_e( '个连接', 'wpbridge' ); ?></span>
 							</div>
 
 							<div class="wpbridge-vendor-preset-desc">
 								<?php echo esc_html( $preset['description'] ?? '' ); ?>
 							</div>
 
-							<?php if ( $plugin_count !== null ) : ?>
+							<?php if ( null !== $plugin_count ) : ?>
 								<div class="wpbridge-vendor-preset-meta">
 									<span class="wpbridge-vendor-meta-item">
-										<span class="dashicons dashicons-admin-plugins"></span>
 										<?php
 										printf(
 											/* translators: %d: plugin count */
@@ -284,7 +278,6 @@ $all_plugins = $bridge_manager->get_all_available_plugins();
 									</span>
 									<?php if ( $last_sync ) : ?>
 										<span class="wpbridge-vendor-meta-item">
-											<span class="dashicons dashicons-clock"></span>
 											<?php echo esc_html( human_time_diff( $last_sync ) ); ?><?php esc_html_e( '前同步', 'wpbridge' ); ?>
 										</span>
 									<?php endif; ?>
@@ -298,38 +291,61 @@ $all_plugins = $bridge_manager->get_all_available_plugins();
 									target="_blank"
 									rel="noopener"
 									class="wpbridge-btn wpbridge-btn-primary wpbridge-btn-sm">
-									<?php esc_html_e( '升级专业版  ↗', 'wpbridge' ); ?>
+									<?php esc_html_e( '升级专业版', 'wpbridge' ); ?>
 								</a>
-						<?php else : ?>
-							<button type="button" class="wpbridge-btn wpbridge-btn-primary wpbridge-btn-sm wpbridge-add-bridge-vendor-btn">
-								<span class="dashicons dashicons-plus-alt2"></span>
-								<?php esc_html_e( '添加连接', 'wpbridge' ); ?>
-							</button>
-						<?php endif; ?>
+							<?php else : ?>
+								<button type="button" class="wpbridge-btn wpbridge-btn-primary wpbridge-btn-sm wpbridge-add-bridge-vendor-btn">
+									<?php esc_html_e( '添加连接', 'wpbridge' ); ?>
+								</button>
+							<?php endif; ?>
 						</div>
-					</div><!-- .wpbridge-vendor-card-main -->
+					</div>
 				</div>
 			</div>
 		<?php endforeach; ?>
 	</div>
+	<?php
+	if ( class_exists( '\\Wenpai_Admin_UI', false ) ) {
+		\Wenpai_Admin_UI::card_close();
+	}
+	?>
 
 	<!-- 可用插件 -->
-	<div class="wpbridge-section wpbridge-mt-6">
-		<div class="wpbridge-section-header">
-			<h3>
-				<span class="dashicons dashicons-plugins-checked"></span>
-				<?php esc_html_e( '可用插件', 'wpbridge' ); ?>
-				<?php if ( ! empty( $all_plugins ) ) : ?>
-					<span class="wpbridge-badge-inactive"><?php echo esc_html( count( $all_plugins ) ); ?></span>
-				<?php endif; ?>
-			</h3>
-		</div>
-
+	<?php
+	if ( class_exists( '\\Wenpai_Admin_UI', false ) ) {
+		\Wenpai_Admin_UI::card_open(
+			[
+				'title' => __( '可用插件', 'wpbridge' ),
+				'desc'  => ! empty( $all_plugins )
+					? sprintf(
+						/* translators: %d: available plugin count */
+						__( '共发现 %d 个可安装或可接管更新的产品。', 'wpbridge' ),
+						count( $all_plugins )
+					)
+					: '',
+				'icon'  => 'plug',
+			]
+		);
+	}
+	?>
+	<div class="wpbridge-section">
 		<?php if ( empty( $all_plugins ) ) : ?>
-			<div class="wpbridge-empty-state">
-				<span class="dashicons dashicons-admin-plugins"></span>
-				<p><?php esc_html_e( '暂无可用插件，请先连接供应商或添加自定义更新源', 'wpbridge' ); ?></p>
-			</div>
+			<?php
+			if ( class_exists( '\\Wenpai_Admin_UI', false ) ) {
+				\Wenpai_Admin_UI::empty_state(
+					[
+						'text' => __( '尚未发现可用插件', 'wpbridge' ),
+						'meta' => __( '先在上方连接供应商，或在更新管理中添加自定义更新源。', 'wpbridge' ),
+					]
+				);
+			} else {
+				?>
+				<div class="wpbridge-empty-state">
+					<p><?php esc_html_e( '尚未发现可用插件，请先连接供应商或添加自定义更新源。', 'wpbridge' ); ?></p>
+				</div>
+				<?php
+			}
+			?>
 			<?php
 		else :
 			// 按来源分组统计
@@ -343,15 +359,17 @@ $all_plugins = $bridge_manager->get_all_available_plugins();
 			}
 
 			// 已安装插件 slug 列表
+			if ( ! function_exists( 'get_plugins' ) ) {
+				require_once ABSPATH . 'wp-admin/includes/plugin.php';
+			}
 			$installed_plugins = get_plugins();
 			$installed_slugs   = [];
-			$installed_map     = []; // slug => plugin_file
+			$installed_map     = [];
 			foreach ( $installed_plugins as $file => $data ) {
 				$dir_slug                                 = dirname( $file );
 				$installed_slugs[]                        = strtolower( $dir_slug );
 				$installed_map[ strtolower( $dir_slug ) ] = $file;
-				// 也记录插件名称做模糊匹配
-				$name_slug = sanitize_title( $data['Name'] ?? '' );
+				$name_slug                                = sanitize_title( $data['Name'] ?? '' );
 				if ( $name_slug && $name_slug !== $dir_slug ) {
 					$installed_slugs[]           = $name_slug;
 					$installed_map[ $name_slug ] = $file;
@@ -361,7 +379,7 @@ $all_plugins = $bridge_manager->get_all_available_plugins();
 			// 读取已绑定到供应商源的项目
 			$_sr          = new SourceRegistry();
 			$_im          = new ItemSourceManager( $_sr );
-			$vendor_bound = []; // slug => vendor_id
+			$vendor_bound = [];
 			foreach ( $installed_map as $_slug => $_pfile ) {
 				$_conf = $_im->get( 'plugin:' . $_pfile );
 				if ( $_conf && ( $_conf['mode'] ?? '' ) === ItemSourceManager::MODE_CUSTOM ) {
@@ -373,7 +391,6 @@ $all_plugins = $bridge_manager->get_all_available_plugins();
 					}
 				}
 			}
-			// 已安装主题 slug 列表
 			$installed_themes = wp_get_themes();
 			foreach ( $installed_themes as $theme_slug => $theme_obj ) {
 				$installed_slugs[]                          = strtolower( $theme_slug );
@@ -381,7 +398,6 @@ $all_plugins = $bridge_manager->get_all_available_plugins();
 			}
 			$installed_slugs = array_unique( $installed_slugs );
 
-			// 主题也检查供应商绑定
 			foreach ( $installed_themes as $theme_slug => $theme_obj ) {
 				$_conf = $_im->get( 'theme:' . $theme_slug );
 				if ( $_conf && ( $_conf['mode'] ?? '' ) === ItemSourceManager::MODE_CUSTOM ) {
@@ -398,18 +414,18 @@ $all_plugins = $bridge_manager->get_all_available_plugins();
 			<nav class="wpbridge-plugin-filter-tabs">
 				<button type="button" class="wpbridge-plugin-filter-tab is-active" data-filter="all">
 					<?php esc_html_e( '全部', 'wpbridge' ); ?>
-					<span class="wpbridge-filter-count"><?php echo esc_html( count( $all_plugins ) ); ?></span>
+					<span class="wpbridge-filter-count"><?php echo esc_html( (string) count( $all_plugins ) ); ?></span>
 				</button>
 				<?php foreach ( $grouped as $group_name => $group_plugins ) : ?>
 					<button type="button" class="wpbridge-plugin-filter-tab" data-filter="<?php echo esc_attr( sanitize_title( $group_name ) ); ?>">
 						<?php echo esc_html( $group_name ); ?>
-						<span class="wpbridge-filter-count"><?php echo esc_html( count( $group_plugins ) ); ?></span>
+						<span class="wpbridge-filter-count"><?php echo esc_html( (string) count( $group_plugins ) ); ?></span>
 					</button>
 				<?php endforeach; ?>
 			</nav>
 
 			<!-- 批量操作栏 -->
-			<div class="wpbridge-plugin-bulk-bar" style="display:none;">
+			<div class="wpbridge-plugin-bulk-bar wpbridge-hidden">
 				<label class="wpbridge-bulk-select-all">
 					<input type="checkbox" class="wpbridge-bulk-check-all">
 					<?php esc_html_e( '全选已安装', 'wpbridge' ); ?>
@@ -426,7 +442,8 @@ $all_plugins = $bridge_manager->get_all_available_plugins();
 			<!-- 插件列表 -->
 			<div class="wpbridge-plugin-list" data-limit="20">
 				<?php
-				$index = 0; foreach ( $all_plugins as $slug => $info ) :
+				$index = 0;
+				foreach ( $all_plugins as $slug => $info ) :
 					$is_installed = in_array( strtolower( $slug ), $installed_slugs, true );
 					$group_id     = sanitize_title( $info['vendor'] ?? ( ( $info['source'] ?? '' ) === 'custom' ? __( '自定义', 'wpbridge' ) : __( '其他', 'wpbridge' ) ) );
 					$version      = $info['version'] ?? '';
@@ -442,7 +459,6 @@ $all_plugins = $bridge_manager->get_all_available_plugins();
 					if ( $is_installed && isset( $installed_map[ strtolower( $slug ) ] ) && strpos( $installed_map[ strtolower( $slug ) ], 'theme:' ) === 0 ) {
 						$item_type = 'theme';
 					}
-					// vendor 和 author 去重
 					$show_author = $author && $author !== $vendor_label;
 					++$index;
 					?>
@@ -482,13 +498,12 @@ $all_plugins = $bridge_manager->get_all_available_plugins();
 									<button type="button" class="wpbridge-btn wpbridge-btn-primary wpbridge-btn-xs wpbridge-install-plugin"
 										data-slug="<?php echo esc_attr( $slug ); ?>"
 										data-vendor-id="<?php echo esc_attr( $info['vendor_id'] ?? '' ); ?>">
-										<span class="dashicons dashicons-download"></span>
 										<?php esc_html_e( '安装', 'wpbridge' ); ?>
 									</button>
 								<?php endif; ?>
 								<?php if ( $homepage ) : ?>
-									<a href="<?php echo esc_url( $homepage ); ?>" target="_blank" rel="noopener noreferrer" class="wpbridge-plugin-action-link" title="<?php esc_attr_e( '查看产品', 'wpbridge' ); ?>">
-										<span class="dashicons dashicons-external"></span>
+									<a href="<?php echo esc_url( $homepage ); ?>" target="_blank" rel="noopener noreferrer" class="wpbridge-plugin-action-link" title="<?php esc_attr_e( '查看产品', 'wpbridge' ); ?>" aria-label="<?php esc_attr_e( '查看产品', 'wpbridge' ); ?>">
+										<span class="dashicons dashicons-external" aria-hidden="true"></span>
 									</a>
 								<?php endif; ?>
 							</span>
@@ -520,21 +535,26 @@ $all_plugins = $bridge_manager->get_all_available_plugins();
 			<?php endif; ?>
 		<?php endif; ?>
 	</div>
+	<?php
+	if ( class_exists( '\\Wenpai_Admin_UI', false ) ) {
+		\Wenpai_Admin_UI::card_close();
+	}
+	?>
 </div>
 
 <!-- 删除确认表单 -->
-<form id="wpbridge-delete-form" method="post" style="display: none;">
+<form id="wpbridge-delete-form" method="post" class="wpbridge-hidden">
 	<?php wp_nonce_field( 'wpbridge_action', 'wpbridge_nonce' ); ?>
 	<input type="hidden" name="wpbridge_action" value="delete_source">
 	<input type="hidden" name="source_id" id="wpbridge-delete-source-id" value="">
 </form>
 
 <!-- 预设激活弹窗 -->
-<div id="wpbridge-preset-modal" class="wpbridge-modal" style="display:none;">
+<div id="wpbridge-preset-modal" class="wpbridge-modal wpbridge-hidden">
 	<div class="wpbridge-modal-content">
 		<div class="wpbridge-modal-header">
 			<h2 id="wpbridge-preset-modal-title"><?php esc_html_e( '连接供应商', 'wpbridge' ); ?></h2>
-			<button type="button" class="wpbridge-modal-close">&times;</button>
+			<button type="button" class="wpbridge-modal-close" aria-label="<?php esc_attr_e( '关闭', 'wpbridge' ); ?>">&times;</button>
 		</div>
 		<div class="wpbridge-modal-body">
 			<form id="wpbridge-preset-form">
@@ -565,11 +585,11 @@ $all_plugins = $bridge_manager->get_all_available_plugins();
 </div>
 
 <!-- Bridge API 添加弹窗 -->
-<div id="wpbridge-bridge-modal" class="wpbridge-modal" style="display:none;">
+<div id="wpbridge-bridge-modal" class="wpbridge-modal wpbridge-hidden">
 	<div class="wpbridge-modal-content">
 		<div class="wpbridge-modal-header">
 			<h2><?php esc_html_e( '添加 Bridge API 连接', 'wpbridge' ); ?></h2>
-			<button type="button" class="wpbridge-modal-close">&times;</button>
+			<button type="button" class="wpbridge-modal-close" aria-label="<?php esc_attr_e( '关闭', 'wpbridge' ); ?>">&times;</button>
 		</div>
 		<div class="wpbridge-modal-body">
 			<form id="wpbridge-bridge-form">
@@ -579,7 +599,7 @@ $all_plugins = $bridge_manager->get_all_available_plugins();
 					</label>
 					<input type="text" id="bridge_name" name="name"
 						placeholder="<?php esc_attr_e( '我的 WPBridge 站点', 'wpbridge' ); ?>">
-					<p class="wpbridge-form-hint"><?php esc_html_e( '可选，留空将使用域名作为名称', 'wpbridge' ); ?></p>
+					<p class="wpbridge-form-hint"><?php esc_html_e( '留空时将使用域名作为名称', 'wpbridge' ); ?></p>
 				</div>
 				<div class="wpbridge-form-group">
 					<label for="bridge_api_url">
@@ -588,7 +608,7 @@ $all_plugins = $bridge_manager->get_all_available_plugins();
 					</label>
 					<input type="url" id="bridge_api_url" name="api_url" required
 						placeholder="<?php echo esc_attr( $field_ph['api_url'] ); ?>">
-					<p class="wpbridge-form-hint"><?php esc_html_e( '目标 WPBridge 站点的地址', 'wpbridge' ); ?></p>
+					<p class="wpbridge-form-hint"><?php esc_html_e( '目标 WPBridge 站点的完整地址', 'wpbridge' ); ?></p>
 				</div>
 				<div class="wpbridge-form-group">
 					<label for="bridge_api_key">
@@ -597,7 +617,7 @@ $all_plugins = $bridge_manager->get_all_available_plugins();
 					</label>
 					<input type="password" id="bridge_api_key" name="api_key" required
 						placeholder="<?php echo esc_attr( $field_ph['api_key'] ); ?>">
-					<p class="wpbridge-form-hint"><?php esc_html_e( '在目标站点的云桥设置中生成的 API Key', 'wpbridge' ); ?></p>
+					<p class="wpbridge-form-hint"><?php esc_html_e( '在目标站点 Bridge API 页面中生成的密钥', 'wpbridge' ); ?></p>
 				</div>
 			</form>
 		</div>

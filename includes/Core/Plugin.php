@@ -10,6 +10,7 @@ namespace WPBridge\Core;
 use WPBridge\UpdateSource\PluginUpdater;
 use WPBridge\UpdateSource\ThemeUpdater;
 use WPBridge\Admin\AdminPage;
+use WPBridge\Admin\SuiteIntegration;
 use WPBridge\Admin\VendorAdmin;
 use WPBridge\Commercial\CommercialManager;
 use WPBridge\Commercial\AutoMatcher;
@@ -213,10 +214,14 @@ class Plugin {
 		// 初始化更新器
 		add_action( 'init', [ $this, 'init_updaters' ] );
 
+		// 文派生态联动（诊断汇总、叶子服务状态）
+		SuiteIntegration::init();
+
 		// 管理界面 - 在 plugins_loaded 之后立即初始化
 		if ( is_admin() ) {
 			$this->init_admin();
 			add_action( 'admin_enqueue_scripts', [ $this, 'enqueue_admin_assets' ] );
+			add_action( 'admin_init', [ $this, 'register_plugin_links' ], 10 );
 
 			// AJAX 处理
 			add_action( 'wp_ajax_wpbridge_export_config', [ $this, 'ajax_export_config' ] );
@@ -226,9 +231,6 @@ class Plugin {
 			add_action( 'wp_ajax_wpbridge_rollback', [ $this, 'ajax_rollback' ] );
 			add_action( 'wp_ajax_wpbridge_get_backups', [ $this, 'ajax_get_backups' ] );
 		}
-
-		// 插件链接
-		add_filter( 'plugin_action_links_' . WPBRIDGE_BASENAME, [ $this, 'add_action_links' ] );
 	}
 
 	/**
@@ -280,15 +282,29 @@ class Plugin {
 	 * @param string $hook 当前页面钩子
 	 */
 	public function enqueue_admin_assets( string $hook ): void {
-		// 只在插件页面加载
-		if ( strpos( $hook, 'wpbridge' ) === false ) {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- 仅用于按页加载资源
+		$page    = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( (string) $_GET['page'] ) ) : '';
+		$is_page = strpos( $hook, 'wpbridge' ) !== false
+			|| ( '' !== $page && class_exists( '\\Wenpai_Admin_Menu', false ) && \Wenpai_Admin_Menu::owns_page( $page ) && 0 === strpos( $page, 'wpbridge' ) );
+
+		if ( ! $is_page ) {
 			return;
+		}
+
+		$style_deps = [];
+		if ( class_exists( '\\Wenpai_Admin_Loader', false ) ) {
+			\Wenpai_Admin_Loader::enqueue(
+				[
+					'body' => 'wpbridge-admin',
+				]
+			);
+			$style_deps[] = \Wenpai_Admin_Loader::STYLE_HANDLE;
 		}
 
 		wp_enqueue_style(
 			'wpbridge-admin',
 			WPBRIDGE_URL . 'assets/css/admin.css',
-			[],
+			$style_deps,
 			WPBRIDGE_VERSION
 		);
 
@@ -429,7 +445,29 @@ class Plugin {
 	}
 
 	/**
-	 * 添加插件操作链接
+	 * 注册插件列表页（plugins.php）统一操作链接与行内元信息。
+	 */
+	public function register_plugin_links(): void {
+		if ( class_exists( '\\Wenpai_Admin_Shell', false ) ) {
+			$display = SuiteIntegration::display();
+			\Wenpai_Admin_Shell::register_plugin_links(
+				WPBRIDGE_FILE,
+				[
+					'slug'         => 'wpbridge',
+					'menu_slug'    => AdminPage::PAGE_SLUG,
+					'homepage_url' => $display['homepage_url'],
+					'docs_url'     => $display['docs_url'],
+					'support_url'  => $display['feedback_url'],
+				]
+			);
+			return;
+		}
+
+		add_filter( 'plugin_action_links_' . WPBRIDGE_BASENAME, [ $this, 'add_action_links' ] );
+	}
+
+	/**
+	 * 添加插件操作链接（无套件回退）
 	 *
 	 * @param array $links 现有链接
 	 * @return array
@@ -437,8 +475,8 @@ class Plugin {
 	public function add_action_links( array $links ): array {
 		$settings_link = sprintf(
 			'<a href="%s">%s</a>',
-			admin_url( 'admin.php?page=wpbridge' ),
-			__( '设置', 'wpbridge' )
+			esc_url( AdminPage::page_url() ),
+			esc_html__( '设置', 'wpbridge' )
 		);
 		array_unshift( $links, $settings_link );
 		return $links;

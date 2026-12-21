@@ -12,7 +12,7 @@ from pathlib import Path
 
 PLUGIN_SLUG = "wpbridge"
 MAIN_FILE = "wpbridge.php"
-RUNTIME_ROOTS = ('assets/', 'includes/', 'languages/', 'templates/')
+RUNTIME_ROOTS = ('assets/', 'includes/', 'languages/', 'lib/wenpai-admin-ui/', 'templates/')
 RUNTIME_FILES = {'wpbridge.php'}
 FORBIDDEN_PREFIXES = (
     "lib/plugin-update-checker/",

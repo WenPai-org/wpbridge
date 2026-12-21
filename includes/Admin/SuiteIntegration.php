@@ -1,0 +1,342 @@
+<?php
+/**
+ * 文派生态联动集成（白标显示、站点诊断汇总与文派叶子服务状态上报）
+ *
+ * @package WPBridge
+ * @since   1.3.0
+ */
+
+declare(strict_types=1);
+
+namespace WPBridge\Admin;
+
+use WPBridge\Commercial\BridgeManager;
+use WPBridge\Core\RemoteConfig;
+use WPBridge\Core\Settings;
+use WPBridge\Core\SourceRegistry;
+use WPBridge\UpdateSource\SourceManager;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * 提供文派套件统一钩子：
+ * - `wenpai_site_diagnostics` / `wenpai_admin_ui_site_diagnostics`
+ * - `wpcy_service_status`（键名 `wporg`）
+ * - `wenpai_plugin_display` 白标元信息读取
+ */
+final class SuiteIntegration {
+
+	/**
+	 * 是否已注册钩子。
+	 *
+	 * @var bool
+	 */
+	private static bool $initialized = false;
+
+	/**
+	 * 幂等注册生态联动钩子。
+	 */
+	public static function init(): void {
+		if ( self::$initialized || ! function_exists( 'add_filter' ) ) {
+			return;
+		}
+
+		add_filter( 'wenpai_site_diagnostics', [ __CLASS__, 'filter_site_diagnostics' ] );
+		add_filter( 'wenpai_admin_ui_site_diagnostics', [ __CLASS__, 'filter_site_diagnostics' ] );
+		add_filter( 'wpcy_service_status', [ __CLASS__, 'filter_service_status' ], 10, 2 );
+
+		self::$initialized = true;
+	}
+
+	/**
+	 * 重置初始化状态（仅供单元测试使用）。
+	 *
+	 * @internal
+	 */
+	public static function reset_for_tests(): void {
+		self::$initialized = false;
+	}
+
+	/**
+	 * 读取白标后的品牌与链接元信息（遵循 `wenpai_plugin_display` 契约）。
+	 *
+	 * @return array{
+	 *     brand: string,
+	 *     plugin_name: string,
+	 *     homepage_url: string,
+	 *     docs_url: string,
+	 *     feedback_url: string,
+	 *     whitelabel: bool,
+	 *     hide_links: bool
+	 * }
+	 */
+	public static function display(): array {
+		$defaults = [
+			'brand'        => __( '文派云桥', 'wpbridge' ),
+			'plugin_name'  => 'WPBridge',
+			'homepage_url' => 'https://wpcy.com/bridge',
+			'docs_url'     => 'https://wpcy.com/bridge',
+			'feedback_url' => 'https://wpcy.com/support',
+			'whitelabel'   => false,
+			'hide_links'   => false,
+		];
+
+		$filtered = function_exists( 'apply_filters' )
+			? apply_filters( 'wenpai_plugin_display', $defaults, 'wpbridge' ) // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- 套件级白标显示契约。
+			: $defaults;
+
+		if ( ! is_array( $filtered ) ) {
+			$filtered = $defaults;
+		}
+
+		$hide_links = ! empty( $filtered['hide_links'] )
+			|| ! empty( $filtered['whitelabel'] )
+			|| ( defined( 'WPCY_WHITELABEL_HIDE_LINKS' ) && (bool) constant( 'WPCY_WHITELABEL_HIDE_LINKS' ) );
+
+		$brand = isset( $filtered['brand'] ) && is_string( $filtered['brand'] ) && '' !== trim( $filtered['brand'] )
+			? trim( $filtered['brand'] )
+			: $defaults['brand'];
+
+		$plugin_name = isset( $filtered['plugin_name'] ) && is_string( $filtered['plugin_name'] ) && '' !== trim( $filtered['plugin_name'] )
+			? trim( $filtered['plugin_name'] )
+			: $defaults['plugin_name'];
+
+		$homepage_url = isset( $filtered['homepage_url'] ) && is_string( $filtered['homepage_url'] )
+			? trim( $filtered['homepage_url'] )
+			: $defaults['homepage_url'];
+		$docs_url     = isset( $filtered['docs_url'] ) && is_string( $filtered['docs_url'] )
+			? trim( $filtered['docs_url'] )
+			: $defaults['docs_url'];
+		$feedback_url = isset( $filtered['feedback_url'] ) && is_string( $filtered['feedback_url'] )
+			? trim( $filtered['feedback_url'] )
+			: $defaults['feedback_url'];
+
+		if ( $hide_links ) {
+			if ( $homepage_url === $defaults['homepage_url'] ) {
+				$homepage_url = '';
+			}
+			if ( $docs_url === $defaults['docs_url'] ) {
+				$docs_url = '';
+			}
+			if ( $feedback_url === $defaults['feedback_url'] ) {
+				$feedback_url = '';
+			}
+		}
+
+		return [
+			'brand'        => $brand,
+			'plugin_name'  => $plugin_name,
+			'homepage_url' => $homepage_url,
+			'docs_url'     => $docs_url,
+			'feedback_url' => $feedback_url,
+			'whitelabel'   => $hide_links,
+			'hide_links'   => $hide_links,
+		];
+	}
+
+	/**
+	 * 汇总当前更新源与通道状态（仅含脱敏统计，绝不含任何密钥或令牌）。
+	 *
+	 * @return array{
+	 *     version: string,
+	 *     total_sources: int,
+	 *     enabled_sources: int,
+	 *     healthy_sources: int,
+	 *     degraded_sources: int,
+	 *     failed_sources: int,
+	 *     vendor_count: int,
+	 *     core_channel: string,
+	 *     state: string,
+	 *     summary: string
+	 * }
+	 */
+	public static function collect_channel_snapshot(): array {
+		$version          = defined( 'WPBRIDGE_VERSION' ) ? (string) WPBRIDGE_VERSION : '1.3.0';
+		$total_sources    = 0;
+		$enabled_sources  = 0;
+		$healthy_sources  = 0;
+		$degraded_sources = 0;
+		$failed_sources   = 0;
+		$vendor_count     = 0;
+
+		try {
+			$settings_obj   = new Settings();
+			$source_manager = new SourceManager( $settings_obj );
+			$sources        = $source_manager->get_all();
+			$seen_ids       = [];
+
+			foreach ( $sources as $source ) {
+				$sid = (string) ( $source->id ?? '' );
+				if ( '' !== $sid ) {
+					$seen_ids[ $sid ] = true;
+				}
+				++$total_sources;
+				if ( ! empty( $source->enabled ) ) {
+					++$enabled_sources;
+					if ( function_exists( 'get_transient' ) && '' !== $sid ) {
+						$cached = get_transient( 'wpbridge_health_' . $sid );
+						if ( is_array( $cached ) && isset( $cached['status'] ) ) {
+							if ( 'healthy' === $cached['status'] ) {
+								++$healthy_sources;
+							} elseif ( 'degraded' === $cached['status'] ) {
+								++$degraded_sources;
+							} elseif ( 'failed' === $cached['status'] ) {
+								++$failed_sources;
+							}
+						}
+					}
+				}
+			}
+
+			try {
+				$registry_all = ( new SourceRegistry() )->get_all();
+				foreach ( $registry_all as $entry ) {
+					if ( ! is_array( $entry ) ) {
+						continue;
+					}
+					$skey = (string) ( $entry['source_key'] ?? '' );
+					if ( ( $entry['type'] ?? '' ) === SourceRegistry::TYPE_VENDOR ) {
+						++$vendor_count;
+						if ( '' === $skey || ! isset( $seen_ids[ $skey ] ) ) {
+							++$total_sources;
+							if ( ! empty( $entry['enabled'] ) ) {
+								++$enabled_sources;
+							}
+						}
+					}
+				}
+			} catch ( \Throwable $e ) {
+				unset( $e );
+			}
+
+			if ( 0 === $vendor_count && class_exists( BridgeManager::class ) && class_exists( RemoteConfig::class ) ) {
+				try {
+					$bridge_manager = new BridgeManager( $settings_obj, RemoteConfig::get_instance() );
+					$vendor_count   = count( $bridge_manager->get_vendor_manager()->get_vendors_info() );
+				} catch ( \Throwable $e ) {
+					unset( $e );
+				}
+			}
+		} catch ( \Throwable $e ) {
+			unset( $e );
+		}
+
+		if ( 0 === $enabled_sources ) {
+			$state        = 'warn';
+			$channel_text = __( '未启用更新源', 'wpbridge' );
+		} elseif ( $failed_sources > 0 && $failed_sources >= $enabled_sources ) {
+			$state        = 'bad';
+			$channel_text = sprintf(
+				/* translators: %d: failed source count */
+				__( '%d 个更新源连接失败', 'wpbridge' ),
+				$failed_sources
+			);
+		} elseif ( $failed_sources > 0 || $degraded_sources > 0 ) {
+			$state        = 'warn';
+			$channel_text = sprintf(
+				/* translators: 1: enabled source count, 2: abnormal source count */
+				__( '%1$d 个更新源已启用 · %2$d 项异常', 'wpbridge' ),
+				$enabled_sources,
+				$failed_sources + $degraded_sources
+			);
+		} else {
+			$state        = 'ok';
+			$channel_text = sprintf(
+				/* translators: 1: enabled source count, 2: total source count */
+				__( '%1$d/%2$d 个更新源已启用 · 通道正常', 'wpbridge' ),
+				$enabled_sources,
+				$total_sources
+			);
+		}
+
+		$parts = [ $channel_text ];
+		if ( $vendor_count > 0 ) {
+			$parts[] = sprintf(
+				/* translators: %d: connected vendor count */
+				__( '%d 个供应商已连接', 'wpbridge' ),
+				$vendor_count
+			);
+		}
+
+		return [
+			'version'          => $version,
+			'total_sources'    => $total_sources,
+			'enabled_sources'  => $enabled_sources,
+			'healthy_sources'  => $healthy_sources,
+			'degraded_sources' => $degraded_sources,
+			'failed_sources'   => $failed_sources,
+			'vendor_count'     => $vendor_count,
+			'core_channel'     => 'updates.wenpai.net',
+			'state'            => $state,
+			'summary'          => implode( ' · ', $parts ),
+		];
+	}
+
+	/**
+	 * 过滤 `wenpai_site_diagnostics` 与 `wenpai_admin_ui_site_diagnostics`：
+	 * 向文派叶子帮助页提供 WPBridge 版本与更新源通道状态（不含任何密钥）。
+	 *
+	 * @param mixed $entries 现有诊断条目数组。
+	 * @return array<string|int, mixed>
+	 */
+	public static function filter_site_diagnostics( $entries ): array {
+		if ( ! is_array( $entries ) ) {
+			$entries = [];
+		}
+
+		$snapshot = self::collect_channel_snapshot();
+		$display  = self::display();
+
+		$entries['wpbridge'] = [
+			'slug'        => 'wpbridge',
+			'label'       => $display['brand'],
+			'plugin_name' => $display['plugin_name'],
+			'version'     => $snapshot['version'],
+			'summary'     => $snapshot['summary'],
+		];
+
+		return $entries;
+	}
+
+	/**
+	 * 过滤 `wpcy_service_status`：填充键名 `wporg`，向文派叶子服务页提供实时状态与后台直达链接。
+	 *
+	 * @param mixed $status   现有服务状态表。
+	 * @param mixed $settings 文派叶子设置快照（可选）。
+	 * @return array<string, array<string, string>>
+	 */
+	public static function filter_service_status( $status, $settings = [] ): array {
+		unset( $settings );
+		if ( ! is_array( $status ) ) {
+			$status = [];
+		}
+
+		$snapshot = self::collect_channel_snapshot();
+
+		if ( 'bad' === $snapshot['state'] ) {
+			$pill         = __( '异常', 'wpbridge' );
+			$action_label = __( '查看诊断', 'wpbridge' );
+			$action_url   = AdminPage::page_url( [ 'tab' => 'diagnostics' ] );
+		} elseif ( 'warn' === $snapshot['state'] ) {
+			$pill         = 0 === $snapshot['enabled_sources'] ? __( '待配置', 'wpbridge' ) : __( '降级', 'wpbridge' );
+			$action_label = __( '管理更新源', 'wpbridge' );
+			$action_url   = AdminPage::page_url( [ 'tab' => 'projects', 'subtab' => 'sources' ] );
+		} else {
+			$pill         = __( '运行中', 'wpbridge' );
+			$action_label = __( '管理更新源', 'wpbridge' );
+			$action_url   = AdminPage::page_url( [ 'tab' => 'projects', 'subtab' => 'sources' ] );
+		}
+
+		$status['wporg'] = [
+			'summary'      => $snapshot['summary'],
+			'pill'         => $pill,
+			'state'        => $snapshot['state'],
+			'action_label' => $action_label,
+			'action_url'   => $action_url,
+		];
+
+		return $status;
+	}
+}

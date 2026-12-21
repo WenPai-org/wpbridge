@@ -84,7 +84,7 @@
 }
 
 /* ========================================
-   预设供应商卡片 — Logo 品牌风格
+   预设供应商卡片（Logo 品牌风格）
    ======================================== */
 
 .wpbridge-vendor-presets-grid {
@@ -316,14 +316,6 @@
 .wpbridge-subscription-badge.is-free {
     background: var(--wpbridge-gray-100);
     color: var(--wpbridge-gray-500);
-}
-
-.wpbridge-subscription-dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--wpbridge-success);
-    flex-shrink: 0;
 }
 
 .wpbridge-subscription-active {

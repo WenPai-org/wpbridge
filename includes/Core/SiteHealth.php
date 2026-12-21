@@ -79,6 +79,23 @@ class SiteHealth {
 	}
 
 	/**
+	 * 生成 WPBridge 后台规范链接（离线单元测试无套件时优雅回退）。
+	 *
+	 * @param array<string, string> $query 附加查询参数。
+	 * @return string
+	 */
+	private function admin_page_url( array $query = [] ): string {
+		if ( class_exists( '\\Wenpai_Admin_Menu', false ) ) {
+			return \Wenpai_Admin_Menu::url( 'wpbridge', $query );
+		}
+		if ( class_exists( '\\WPBridge\\Admin\\AdminPage', false ) ) {
+			return \WPBridge\Admin\AdminPage::page_url( $query );
+		}
+		$params = array_merge( [ 'page' => 'wpbridge' ], $query );
+		return admin_url( 'options-general.php?' . http_build_query( $params ) );
+	}
+
+	/**
 	 * 测试更新源状态
 	 *
 	 * @return array
@@ -125,7 +142,7 @@ class SiteHealth {
 				),
 				'actions'     => sprintf(
 					'<a href="%s">%s</a>',
-					admin_url( 'admin.php?page=wpbridge' ),
+					esc_url( $this->admin_page_url( [ 'tab' => 'projects', 'subtab' => 'sources' ] ) ),
 					__( '配置更新源', 'wpbridge' )
 				),
 				'test'        => 'wpbridge_sources',
@@ -152,7 +169,7 @@ class SiteHealth {
 				),
 				'actions'     => sprintf(
 					'<a href="%s">%s</a>',
-					admin_url( 'admin.php?page=wpbridge&tab=diagnostics' ),
+					esc_url( $this->admin_page_url( [ 'tab' => 'diagnostics' ] ) ),
 					__( '查看诊断', 'wpbridge' )
 				),
 				'test'        => 'wpbridge_sources',
@@ -177,7 +194,7 @@ class SiteHealth {
 				),
 				'actions'     => sprintf(
 					'<a href="%s">%s</a>',
-					admin_url( 'admin.php?page=wpbridge&tab=diagnostics' ),
+					esc_url( $this->admin_page_url( [ 'tab' => 'diagnostics' ] ) ),
 					__( '查看诊断', 'wpbridge' )
 				),
 				'test'        => 'wpbridge_sources',
@@ -247,7 +264,7 @@ class SiteHealth {
 				),
 				'actions'     => sprintf(
 					'<a href="%s">%s</a>',
-					admin_url( 'admin.php?page=wpbridge&tab=settings' ),
+					esc_url( $this->admin_page_url( [ 'tab' => 'settings' ] ) ),
 					__( '调整设置', 'wpbridge' )
 				),
 				'test'        => 'wpbridge_config',
@@ -391,7 +408,7 @@ class SiteHealth {
 					'description' => sprintf(
 						'<p>%s</p><p>%s</p>',
 						esc_html__( '配置错误：WPBRIDGE_SELF_UPDATE_PUBLIC_KEYS 无有效公钥，自更新已暂停', 'wpbridge' ),
-						esc_html__( '常量已定义，所以严格验签已开启，但其中没有一个格式有效的 Ed25519 公钥（应为以 kid 为键的数组）。在修正或删除该常量之前，WPBridge 不会提供或安装自身的更新。', 'wpbridge' )
+						esc_html__( '常量已定义，严格验签已开启，但其中没有格式有效的签名公钥（应为以 kid 为键的数组）。在修正或删除该常量之前，WPBridge 不会提供或安装自身的更新。', 'wpbridge' )
 					),
 					'test'        => 'wpbridge_selfupdate_signature',
 				];
@@ -406,7 +423,7 @@ class SiteHealth {
 					esc_html(
 						sprintf(
 							/* translators: %d: number of valid configured public keys */
-							__( '已在 wp-config.php 配置 WPBRIDGE_SELF_UPDATE_PUBLIC_KEYS（%d 个公钥）。WPBridge 自身的更新包必须带有效的 Ed25519 签名和 SHA-256，缺少或无效时会拒绝更新。', 'wpbridge' ),
+							__( '已在 wp-config.php 配置 WPBRIDGE_SELF_UPDATE_PUBLIC_KEYS（%d 个公钥）。WPBridge 自身的更新包必须携带有效的数字签名和 SHA-256 摘要，缺少或无效时会拒绝更新。', 'wpbridge' ),
 							count( $valid_keys )
 						)
 					)

@@ -55,6 +55,7 @@ run "REST contracts (Hub-Spoke flag off)" php tests/rest-contract-flag-off-test.
 run "Bridge client contracts" php tests/bridge-client-contract-test.php
 run "Multisite source options and WP 7.2 headers" "$PHP_BIN" "$SODIUM_PREPEND" tests/unit-multisite-source-options.php
 run "Batch 1 backend, link, security, and performance audit" "$PHP_BIN" "$SODIUM_PREPEND" tests/batch1-audit-remediation-test.php
+run "WenPai Admin UI 4.0 & ecosystem suite integration" "$PHP_BIN" "$SODIUM_PREPEND" tests/suite-integration-test.php
 
 if (( failures > 0 )); then
   echo "Test groups failed: ${failures}"

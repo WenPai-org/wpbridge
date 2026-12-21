@@ -272,7 +272,7 @@
                         '<input type="' + options.inputType + '" class="wpbridge-form-input wpbridge-modal-input" ' +
                             'placeholder="' + escapeHtml(options.placeholder) + '" ' +
                             'value="' + escapeHtml(options.defaultValue) + '">' +
-                        '<p class="wpbridge-modal-error" style="display: none; color: #dc3545; margin-top: 8px;"></p>' +
+                        '<p class="wpbridge-modal-error wpbridge-hidden"></p>' +
                     '</div>' +
                     '<div class="wpbridge-modal-footer">' +
                         '<button type="button" class="wpbridge-btn wpbridge-btn-secondary wpbridge-modal-cancel">' +
@@ -444,14 +444,30 @@
                 self.switchTo(tabId);
             });
 
-            // 从 URL hash 恢复 Tab
+            // 从 URL hash 恢复 Tab（兼容旧版 #tab 书签，自动跳转到 ?tab= 规范路由）
             var hash = window.location.hash.replace('#', '');
-            if (hash && $('.wpbridge-tab[data-tab="' + hash + '"]').length) {
-                this.switchTo(hash);
+            if (hash) {
+                if ($('.wpbridge-tab[data-tab="' + hash + '"]').length) {
+                    this.switchTo(hash);
+                } else if (/^(overview|vendors|projects|api|settings|diagnostics|help)$/.test(hash)) {
+                    var currentUrl = new URL(window.location.href);
+                    if (currentUrl.searchParams.get('tab') !== hash) {
+                        currentUrl.searchParams.set('tab', hash);
+                        currentUrl.hash = '';
+                        window.location.replace(currentUrl.toString());
+                    }
+                }
             }
         },
 
         switchTo: function(tabId) {
+            if (!$('.wpbridge-tab[data-tab="' + tabId + '"]').length) {
+                var targetUrl = new URL(window.location.href);
+                targetUrl.searchParams.set('tab', tabId);
+                targetUrl.hash = '';
+                window.location.href = targetUrl.toString();
+                return;
+            }
             // 更新 Tab 导航
             $('.wpbridge-tab').removeClass('wpbridge-tab-active');
             $('.wpbridge-tab[data-tab="' + tabId + '"]').addClass('wpbridge-tab-active');
@@ -847,7 +863,7 @@
                                 Toast.success(wpbridge.i18n.logs_cleared || '日志已清除');
                                 $('.wpbridge-logs-list').html(
                                     '<div class="wpbridge-logs-empty">' +
-                                    '<span class="dashicons dashicons-media-text" style="font-size: 32px; width: 32px; height: 32px; color: var(--wpbridge-gray-300);"></span>' +
+                                    '<span class="dashicons dashicons-media-text wpbridge-logs-empty-icon"></span>' +
                                     '<p>' + (wpbridge.i18n.no_logs || '暂无日志记录') + '</p>' +
                                     '</div>'
                                 );
@@ -942,8 +958,8 @@
         },
 
         switchSubtab: function(subtab) {
-            $('.wpbridge-subtab').removeClass('wpbridge-subtab-active');
-            $('.wpbridge-subtab[data-subtab="' + subtab + '"]').addClass('wpbridge-subtab-active');
+            $('.wpbridge-subtab').removeClass('wpbridge-subtab-active is-active');
+            $('.wpbridge-subtab[data-subtab="' + subtab + '"]').addClass('wpbridge-subtab-active is-active');
 
             $('.wpbridge-subtab-pane').removeClass('wpbridge-subtab-pane-active');
             $('#subtab-' + subtab).addClass('wpbridge-subtab-pane-active');
@@ -2427,7 +2443,7 @@
                 });
             });
 
-            // 批量勾选框 — 显示/隐藏批量操作栏
+            // 批量勾选框：显示/隐藏批量操作栏
             $(document).on('change', '.wpbridge-bulk-check', function() {
                 var $bar = $('.wpbridge-plugin-bulk-bar');
                 var checked = $('.wpbridge-bulk-check:checked').length;
@@ -2521,10 +2537,10 @@
         showPresetModal: function(presetId) {
             var $card = $('[data-preset-id="' + presetId + '"]');
             var name = $card.find('.wpbridge-vendor-preset-name').text().trim();
-            $('#wpbridge-preset-modal-title').text(name + ' — ' + (wpbridge.i18n.activate || '激活'));
+            $('#wpbridge-preset-modal-title').text(name + ' · ' + (wpbridge.i18n.activate || '激活'));
             $('#wpbridge-preset-form')[0].reset();
             $('#preset_id').val(presetId);
-            $('#wpbridge-preset-modal').show();
+            $('#wpbridge-preset-modal').removeClass('wpbridge-hidden').show();
         },
 
         savePreset: function() {
@@ -2553,7 +2569,7 @@
                 success: function(response) {
                     if (response.success) {
                         Toast.success(response.data.message);
-                        $('#wpbridge-preset-modal').hide();
+                        $('#wpbridge-preset-modal').addClass('wpbridge-hidden').hide();
                         location.reload();
                     } else {
                         Toast.error(response.data.message || wpbridge.i18n.failed);
@@ -2607,7 +2623,7 @@
 
         showBridgeVendorModal: function() {
             $('#wpbridge-bridge-form')[0].reset();
-            $('#wpbridge-bridge-modal').show();
+            $('#wpbridge-bridge-modal').removeClass('wpbridge-hidden').show();
         },
 
         saveBridgeVendor: function() {
@@ -2636,7 +2652,7 @@
                 success: function(response) {
                     if (response.success) {
                         Toast.success(response.data.message);
-                        $('#wpbridge-bridge-modal').hide();
+                        $('#wpbridge-bridge-modal').addClass('wpbridge-hidden').hide();
                         location.reload();
                     } else {
                         Toast.error(response.data.message || wpbridge.i18n.failed);

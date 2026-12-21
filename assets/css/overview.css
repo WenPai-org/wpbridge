@@ -135,53 +135,6 @@
 }
 
 /* ========================================
-   状态摘要栏
-   ======================================== */
-.wpbridge-status-bar {
-    display: flex;
-    align-items: center;
-    gap: var(--wpbridge-space-4);
-    padding: var(--wpbridge-space-3) var(--wpbridge-space-4);
-    background: var(--wpbridge-gray-50);
-    border: 1px solid var(--wpbridge-gray-200);
-    border-radius: var(--wpbridge-radius);
-    margin-bottom: var(--wpbridge-space-5);
-}
-
-.wpbridge-status-bar-item {
-    display: flex;
-    align-items: center;
-    gap: var(--wpbridge-space-2);
-    font-size: var(--wpbridge-text-sm);
-    color: var(--wpbridge-gray-700);
-}
-
-.wpbridge-status-indicator {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--wpbridge-gray-400);
-}
-
-.wpbridge-status-indicator.active {
-    background: var(--wpbridge-success);
-}
-
-.wpbridge-status-bar-warning {
-    color: var(--wpbridge-warning);
-}
-
-.wpbridge-status-bar-warning .dashicons {
-    font-size: 16px;
-    width: 16px;
-    height: 16px;
-}
-
-.wpbridge-status-bar-actions {
-    margin-left: auto;
-}
-
-/* ========================================
    核心指标卡片
    ======================================== */
 .wpbridge-metrics {
@@ -400,7 +353,7 @@
 }
 
 /* ========================================
-   当前方案 — 权益对比表
+   当前方案与权益对比表
    ======================================== */
 .wpbridge-plan-section {
     background: #fff;

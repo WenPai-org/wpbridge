@@ -1,8 +1,9 @@
 <?php
 /**
- * 更新源列表模板
+ * 更新源列表兼容模板（wenpai-admin-ui 4.0）
  *
  * @package WPBridge
+ * @since   1.3.0
  * @var array $sources 源列表
  * @var array $stats   统计信息
  */
@@ -12,36 +13,58 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+use WPBridge\Admin\AdminPage;
 use WPBridge\UpdateSource\SourceType;
+
+$has_ui = class_exists( '\\Wenpai_Admin_UI', false );
+
+AdminPage::render_shell_open( 'projects' );
+if ( class_exists( '\\Wenpai_Admin_Shell', false ) ) {
+	\Wenpai_Admin_Shell::page_head(
+		__( '更新源列表', 'wpbridge' ),
+		__( '查看并管理当前站点配置的全部更新源。', 'wpbridge' ),
+		$has_ui
+			? \Wenpai_Admin_UI::button_html(
+				[
+					'label'   => __( '添加更新源', 'wpbridge' ),
+					'href'    => AdminPage::page_url( [ 'action' => 'add' ] ),
+					'variant' => 'primary',
+				]
+			)
+			: ''
+	);
+}
 ?>
 
-<div class="wrap wpbridge-wrap">
-	<h1 class="wp-heading-inline"><?php esc_html_e( 'WPBridge 更新源', 'wpbridge' ); ?></h1>
-	<a href="<?php echo esc_url( admin_url( 'admin.php?page=wpbridge&action=add' ) ); ?>" class="page-title-action">
-		<?php esc_html_e( '添加更新源', 'wpbridge' ); ?>
-	</a>
-	<hr class="wp-header-end">
-
+<div class="wpbridge-wrap wpbridge-content wenpai-stack">
 	<?php settings_errors( 'wpbridge' ); ?>
 
-	<!-- 统计信息 -->
-	<div class="wpbridge-stats">
-		<div class="wpbridge-stat-item">
-			<span class="wpbridge-stat-number"><?php echo esc_html( $stats['total'] ); ?></span>
-			<span class="wpbridge-stat-label"><?php esc_html_e( '总数', 'wpbridge' ); ?></span>
-		</div>
-		<div class="wpbridge-stat-item">
-			<span class="wpbridge-stat-number"><?php echo esc_html( $stats['enabled'] ); ?></span>
-			<span class="wpbridge-stat-label"><?php esc_html_e( '已启用', 'wpbridge' ); ?></span>
-		</div>
-		<div class="wpbridge-stat-item">
-			<button type="button" class="wpbridge-btn wpbridge-btn-secondary wpbridge-clear-cache">
-				<?php esc_html_e( '清除缓存', 'wpbridge' ); ?>
-			</button>
-		</div>
-	</div>
+	<?php
+	if ( $has_ui ) {
+		\Wenpai_Admin_UI::statbar(
+			[
+				'items' => [
+					[ 'label' => __( '更新源总数', 'wpbridge' ), 'value' => (string) ( $stats['total'] ?? 0 ) ],
+					[ 'label' => __( '已启用', 'wpbridge' ), 'value' => (string) ( $stats['enabled'] ?? 0 ) ],
+				],
+			]
+		);
+		\Wenpai_Admin_UI::card_open(
+			[
+				'title'      => __( '更新源', 'wpbridge' ),
+				'icon'       => 'cloud',
+				'right_html' => \Wenpai_Admin_UI::button_html(
+					[
+						'label'   => __( '清除缓存', 'wpbridge' ),
+						'variant' => 'secondary',
+						'class'   => 'wpbridge-clear-cache',
+					]
+				),
+			]
+		);
+	}
+	?>
 
-	<!-- 源列表 -->
 	<table class="wp-list-table widefat fixed striped wpbridge-sources-table">
 		<thead>
 			<tr>
@@ -57,11 +80,12 @@ use WPBridge\UpdateSource\SourceType;
 			<?php if ( empty( $sources ) ) : ?>
 				<tr>
 					<td colspan="6" class="wpbridge-no-items">
-						<?php esc_html_e( '暂无更新源', 'wpbridge' ); ?>
+						<?php esc_html_e( '尚未添加更新源', 'wpbridge' ); ?>
 					</td>
 				</tr>
 			<?php else : ?>
 				<?php foreach ( $sources as $source ) : ?>
+					<?php $edit_url = AdminPage::page_url( [ 'action' => 'edit', 'source' => $source->id ] ); ?>
 					<tr data-source-id="<?php echo esc_attr( $source->id ); ?>">
 						<td class="column-status">
 							<label class="wpbridge-toggle">
@@ -69,15 +93,13 @@ use WPBridge\UpdateSource\SourceType;
 										class="wpbridge-toggle-source"
 										<?php checked( $source->enabled ); ?>
 										data-source-id="<?php echo esc_attr( $source->id ); ?>">
-								<span class="wpbridge-toggle-slider"></span>
+								<span class="wpbridge-toggle-track"></span>
 							</label>
 						</td>
 						<td class="column-name">
-							<strong>
-								<a href="<?php echo esc_url( admin_url( 'admin.php?page=wpbridge&action=edit&source=' . $source->id ) ); ?>">
-									<?php echo esc_html( $source->name ?: $source->id ); ?>
-								</a>
-							</strong>
+							<a href="<?php echo esc_url( $edit_url ); ?>">
+								<?php echo esc_html( $source->name ?: $source->id ); ?>
+							</a>
 							<?php if ( $source->is_preset ) : ?>
 								<span class="wpbridge-badge wpbridge-badge-preset"><?php esc_html_e( '预置', 'wpbridge' ); ?></span>
 							<?php endif; ?>
@@ -94,7 +116,7 @@ use WPBridge\UpdateSource\SourceType;
 							<?php echo esc_html( $source->slug ?: __( '全部', 'wpbridge' ) ); ?>
 						</td>
 						<td class="column-priority">
-							<?php echo esc_html( $source->priority ); ?>
+							<?php echo esc_html( (string) $source->priority ); ?>
 						</td>
 						<td class="column-actions">
 							<button type="button"
@@ -102,7 +124,7 @@ use WPBridge\UpdateSource\SourceType;
 									data-source-id="<?php echo esc_attr( $source->id ); ?>">
 								<?php esc_html_e( '测试', 'wpbridge' ); ?>
 							</button>
-							<a href="<?php echo esc_url( admin_url( 'admin.php?page=wpbridge&action=edit&source=' . $source->id ) ); ?>"
+							<a href="<?php echo esc_url( $edit_url ); ?>"
 								class="wpbridge-btn wpbridge-btn-secondary wpbridge-btn-sm">
 								<?php esc_html_e( '编辑', 'wpbridge' ); ?>
 							</a>
@@ -120,10 +142,18 @@ use WPBridge\UpdateSource\SourceType;
 		</tbody>
 	</table>
 
-	<!-- 删除确认表单 -->
-	<form id="wpbridge-delete-form" method="post" style="display: none;">
+	<?php
+	if ( $has_ui ) {
+		\Wenpai_Admin_UI::card_close();
+	}
+	?>
+
+	<form id="wpbridge-delete-form" method="post" class="wpbridge-hidden">
 		<?php wp_nonce_field( 'wpbridge_action', 'wpbridge_nonce' ); ?>
 		<input type="hidden" name="wpbridge_action" value="delete_source">
 		<input type="hidden" name="source_id" id="wpbridge-delete-source-id" value="">
 	</form>
 </div>
+
+<?php
+AdminPage::render_shell_close();

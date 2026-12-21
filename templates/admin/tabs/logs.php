@@ -1,9 +1,9 @@
 <?php
 /**
- * 日志 Tab 内容
+ * 调试日志面板（wenpai-admin-ui 4.0）
  *
  * @package WPBridge
- * @since 0.5.0
+ * @since   1.3.0
  * @var array $logs 日志列表
  */
 
@@ -11,25 +11,45 @@
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
+
+$has_ui = class_exists( '\\Wenpai_Admin_UI', false );
+
+if ( $has_ui ) {
+	\Wenpai_Admin_UI::card_open(
+		[
+			'title'      => __( '调试日志', 'wpbridge' ),
+			'desc'       => __( '仅在启用调试模式时记录，生产环境排查后建议关闭。', 'wpbridge' ),
+			'icon'       => 'code',
+			'right_html' => \Wenpai_Admin_UI::button_html(
+				[
+					'label'   => __( '清除日志', 'wpbridge' ),
+					'variant' => 'secondary',
+					'class'   => 'wpbridge-clear-logs',
+				]
+			),
+		]
+	);
+}
 ?>
 
 <div class="wpbridge-logs-panel">
-	<div class="wpbridge-logs-header">
-		<h2 class="wpbridge-logs-title"><?php esc_html_e( '调试日志', 'wpbridge' ); ?></h2>
-		<button type="button" class="wpbridge-btn wpbridge-btn-secondary wpbridge-btn-sm wpbridge-clear-logs">
-			<span class="dashicons dashicons-trash"></span>
-			<?php esc_html_e( '清除日志', 'wpbridge' ); ?>
-		</button>
-	</div>
-
 	<?php if ( empty( $logs ) ) : ?>
-		<div class="wpbridge-logs-empty">
-			<span class="dashicons dashicons-media-text wpbridge-logs-empty-icon"></span>
-			<p><?php esc_html_e( '暂无日志记录', 'wpbridge' ); ?></p>
-			<p class="wpbridge-logs-empty-hint">
-				<?php esc_html_e( '启用调试模式后，日志将显示在这里。', 'wpbridge' ); ?>
-			</p>
-		</div>
+		<?php
+		if ( $has_ui ) {
+			\Wenpai_Admin_UI::empty_state(
+				[
+					'text' => __( '尚无调试日志记录', 'wpbridge' ),
+					'meta' => __( '触发更新检查或测试更新源连通性后，日志将显示在这里。', 'wpbridge' ),
+				]
+			);
+		} else {
+			?>
+			<div class="wpbridge-logs-empty">
+				<p><?php esc_html_e( '尚无调试日志记录', 'wpbridge' ); ?></p>
+			</div>
+			<?php
+		}
+		?>
 	<?php else : ?>
 		<div class="wpbridge-logs-list">
 			<?php foreach ( array_slice( $logs, 0, 100 ) as $log ) : ?>
@@ -54,7 +74,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<?php endif; ?>
 </div>
 
-<div class="wpbridge-logs-tip">
-	<strong><?php esc_html_e( '提示', 'wpbridge' ); ?>:</strong>
-	<?php esc_html_e( '日志仅在启用调试模式时记录。生产环境建议关闭调试模式以提高性能。', 'wpbridge' ); ?>
-</div>
+<?php
+if ( $has_ui ) {
+	\Wenpai_Admin_UI::card_close();
+}
+?>

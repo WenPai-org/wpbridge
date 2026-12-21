@@ -18,6 +18,68 @@
     padding: var(--wpbridge-space-6);
 }
 
+/* 4.0 壳内无缝融合：避免双层底色与多余外边距 */
+.wenpai-app .wpbridge-wrap {
+    background: transparent;
+    min-height: 0;
+    padding: 0;
+}
+
+.wenpai-app .wpbridge-content {
+    max-width: none;
+    margin: 0;
+}
+
+.wenpai-app .card .wpbridge-settings-panel,
+.wenpai-app .card .wpbridge-section,
+.wenpai-app .card .wpbridge-diagnostics-section,
+.wenpai-app .card .wpbridge-logs-panel {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    padding: 0;
+    margin: 0;
+}
+
+.wpbridge-hidden {
+    display: none;
+}
+
+.wpbridge-input-full {
+    max-width: 100%;
+    width: 100%;
+}
+
+.wpbridge-input-readonly {
+    background: var(--wenpai-surface-soft);
+}
+
+.wpbridge-input-flex {
+    flex: 1;
+}
+
+.wpbridge-select-auto {
+    width: auto;
+}
+
+.wpbridge-manual-match {
+    margin-top: var(--wenpai-space-2);
+}
+
+.wpbridge-lock-type-select {
+    max-width: 150px;
+}
+
+.wpbridge-editor-head {
+    align-items: center;
+    margin-bottom: var(--wenpai-space-3);
+}
+
+.wpbridge-modal-error {
+    color: var(--wenpai-bad);
+    margin-top: var(--wenpai-space-2);
+}
+
 /* ========================================
    Header - 标题栏
    ======================================== */

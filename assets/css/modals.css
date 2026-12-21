@@ -23,6 +23,10 @@ body.wpbridge-modal-open {
     z-index: 100000;
 }
 
+.wpbridge-modal.wpbridge-hidden {
+    display: none;
+}
+
 .wpbridge-modal-content {
     background: var(--wpbridge-white, #fff);
     width: 90%;

@@ -275,7 +275,7 @@ class PackageIntegrityVerifier {
 		}
 
 		if ( ! function_exists( 'sodium_crypto_sign_verify_detached' ) || ! defined( 'SODIUM_CRYPTO_SIGN_PUBLICKEYBYTES' ) || ! defined( 'SODIUM_CRYPTO_SIGN_BYTES' ) ) {
-			return new \WP_Error( 'wpbridge_signature_unsupported', __( '当前 PHP 环境无法验证 Ed25519 更新签名。', 'wpbridge' ) );
+			return new \WP_Error( 'wpbridge_signature_unsupported', __( '当前 PHP 环境无法验证更新包数字签名。', 'wpbridge' ) );
 		}
 		$key = $record['artifact_public_keys'][ $record['signature_kid'] ] ?? '';
 		if ( ! is_array( $key ) ) {
@@ -296,7 +296,7 @@ class PackageIntegrityVerifier {
 
 		$canonical = self::canonical( $record );
 		if ( ! SodiumSafe::verify_detached( $signature, $canonical, $public_key ) ) {
-			return new \WP_Error( 'wpbridge_signature_mismatch', __( '更新包 Ed25519 签名校验失败，已中止安装。', 'wpbridge' ) );
+			return new \WP_Error( 'wpbridge_signature_mismatch', __( '更新包数字签名校验失败，已中止安装。', 'wpbridge' ) );
 		}
 		return self::verify_zip_if_archive( $file );
 	}

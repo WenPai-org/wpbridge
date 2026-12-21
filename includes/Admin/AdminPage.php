@@ -85,6 +85,8 @@ class AdminPage {
 	 */
 	private function init_hooks(): void {
 		add_action( 'admin_menu', [ $this, 'add_menu' ] );
+		add_action( 'admin_init', [ $this, 'redirect_legacy_admin_url' ], 1 );
+		add_action( 'admin_page_access_denied', [ $this, 'redirect_legacy_admin_url' ], 1 );
 		add_action( 'admin_init', [ $this, 'handle_actions' ] );
 		add_action( 'wp_ajax_wpbridge_toggle_source', [ $this, 'ajax_toggle_source' ] );
 		add_action( 'wp_ajax_wpbridge_test_source', [ $this, 'ajax_test_source' ] );
@@ -102,18 +104,195 @@ class AdminPage {
 	}
 
 	/**
-	 * 添加菜单
+	 * 生成 WPBridge 后台规范链接（自动适配设置子菜单或文派叶子三核分组）。
+	 *
+	 * @param array<string, mixed> $args 附加查询参数。
+	 * @return string
+	 */
+	public static function page_url( array $args = [] ): string {
+		if ( class_exists( '\\Wenpai_Admin_Menu', false ) ) {
+			return \Wenpai_Admin_Menu::url( self::PAGE_SLUG, $args );
+		}
+		$query = array_merge( [ 'page' => self::PAGE_SLUG ], $args );
+		return add_query_arg( $query, admin_url( 'options-general.php' ) );
+	}
+
+	/**
+	 * 返回 WPBridge 单色线框品牌标 SVG（供 4.0 顶栏使用）。
+	 *
+	 * @return string
+	 */
+	public static function brand_mark_svg(): string {
+		return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+			. '<path d="M4 16a4 4 0 0 1 1-7.87A5.5 5.5 0 0 1 15.8 7a4 4 0 0 1 4.2 4 4 4 0 0 1-1.2 2.86"/>'
+			. '<path d="M7 18h10"/>'
+			. '<path d="M9.5 15.5 7 18l2.5 2.5"/>'
+			. '<path d="M14.5 15.5 17 18l-2.5 2.5"/>'
+			. '</svg>';
+	}
+
+	/**
+	 * 构建 4.0 后台壳配置（Wenpai_Admin_Shell::open / close）。
+	 *
+	 * @param string $current_tab 当前激活 Tab ID。
+	 * @return array<string, mixed>
+	 */
+	public static function shell_args( string $current_tab ): array {
+		$display = SuiteIntegration::display();
+		$ico     = static function ( string $name ): string {
+			return class_exists( '\\Wenpai_Admin_Icons', false ) ? \Wenpai_Admin_Icons::svg( $name ) : '';
+		};
+
+		$tabs = [
+			[
+				'id'        => 'overview',
+				'label'     => __( '概览', 'wpbridge' ),
+				'url'       => self::page_url( [ 'tab' => 'overview' ] ),
+				'icon_html' => $ico( 'overview' ),
+			],
+			[
+				'id'        => 'vendors',
+				'label'     => __( '供应商', 'wpbridge' ),
+				'url'       => self::page_url( [ 'tab' => 'vendors' ] ),
+				'icon_html' => $ico( 'globe' ),
+			],
+			[
+				'id'        => 'projects',
+				'label'     => __( '更新管理', 'wpbridge' ),
+				'url'       => self::page_url( [ 'tab' => 'projects' ] ),
+				'icon_html' => $ico( 'cloud' ),
+			],
+			[
+				'id'        => 'api',
+				'label'     => __( 'Bridge API', 'wpbridge' ),
+				'url'       => self::page_url( [ 'tab' => 'api' ] ),
+				'icon_html' => $ico( 'code' ),
+			],
+			[
+				'id'        => 'settings',
+				'label'     => __( '设置', 'wpbridge' ),
+				'url'       => self::page_url( [ 'tab' => 'settings' ] ),
+				'icon_html' => $ico( 'settings' ),
+			],
+		];
+
+		return [
+			'slug'               => 'wpbridge',
+			'name'               => $display['brand'],
+			'mark_html'          => self::brand_mark_svg(),
+			'home_url'           => self::page_url( [ 'tab' => 'overview' ] ),
+			'current'            => $current_tab,
+			'tabs'               => $tabs,
+			'row_icon_style'     => 'bare',
+			'help_url'           => self::page_url( [ 'tab' => 'help' ] ),
+			'help_label'         => __( '帮助', 'wpbridge' ),
+			'help_icon_html'     => $ico( 'help' ),
+			'feedback_url'       => $display['feedback_url'],
+			'feedback_label'     => __( '反馈', 'wpbridge' ),
+			'feedback_icon_html' => $ico( 'feedback' ),
+			'whitelabel'         => $display['whitelabel'],
+			'version'            => $display['plugin_name'] . ' ' . WPBRIDGE_VERSION,
+			'doc_url'            => $display['docs_url'],
+			'doc_label'          => __( '使用文档', 'wpbridge' ),
+		];
+	}
+
+	/**
+	 * 输出 4.0 后台壳顶部与主容器开头。
+	 *
+	 * @param string $current_tab 当前激活 Tab ID。
+	 */
+	public static function render_shell_open( string $current_tab ): void {
+		if ( class_exists( '\\Wenpai_Admin_Shell', false ) ) {
+			\Wenpai_Admin_Shell::open( self::shell_args( $current_tab ) );
+			return;
+		}
+		echo '<div class="wenpai-app" data-wenpai-product="wpbridge"><main class="wenpai-main wenpai-wrap">';
+	}
+
+	/**
+	 * 输出 4.0 后台壳页脚与闭合标签。
+	 */
+	public static function render_shell_close(): void {
+		if ( class_exists( '\\Wenpai_Admin_Shell', false ) ) {
+			\Wenpai_Admin_Shell::close( self::shell_args( 'overview' ) );
+			return;
+		}
+		echo '</main></div>';
+	}
+
+	/**
+	 * 添加菜单（通过 Wenpai_Admin_Menu::register 兼容文派叶子三核菜单归组）。
 	 */
 	public function add_menu(): void {
-		add_menu_page(
-			__( '云桥', 'wpbridge' ),
-			__( '云桥', 'wpbridge' ),
+		$display     = SuiteIntegration::display();
+		$naming_mode = function_exists( 'apply_filters' )
+			? (string) apply_filters( 'wenpai_admin_menu_naming_mode', 'brand' ) // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- 套件级侧栏命名模式契约。
+			: 'brand';
+		$menu_label  = 'functional' === $naming_mode
+			? __( '更新', 'wpbridge' )
+			: __( '云桥', 'wpbridge' );
+
+		if ( class_exists( '\\Wenpai_Admin_Menu', false ) ) {
+			\Wenpai_Admin_Menu::register(
+				[
+					'slug'       => self::PAGE_SLUG,
+					'label'      => $menu_label,
+					'title'      => $display['brand'],
+					'capability' => 'manage_options',
+					'render'     => [ $this, 'render_page' ],
+				]
+			);
+			return;
+		}
+
+		add_options_page(
+			$display['brand'],
+			$menu_label,
 			'manage_options',
 			self::PAGE_SLUG,
-			[ $this, 'render_page' ],
-			'dashicons-networking',
-			80
+			[ $this, 'render_page' ]
 		);
+	}
+
+	/**
+	 * 兼容旧版顶栏书签：当 WPBridge 挂在设置子菜单下时，将 admin.php?page=wpbridge 重定向到规范地址，避免 403。
+	 */
+	public function redirect_legacy_admin_url(): void {
+		if ( function_exists( 'is_network_admin' ) && is_network_admin() ) {
+			return;
+		}
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- 只读路由规范化重定向。
+		$page = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( (string) $_GET['page'] ) ) : '';
+		if ( self::PAGE_SLUG !== $page ) {
+			return;
+		}
+		if ( class_exists( '\\Wenpai_Admin_Menu', false ) && \Wenpai_Admin_Menu::is_top_level( self::PAGE_SLUG ) ) {
+			return;
+		}
+		$script = isset( $GLOBALS['pagenow'] ) ? (string) $GLOBALS['pagenow'] : '';
+		if ( '' === $script && isset( $_SERVER['SCRIPT_NAME'] ) ) {
+			$script = basename( sanitize_text_field( wp_unslash( (string) $_SERVER['SCRIPT_NAME'] ) ) );
+		}
+		if ( 'admin' . '.php' !== $script ) {
+			return;
+		}
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+
+		$extra = [];
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- 仅保留只读导航参数。
+		foreach ( $_GET as $key => $val ) {
+			$clean_key = sanitize_key( (string) $key );
+			if ( '' === $clean_key || 'page' === $clean_key || ! is_scalar( $val ) ) {
+				continue;
+			}
+			$extra[ $clean_key ] = sanitize_text_field( wp_unslash( (string) $val ) );
+		}
+
+		wp_safe_redirect( self::page_url( $extra ) );
+		exit;
 	}
 
 	/**
@@ -132,7 +311,7 @@ class AdminPage {
 		switch ( $action ) {
 			case 'add':
 				// 添加功能已改为内联表单，重定向到更新源 subtab
-				wp_safe_redirect( admin_url( 'admin.php?page=wpbridge#projects' ) );
+				wp_safe_redirect( self::page_url( [ 'tab' => 'projects', 'subtab' => 'sources' ] ) );
 				exit;
 			case 'edit':
 				$this->render_editor_page();
@@ -356,7 +535,7 @@ class AdminPage {
 		if ( $result ) {
 			$this->sync_source_to_registry( $source );
 			$this->add_notice( 'success', $message );
-			wp_safe_redirect( admin_url( 'admin.php?page=' . self::PAGE_SLUG ) );
+			wp_safe_redirect( self::page_url( [ 'tab' => 'projects', 'subtab' => 'sources' ] ) );
 			exit;
 		} else {
 			$this->add_notice( 'error', __( '保存失败', 'wpbridge' ) );
@@ -389,7 +568,7 @@ class AdminPage {
 			$this->add_notice( 'error', __( '删除失败，可能是预置源', 'wpbridge' ) );
 		}
 
-		wp_safe_redirect( admin_url( 'admin.php?page=' . self::PAGE_SLUG ) );
+		wp_safe_redirect( self::page_url( [ 'tab' => 'projects', 'subtab' => 'sources' ] ) );
 		exit;
 	}
 
@@ -424,7 +603,7 @@ class AdminPage {
 			$this->add_notice( 'error', __( '保存失败', 'wpbridge' ) );
 		}
 
-		wp_safe_redirect( admin_url( 'admin.php?page=' . self::PAGE_SLUG . '#settings' ) );
+		wp_safe_redirect( self::page_url( [ 'tab' => 'settings' ] ) );
 		exit;
 	}
 
@@ -458,7 +637,7 @@ class AdminPage {
 			$this->add_notice( 'error', __( '保存失败', 'wpbridge' ) );
 		}
 
-		wp_safe_redirect( admin_url( 'admin.php?page=' . self::PAGE_SLUG . '#api' ) );
+		wp_safe_redirect( self::page_url( [ 'tab' => 'api' ] ) );
 		exit;
 	}
 

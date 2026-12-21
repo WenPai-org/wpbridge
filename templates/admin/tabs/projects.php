@@ -1,11 +1,9 @@
 <?php
 /**
- * 项目管理 Tab 内容
- *
- * 方案 B：项目优先架构 - 显示已安装的插件/主题列表
+ * 更新管理 Tab 内容（wenpai-admin-ui 4.0）
  *
  * @package WPBridge
- * @since 0.6.0
+ * @since   1.3.0
  */
 
 // 防止直接访问
@@ -13,9 +11,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-use WPBridge\Core\SourceRegistry;
-use WPBridge\Core\ItemSourceManager;
 use WPBridge\Core\DefaultsManager;
+use WPBridge\Core\ItemSourceManager;
+use WPBridge\Core\SourceRegistry;
 
 // 获取管理器实例
 $source_registry  = new SourceRegistry();
@@ -38,41 +36,38 @@ $installed_themes = wp_get_themes();
 $allowed_subtabs = [ 'sources', 'plugins', 'themes' ];
 $current_subtab  = 'sources';
 // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- 仅用于 UI 显示
-$requested_subtab = isset( $_GET['subtab'] ) ? sanitize_key( wp_unslash( $_GET['subtab'] ) ) : '';
+$requested_subtab = isset( $_GET['subtab'] ) ? sanitize_key( wp_unslash( (string) $_GET['subtab'] ) ) : '';
 if ( in_array( $requested_subtab, $allowed_subtabs, true ) ) {
 	$current_subtab = $requested_subtab;
 }
 ?>
 
-<!-- 子 Tab 导航 -->
-<div class="wpbridge-subtabs">
-	<a href="#" class="wpbridge-subtab <?php echo $current_subtab === 'sources' ? 'wpbridge-subtab-active' : ''; ?>" data-subtab="sources">
-		<span class="dashicons dashicons-cloud"></span>
+<!-- 子 Tab 导航（保留 .wpbridge-subtab 供 admin.js 切换） -->
+<div class="wpbridge-subtabs wenpai-subnav" role="tablist">
+	<a href="#subtab-sources" class="wpbridge-subtab <?php echo 'sources' === $current_subtab ? 'wpbridge-subtab-active is-active' : ''; ?>" data-subtab="sources">
 		<?php esc_html_e( '更新源', 'wpbridge' ); ?>
 	</a>
-	<a href="#" class="wpbridge-subtab <?php echo $current_subtab === 'plugins' ? 'wpbridge-subtab-active' : ''; ?>" data-subtab="plugins">
-		<span class="dashicons dashicons-admin-plugins"></span>
+	<a href="#subtab-plugins" class="wpbridge-subtab <?php echo 'plugins' === $current_subtab ? 'wpbridge-subtab-active is-active' : ''; ?>" data-subtab="plugins">
 		<?php esc_html_e( '插件', 'wpbridge' ); ?>
-		<span class="wpbridge-subtab-count"><?php echo count( $installed_plugins ); ?></span>
+		<span class="wpbridge-subtab-count"><?php echo esc_html( (string) count( $installed_plugins ) ); ?></span>
 	</a>
-	<a href="#" class="wpbridge-subtab <?php echo $current_subtab === 'themes' ? 'wpbridge-subtab-active' : ''; ?>" data-subtab="themes">
-		<span class="dashicons dashicons-admin-appearance"></span>
+	<a href="#subtab-themes" class="wpbridge-subtab <?php echo 'themes' === $current_subtab ? 'wpbridge-subtab-active is-active' : ''; ?>" data-subtab="themes">
 		<?php esc_html_e( '主题', 'wpbridge' ); ?>
-		<span class="wpbridge-subtab-count"><?php echo count( $installed_themes ); ?></span>
+		<span class="wpbridge-subtab-count"><?php echo esc_html( (string) count( $installed_themes ) ); ?></span>
 	</a>
 </div>
 
 <!-- 更新源 -->
-<div id="subtab-sources" class="wpbridge-subtab-pane <?php echo $current_subtab === 'sources' ? 'wpbridge-subtab-pane-active' : ''; ?>">
+<div id="subtab-sources" class="wpbridge-subtab-pane <?php echo 'sources' === $current_subtab ? 'wpbridge-subtab-pane-active' : ''; ?>">
 	<?php require WPBRIDGE_PATH . 'templates/admin/partials/sources-list.php'; ?>
 </div>
 
 <!-- 插件列表 -->
-<div id="subtab-plugins" class="wpbridge-subtab-pane <?php echo $current_subtab === 'plugins' ? 'wpbridge-subtab-pane-active' : ''; ?>">
+<div id="subtab-plugins" class="wpbridge-subtab-pane <?php echo 'plugins' === $current_subtab ? 'wpbridge-subtab-pane-active' : ''; ?>">
 	<?php require WPBRIDGE_PATH . 'templates/admin/partials/project-list-plugins.php'; ?>
 </div>
 
 <!-- 主题列表 -->
-<div id="subtab-themes" class="wpbridge-subtab-pane <?php echo $current_subtab === 'themes' ? 'wpbridge-subtab-pane-active' : ''; ?>">
+<div id="subtab-themes" class="wpbridge-subtab-pane <?php echo 'themes' === $current_subtab ? 'wpbridge-subtab-pane-active' : ''; ?>">
 	<?php require WPBRIDGE_PATH . 'templates/admin/partials/project-list-themes.php'; ?>
 </div>

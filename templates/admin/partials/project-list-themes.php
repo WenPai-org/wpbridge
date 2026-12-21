@@ -1,13 +1,13 @@
 <?php
 /**
- * 主题列表部分模板
+ * 主题列表部分模板（wenpai-admin-ui 4.0）
  *
  * @package WPBridge
- * @since 0.6.0
- * @var array $installed_themes 已安装主题
- * @var array $all_sources 所有可用源
- * @var ItemSourceManager $item_manager 项目配置管理器
- * @var DefaultsManager $defaults_manager 默认规则管理器
+ * @since   1.3.0
+ * @var array             $installed_themes 已安装主题
+ * @var array             $all_sources      所有可用源
+ * @var ItemSourceManager $item_manager     项目配置管理器
+ * @var DefaultsManager   $defaults_manager 默认规则管理器
  */
 
 // 防止直接访问
@@ -18,12 +18,19 @@ if ( ! defined( 'ABSPATH' ) ) {
 use WPBridge\Core\ItemSourceManager;
 use WPBridge\Core\VersionLock;
 
-// 获取当前主题
 $current_theme      = wp_get_theme();
 $current_theme_slug = $current_theme->get_stylesheet();
+$version_lock       = VersionLock::get_instance();
+$has_ui             = class_exists( '\\Wenpai_Admin_UI', false );
 
-// 获取版本锁定管理器
-$version_lock = VersionLock::get_instance();
+if ( $has_ui ) {
+	\Wenpai_Admin_UI::card_open(
+		[
+			'title' => __( '已安装主题', 'wpbridge' ),
+			'icon'  => 'image',
+		]
+	);
+}
 ?>
 
 <!-- 批量操作工具栏 -->
@@ -39,8 +46,8 @@ $version_lock = VersionLock::get_instance();
 			<option value="reset_default"><?php esc_html_e( '重置为默认', 'wpbridge' ); ?></option>
 			<option value="disable"><?php esc_html_e( '禁用更新', 'wpbridge' ); ?></option>
 		</select>
-		<select id="wpbridge-bulk-source-themes" class="wpbridge-select wpbridge-bulk-source-select" style="display: none;">
-			<option value=""><?php esc_html_e( '-- 选择更新源 --', 'wpbridge' ); ?></option>
+		<select id="wpbridge-bulk-source-themes" class="wpbridge-select wpbridge-bulk-source-select wpbridge-hidden">
+			<option value=""><?php esc_html_e( '选择更新源', 'wpbridge' ); ?></option>
 			<?php foreach ( $all_sources as $source ) : ?>
 				<option value="<?php echo esc_attr( $source['source_key'] ); ?>">
 					<?php echo esc_html( $source['name'] ); ?>
@@ -59,29 +66,33 @@ $version_lock = VersionLock::get_instance();
 <!-- 主题列表 -->
 <div class="wpbridge-project-list" id="wpbridge-themes-list">
 	<?php if ( empty( $installed_themes ) ) : ?>
-		<div class="wpbridge-empty">
-			<span class="dashicons dashicons-admin-appearance"></span>
-			<h3><?php esc_html_e( '暂无已安装主题', 'wpbridge' ); ?></h3>
-		</div>
+		<?php
+		if ( $has_ui ) {
+			\Wenpai_Admin_UI::empty_state(
+				[
+					'text' => __( '未检测到已安装主题', 'wpbridge' ),
+					'meta' => __( '安装主题后，可在此指定自定义更新源或锁定版本。', 'wpbridge' ),
+				]
+			);
+		}
+		?>
 	<?php else : ?>
 		<?php
 		foreach ( $installed_themes as $theme_slug => $theme ) :
-			$item_key = 'theme:' . $theme_slug;
-			$config   = $item_manager->get( $item_key );
-			$mode     = $config['mode'] ?? ItemSourceManager::MODE_DEFAULT;
-
-			// 反查自定义源的 URL 和 token 状态
+			$item_key           = 'theme:' . $theme_slug;
+			$config             = $item_manager->get( $item_key );
+			$mode               = $config['mode'] ?? ItemSourceManager::MODE_DEFAULT;
 			$saved_url          = '';
 			$has_saved_token    = false;
 			$vendor_source_name = '';
-			if ( $mode === ItemSourceManager::MODE_CUSTOM && ! empty( $config['source_ids'] ) ) {
+
+			if ( ItemSourceManager::MODE_CUSTOM === $mode && ! empty( $config['source_ids'] ) ) {
 				$first_source_key = array_key_first( $config['source_ids'] );
 				$saved_source     = $source_registry->get( $first_source_key );
 				if ( $saved_source ) {
 					$saved_url       = $saved_source['api_url'] ?? '';
 					$has_saved_token = ! empty( $saved_source['auth_secret_ref'] );
 				}
-				// 检查是否绑定到供应商源
 				foreach ( $config['source_ids'] as $sk => $pri ) {
 					if ( strpos( $sk, 'vendor_' ) === 0 ) {
 						$vs                 = $source_registry->get( $sk );
@@ -91,10 +102,7 @@ $version_lock = VersionLock::get_instance();
 				}
 			}
 
-			// 判断是否当前主题
 			$is_active = $theme_slug === $current_theme_slug;
-
-			// 获取版本锁定信息
 			$lock_info = $version_lock->get( $item_key );
 			$is_locked = null !== $lock_info;
 			?>
@@ -105,20 +113,20 @@ $version_lock = VersionLock::get_instance();
 
 				<button type="button" class="wpbridge-btn wpbridge-btn-icon wpbridge-project-expand"
 						data-item-key="<?php echo esc_attr( $item_key ); ?>"
-						title="<?php esc_attr_e( '展开配置', 'wpbridge' ); ?>">
-					<span class="dashicons dashicons-arrow-down-alt2"></span>
+						title="<?php esc_attr_e( '展开配置', 'wpbridge' ); ?>"
+						aria-label="<?php esc_attr_e( '展开配置', 'wpbridge' ); ?>">
+					<span class="dashicons dashicons-arrow-down-alt2" aria-hidden="true"></span>
 				</button>
 
 				<div class="wpbridge-project-thumbnail">
 					<?php
 					$screenshot = $theme->get_screenshot();
 					if ( $screenshot ) :
-						// get_screenshot() 返回相对路径，需要构建完整 URL
 						$screenshot_url = $theme->get_stylesheet_directory_uri() . '/' . basename( $screenshot );
 						?>
 						<img loading="lazy" src="<?php echo esc_url( $screenshot_url ); ?>" alt="<?php echo esc_attr( $theme->get( 'Name' ) ); ?>">
 					<?php else : ?>
-						<span class="dashicons dashicons-admin-appearance"></span>
+						<span class="dashicons dashicons-admin-appearance" aria-hidden="true"></span>
 					<?php endif; ?>
 				</div>
 
@@ -143,64 +151,64 @@ $version_lock = VersionLock::get_instance();
 						<span class="wpbridge-status-badge wpbridge-status-locked wpbridge-version-lock-badge"
 								data-item-key="<?php echo esc_attr( $item_key ); ?>"
 								title="<?php echo esc_attr( VersionLock::get_type_label( $lock_info['type'] ) ); ?>">
-							<span class="dashicons dashicons-lock"></span>
 							<?php esc_html_e( '已锁定', 'wpbridge' ); ?>
 						</span>
 					<?php endif; ?>
-					<?php if ( $mode === ItemSourceManager::MODE_DISABLED ) : ?>
+					<?php if ( ItemSourceManager::MODE_DISABLED === $mode ) : ?>
 						<span class="wpbridge-status-badge wpbridge-status-disabled">
-							<span class="dashicons dashicons-dismiss"></span>
 							<?php esc_html_e( '已禁用', 'wpbridge' ); ?>
 						</span>
 						<?php
-					elseif ( $mode === ItemSourceManager::MODE_CUSTOM ) :
+					elseif ( ItemSourceManager::MODE_CUSTOM === $mode ) :
 						if ( $vendor_source_name ) :
 							?>
-						<span class="wpbridge-status-badge wpbridge-status-vendor">
-							<span class="dashicons dashicons-store"></span>
-							<?php echo esc_html( $vendor_source_name ); ?>
-						</span>
+							<span class="wpbridge-status-badge wpbridge-status-vendor">
+								<?php echo esc_html( $vendor_source_name ); ?>
+							</span>
 						<?php else : ?>
-						<span class="wpbridge-status-badge wpbridge-status-custom">
-							<span class="dashicons dashicons-admin-links"></span>
-							<?php esc_html_e( '自定义', 'wpbridge' ); ?>
-						</span>
+							<span class="wpbridge-status-badge wpbridge-status-custom">
+								<?php esc_html_e( '自定义', 'wpbridge' ); ?>
+							</span>
 						<?php endif; ?>
 					<?php else : ?>
 						<span class="wpbridge-status-badge wpbridge-status-default">
-							<span class="dashicons dashicons-yes-alt"></span>
 							<?php esc_html_e( '默认', 'wpbridge' ); ?>
 						</span>
 					<?php endif; ?>
 				</div>
 
 				<!-- 内联配置面板（默认折叠） -->
-				<div class="wpbridge-project-config-panel" data-item-key="<?php echo esc_attr( $item_key ); ?>" style="display: none;">
+				<div class="wpbridge-project-config-panel wpbridge-hidden" data-item-key="<?php echo esc_attr( $item_key ); ?>">
 					<?php if ( ! empty( $vendor_source_name ) ) : ?>
 					<div class="wpbridge-config-row">
 						<label class="wpbridge-config-label"><?php esc_html_e( '更新地址', 'wpbridge' ); ?></label>
 						<div class="wpbridge-config-field">
-							<input type="text" class="wpbridge-form-input" readonly
-									value="<?php echo esc_attr( $vendor_source_name ); ?>"
-									style="background: var(--wpbridge-gray-50);">
-							<p class="wpbridge-form-help"><?php esc_html_e( '由供应商提供更新，如需修改请先在供应商 Tab 取消接管', 'wpbridge' ); ?></p>
+							<input type="text" class="wpbridge-form-input wpbridge-input-readonly" readonly
+									value="<?php echo esc_attr( $vendor_source_name ); ?>">
+							<p class="wpbridge-form-help"><?php esc_html_e( '由供应商接管更新，如需改用自定义源请先在「供应商」页取消接管。', 'wpbridge' ); ?></p>
 						</div>
 					</div>
 					<?php else : ?>
 					<div class="wpbridge-config-row">
-						<label class="wpbridge-config-label"><?php esc_html_e( '更新地址', 'wpbridge' ); ?></label>
+						<label class="wpbridge-config-label">
+							<?php esc_html_e( '更新地址', 'wpbridge' ); ?>
+							<?php
+							if ( $has_ui ) {
+								\Wenpai_Admin_UI::tip( __( '粘贴 Git 仓库、JSON API 或 ZIP 下载地址，保存时会自动识别类型。', 'wpbridge' ) );
+							}
+							?>
+						</label>
 						<div class="wpbridge-config-field">
 							<input type="url" class="wpbridge-form-input wpbridge-inline-url"
 									data-item-key="<?php echo esc_attr( $item_key ); ?>"
 									value="<?php echo esc_attr( $saved_url ); ?>"
-									placeholder="https://github.com/user/repo 或 https://example.com/update.json"
+									placeholder="https://github.com/owner/repo"
 									autocomplete="off">
-							<p class="wpbridge-form-help"><?php esc_html_e( '粘贴更新源地址，系统会自动识别类型', 'wpbridge' ); ?></p>
 						</div>
 					</div>
 					<?php endif; ?>
 					<div class="wpbridge-config-row">
-						<label class="wpbridge-config-label"><?php esc_html_e( '访问密码', 'wpbridge' ); ?></label>
+						<label class="wpbridge-config-label"><?php esc_html_e( '访问令牌', 'wpbridge' ); ?></label>
 						<div class="wpbridge-config-field">
 							<input type="password" class="wpbridge-form-input wpbridge-inline-token"
 									data-item-key="<?php echo esc_attr( $item_key ); ?>"
@@ -210,12 +218,18 @@ $version_lock = VersionLock::get_instance();
 					</div>
 					<!-- 版本锁定 -->
 					<div class="wpbridge-config-row">
-						<label class="wpbridge-config-label"><?php esc_html_e( '版本锁定', 'wpbridge' ); ?></label>
+						<label class="wpbridge-config-label">
+							<?php esc_html_e( '版本锁定', 'wpbridge' ); ?>
+							<?php
+							if ( $has_ui ) {
+								\Wenpai_Admin_UI::tip( __( '锁定后将阻止 WordPress 提示或自动安装此主题的新版本。', 'wpbridge' ) );
+							}
+							?>
+						</label>
 						<div class="wpbridge-config-field">
 							<div class="wpbridge-version-lock-controls" data-item-key="<?php echo esc_attr( $item_key ); ?>" data-current-version="<?php echo esc_attr( $theme->get( 'Version' ) ); ?>">
 								<?php if ( $is_locked ) : ?>
 									<span class="wpbridge-lock-status">
-										<span class="dashicons dashicons-lock"></span>
 										<?php echo esc_html( VersionLock::get_type_label( $lock_info['type'] ) ); ?>
 										<?php if ( ! empty( $lock_info['version'] ) ) : ?>
 											(v<?php echo esc_html( $lock_info['version'] ); ?>)
@@ -223,46 +237,40 @@ $version_lock = VersionLock::get_instance();
 									</span>
 									<button type="button" class="wpbridge-btn wpbridge-btn-secondary wpbridge-btn-sm wpbridge-unlock-version"
 											data-item-key="<?php echo esc_attr( $item_key ); ?>">
-										<span class="dashicons dashicons-unlock"></span>
 										<?php esc_html_e( '解锁', 'wpbridge' ); ?>
 									</button>
 								<?php else : ?>
-									<select class="wpbridge-form-input wpbridge-lock-type-select" style="max-width: 150px;">
+									<select class="wpbridge-form-input wpbridge-lock-type-select">
 										<option value=""><?php esc_html_e( '不锁定', 'wpbridge' ); ?></option>
 										<option value="current"><?php esc_html_e( '锁定当前版本', 'wpbridge' ); ?></option>
 									</select>
-									<button type="button" class="wpbridge-btn wpbridge-btn-secondary wpbridge-btn-sm wpbridge-lock-version"
-											data-item-key="<?php echo esc_attr( $item_key ); ?>" style="display: none;">
-										<span class="dashicons dashicons-lock"></span>
+									<button type="button" class="wpbridge-btn wpbridge-btn-secondary wpbridge-btn-sm wpbridge-lock-version wpbridge-hidden"
+											data-item-key="<?php echo esc_attr( $item_key ); ?>">
 										<?php esc_html_e( '锁定', 'wpbridge' ); ?>
 									</button>
 								<?php endif; ?>
 							</div>
-							<p class="wpbridge-form-help"><?php esc_html_e( '锁定后将阻止此主题的自动更新', 'wpbridge' ); ?></p>
 						</div>
 					</div>
 					<div class="wpbridge-config-actions">
 						<button type="button" class="wpbridge-btn wpbridge-btn-primary wpbridge-btn-sm wpbridge-save-inline"
 								data-item-key="<?php echo esc_attr( $item_key ); ?>">
-							<span class="dashicons dashicons-saved"></span>
 							<?php esc_html_e( '保存', 'wpbridge' ); ?>
 						</button>
-						<?php if ( $mode !== ItemSourceManager::MODE_DEFAULT ) : ?>
+						<?php if ( ItemSourceManager::MODE_DEFAULT !== $mode ) : ?>
 						<button type="button" class="wpbridge-btn wpbridge-btn-secondary wpbridge-btn-sm wpbridge-reset-default"
 								data-item-key="<?php echo esc_attr( $item_key ); ?>">
 							<?php esc_html_e( '重置为默认', 'wpbridge' ); ?>
 						</button>
 						<?php endif; ?>
-						<?php if ( $mode === ItemSourceManager::MODE_DISABLED ) : ?>
+						<?php if ( ItemSourceManager::MODE_DISABLED === $mode ) : ?>
 						<button type="button" class="wpbridge-btn wpbridge-btn-secondary wpbridge-btn-sm wpbridge-enable-update"
 								data-item-key="<?php echo esc_attr( $item_key ); ?>">
-							<span class="dashicons dashicons-update"></span>
 							<?php esc_html_e( '启用更新', 'wpbridge' ); ?>
 						</button>
 						<?php else : ?>
 						<button type="button" class="wpbridge-btn wpbridge-btn-danger wpbridge-btn-sm wpbridge-disable-update"
 								data-item-key="<?php echo esc_attr( $item_key ); ?>">
-							<span class="dashicons dashicons-dismiss"></span>
 							<?php esc_html_e( '禁用更新', 'wpbridge' ); ?>
 						</button>
 						<?php endif; ?>
@@ -272,3 +280,9 @@ $version_lock = VersionLock::get_instance();
 		<?php endforeach; ?>
 	<?php endif; ?>
 </div>
+
+<?php
+if ( $has_ui ) {
+	\Wenpai_Admin_UI::card_close();
+}
+?>
