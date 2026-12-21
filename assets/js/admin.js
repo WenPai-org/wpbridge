@@ -324,6 +324,11 @@
 	document.addEventListener('change', async (event) => {
 		const target = event.target;
 		if (!target) return;
+		if (target.matches('[data-wpbridge-ext-filter-select]')) {
+			activeFilter = target.value || 'all';
+			applyProjectFilters();
+			return syncBatchBar();
+		}
 		if (target.matches('[data-wpbridge-check-all]')) {
 			activePane().querySelectorAll('tr[data-wpbridge-ext-row]:not([hidden]) [data-wpbridge-ext-check]').forEach((cb) => { cb.checked = target.checked; });
 			return syncBatchBar();

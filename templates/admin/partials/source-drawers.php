@@ -42,7 +42,7 @@ foreach ( $wpbridge_mall_panels as $wpbridge_mp ) :
 				<label class="wpbridge-form-label" for="<?php echo esc_attr( $wpbridge_kid ); ?>"><?php esc_html_e( '授权密钥', 'wpbridge' ); ?></label>
 				<input type="password" id="<?php echo esc_attr( $wpbridge_kid ); ?>" name="license_key" class="regular-text" placeholder="xxxx-xxxx-xxxx-xxxx" required />
 			</div>
-			<div class="wpbridge-field wpbridge-field--full wpbridge-action-bar">
+			<div class="wpbridge-field wpbridge-field--full wenpai-row wenpai-row--tight">
 				<button type="submit" class="btn btn-primary btn-sm"><?php echo esc_html( $wpbridge_mp['connected'] ? __( '更新授权', 'wpbridge' ) : __( '验证并连接', 'wpbridge' ) ); ?></button>
 				<?php if ( $wpbridge_mp['connected'] ) : ?>
 					<button type="button" class="btn btn-secondary btn-sm" data-wpbridge-action="sync-vendor" data-wpbridge-vendor-id="<?php echo esc_attr( $wpbridge_mp['pid'] ); ?>"><?php esc_html_e( '同步产品', 'wpbridge' ); ?></button>
@@ -73,7 +73,7 @@ foreach ( $wpbridge_vendors as $wpbridge_vid => $wpbridge_vcfg ) :
 			]
 		);
 		?>
-		<div class="wpbridge-action-bar">
+		<div class="wenpai-row wenpai-row--tight">
 			<button type="button" class="btn btn-secondary btn-sm" data-wpbridge-action="sync-vendor" data-wpbridge-vendor-id="<?php echo esc_attr( (string) $wpbridge_vid ); ?>"><?php esc_html_e( '同步产品', 'wpbridge' ); ?></button>
 			<button type="button" class="btn btn-ghost btn-sm" data-wpbridge-action="test-vendor" data-wpbridge-vendor-id="<?php echo esc_attr( (string) $wpbridge_vid ); ?>"><?php esc_html_e( '测试连接', 'wpbridge' ); ?></button>
 			<button type="button" class="btn btn-ghost btn-sm" data-wpbridge-action="toggle-vendor" data-wpbridge-vendor-id="<?php echo esc_attr( (string) $wpbridge_vid ); ?>" data-wpbridge-enabled="<?php echo $wpbridge_venabled ? '0' : '1'; ?>">
@@ -135,7 +135,7 @@ endforeach;
 			<label class="wpbridge-form-label" for="wpbridge-mall-cs"><?php esc_html_e( '消费密钥', 'wpbridge' ); ?></label>
 			<input type="password" id="wpbridge-mall-cs" name="consumer_secret" class="regular-text" autocomplete="new-password" placeholder="cs_..." />
 		</div>
-		<div class="wpbridge-field wpbridge-field--full wpbridge-action-bar">
+		<div class="wpbridge-field wpbridge-field--full wenpai-row wenpai-row--tight">
 			<button type="submit" class="btn btn-primary btn-sm"><?php esc_html_e( '验证并连接', 'wpbridge' ); ?></button>
 			<button type="button" class="btn btn-ghost btn-sm" data-wpbridge-toggle-panel="wpbridge-add-mall-panel"><?php esc_html_e( '收起', 'wpbridge' ); ?></button>
 		</div>
@@ -184,7 +184,7 @@ if ( 'sources' === $wpbridge_scope || 'all' === $wpbridge_scope ) :
 			<label class="wpbridge-form-label" for="wpbridge-newsrc-token"><?php esc_html_e( '访问令牌', 'wpbridge' ); ?></label>
 			<input type="password" id="wpbridge-newsrc-token" name="auth_token" class="regular-text" autocomplete="new-password" placeholder="<?php esc_attr_e( '可选，私有仓库填写', 'wpbridge' ); ?>" />
 		</div>
-		<div class="wpbridge-field wpbridge-field--full wpbridge-action-bar">
+		<div class="wpbridge-field wpbridge-field--full wenpai-row wenpai-row--tight">
 			<button type="submit" class="btn btn-primary btn-sm"><?php esc_html_e( '保存更新源', 'wpbridge' ); ?></button>
 			<button type="button" class="btn btn-ghost btn-sm" data-wpbridge-toggle-panel="wpbridge-add-source-panel"><?php esc_html_e( '收起', 'wpbridge' ); ?></button>
 		</div>

@@ -1,6 +1,6 @@
 <?php
 /**
- * 设置页模板（安全与路由策略 / 升级快照库与配置迁移 / 连通诊断）
+ * 设置页模板（D-49 严格单列 .wenpai-stack + subnav：常规与安全 / 快照与迁移 / 连通诊断）
  *
  * @package WPBridge
  * @since 1.4.0
@@ -62,181 +62,142 @@ if ( ! in_array( $wpbridge_section, [ 'general', 'backup', 'diagnostics' ], true
 	?>
 
 	<?php if ( 'general' === $wpbridge_section ) : ?>
-		<div class="wenpai-split wenpai-split--studio">
-			<div class="wenpai-stack">
-				<?php
-				\Wenpai_Admin_UI::card_open(
-					[
-						'title' => __( '更新与安全策略', 'wpbridge' ),
-						'icon'  => 'shield-check',
-					]
-				);
-				?>
-				<form method="post" action="<?php echo esc_url( AdminPage::page_url( [ 'tab' => 'settings', 'section' => 'general' ] ) ); ?>">
-					<?php wp_nonce_field( 'wpbridge_save_settings', 'wpbridge_nonce' ); ?>
-					<input type="hidden" name="wpbridge_action" value="save_settings" />
-					<?php
-					\Wenpai_Admin_UI::row(
+		<?php
+		// D-49：常规设置一律单列 .wenpai-stack，不并排硬拼凑右栏说明卡.
+		\Wenpai_Admin_UI::card_open(
+			[
+				'title' => __( '更新与安全策略', 'wpbridge' ),
+				'icon'  => 'shield-check',
+			]
+		);
+		?>
+		<form method="post" action="<?php echo esc_url( AdminPage::page_url( [ 'tab' => 'settings', 'section' => 'general' ] ) ); ?>">
+			<?php wp_nonce_field( 'wpbridge_save_settings', 'wpbridge_nonce' ); ?>
+			<input type="hidden" name="wpbridge_action" value="save_settings" />
+			<?php
+			\Wenpai_Admin_UI::row(
+				[
+					'icon'         => 'wpcy',
+					'title'        => __( '文派核心更新通道', 'wpbridge' ),
+					'tip'          => __( '为文派生态插件提供稳定的国内更新源与数字签名校验，作为基础设施核心通道默认开启。', 'wpbridge' ),
+					'control_html' => \Wenpai_Admin_UI::pill_html( [ 'text' => __( '核心必选', 'wpbridge' ), 'state' => 'ok' ] ),
+				]
+			);
+
+			\Wenpai_Admin_UI::row(
+				[
+					'icon'         => 'shield-check',
+					'title'        => __( '安装包签名校验', 'wpbridge' ),
+					'title_id'     => 'wpbridge-lbl-sig',
+					'tip'          => __( '安装前校验远端发布的数字签名与文件完整性，防止下载包被篡改。', 'wpbridge' ),
+					'control_html' => \Wenpai_Admin_Settings::switch_html(
 						[
-							'icon'         => 'wpcy',
-							'title'        => __( '文派核心更新通道', 'wpbridge' ),
-							'tip'          => __( '为文派生态插件提供稳定的国内更新源与签名校验，作为基础设施核心通道默认开启。', 'wpbridge' ),
-							'control_html' => \Wenpai_Admin_UI::pill_html( [ 'text' => __( '核心必选', 'wpbridge' ), 'state' => 'ok' ] ),
+							'id'         => 'wpbridge-sig-verify',
+							'name'       => 'signature_verification',
+							'checked'    => $wpbridge_sig_verify,
+							'labelledby' => 'wpbridge-lbl-sig',
 						]
-					);
+					),
+				]
+			);
 
-					\Wenpai_Admin_UI::row(
+			\Wenpai_Admin_UI::row(
+				[
+					'icon'         => 'download',
+					'title'        => __( '升级前自动备份', 'wpbridge' ),
+					'title_id'     => 'wpbridge-lbl-backup',
+					'tip'          => __( '执行插件或主题更新前自动保存本地旧版本快照（单扩展最多保留 5 份），随时一键回退。', 'wpbridge' ),
+					'control_html' => \Wenpai_Admin_Settings::switch_html(
 						[
-							'icon'         => 'shield-check',
-							'title'        => __( '安装包签名校验', 'wpbridge' ),
-							'title_id'     => 'wpbridge-lbl-sig',
-							'tip'          => __( '安装前校验远端发布的数字签名与文件完整性，防止下载包被篡改。', 'wpbridge' ),
-							'control_html' => \Wenpai_Admin_Settings::switch_html(
-								[
-									'id'         => 'wpbridge-sig-verify',
-									'name'       => 'signature_verification',
-									'checked'    => $wpbridge_sig_verify,
-									'labelledby' => 'wpbridge-lbl-sig',
-								]
-							),
+							'id'         => 'wpbridge-auto-backup',
+							'name'       => 'backup_enabled',
+							'checked'    => $wpbridge_auto_backup,
+							'labelledby' => 'wpbridge-lbl-backup',
 						]
-					);
+					),
+				]
+			);
 
-					\Wenpai_Admin_UI::row(
+			$wpbridge_ttl_options = [
+				3600  => __( '1 小时', 'wpbridge' ),
+				21600 => __( '6 小时', 'wpbridge' ),
+				43200 => __( '12 小时', 'wpbridge' ),
+				86400 => __( '24 小时', 'wpbridge' ),
+			];
+			$wpbridge_ttl_select  = '<select id="wpbridge-cache-ttl" name="cache_ttl" class="wpbridge-setting-select" aria-labelledby="wpbridge-lbl-ttl">';
+			foreach ( $wpbridge_ttl_options as $wpbridge_tval => $wpbridge_ttext ) {
+				$wpbridge_ttl_select .= '<option value="' . esc_attr( (string) $wpbridge_tval ) . '"' . selected( $wpbridge_cache_ttl, $wpbridge_tval, false ) . '>' . esc_html( $wpbridge_ttext ) . '</option>';
+			}
+			$wpbridge_ttl_select .= '</select>';
+
+			\Wenpai_Admin_UI::row(
+				[
+					'icon'         => 'refresh',
+					'title'        => __( '缓存时长', 'wpbridge' ),
+					'title_id'     => 'wpbridge-lbl-ttl',
+					'tip'          => __( '远程更新源版本信息的本地缓存有效时长，减少后台加载时的外部请求。', 'wpbridge' ),
+					'control_html' => $wpbridge_ttl_select,
+				]
+			);
+
+			$wpbridge_timeout_input = '<span class="wenpai-row wenpai-row--tight wpbridge-nowrap"><input type="number" id="wpbridge-req-timeout" name="request_timeout" class="small-text" min="5" max="60" value="' . esc_attr( (string) $wpbridge_timeout ) . '" aria-labelledby="wpbridge-lbl-timeout" /><span class="wpbridge-row-meta">' . esc_html__( '秒', 'wpbridge' ) . '</span></span>';
+
+			\Wenpai_Admin_UI::row(
+				[
+					'icon'         => 'cloud',
+					'title'        => __( '请求超时', 'wpbridge' ),
+					'title_id'     => 'wpbridge-lbl-timeout',
+					'tip'          => __( '单次更新源连通与版本检查的最大等待时间，可选范围 5 至 60 秒。', 'wpbridge' ),
+					'control_html' => $wpbridge_timeout_input,
+				]
+			);
+
+			\Wenpai_Admin_UI::row(
+				[
+					'icon'         => 'tools',
+					'title'        => __( '调试日志', 'wpbridge' ),
+					'title_id'     => 'wpbridge-lbl-debug',
+					'tip'          => __( '开启后记录最近 100 条更新检测与连通明细，敏感凭据会自动脱敏。', 'wpbridge' ),
+					'control_html' => \Wenpai_Admin_Settings::switch_html(
 						[
-							'icon'         => 'download',
-							'title'        => __( '升级前自动备份', 'wpbridge' ),
-							'title_id'     => 'wpbridge-lbl-backup',
-							'tip'          => __( '执行插件或主题更新前自动保存本地旧版本快照（单扩展最多保留 5 份），随时一键回退。', 'wpbridge' ),
-							'control_html' => \Wenpai_Admin_Settings::switch_html(
-								[
-									'id'         => 'wpbridge-auto-backup',
-									'name'       => 'backup_enabled',
-									'checked'    => $wpbridge_auto_backup,
-									'labelledby' => 'wpbridge-lbl-backup',
-								]
-							),
+							'id'         => 'wpbridge-debug-mode',
+							'name'       => 'debug_mode',
+							'checked'    => $wpbridge_debug_mode,
+							'labelledby' => 'wpbridge-lbl-debug',
 						]
-					);
+					),
+				]
+			);
 
-					$wpbridge_ttl_options = [
-						3600  => __( '1 小时', 'wpbridge' ),
-						21600 => __( '6 小时', 'wpbridge' ),
-						43200 => __( '12 小时', 'wpbridge' ),
-						86400 => __( '24 小时', 'wpbridge' ),
-					];
-					$wpbridge_ttl_select  = '<select id="wpbridge-cache-ttl" name="cache_ttl" class="wpbridge-setting-select" aria-labelledby="wpbridge-lbl-ttl">';
-					foreach ( $wpbridge_ttl_options as $wpbridge_tval => $wpbridge_ttext ) {
-						$wpbridge_ttl_select .= '<option value="' . esc_attr( (string) $wpbridge_tval ) . '"' . selected( $wpbridge_cache_ttl, $wpbridge_tval, false ) . '>' . esc_html( $wpbridge_ttext ) . '</option>';
-					}
-					$wpbridge_ttl_select .= '</select>';
+			ob_start();
+			?>
+			<span class="meta"><?php esc_html_e( '凭据本地加密保存 · ', 'wpbridge' ); ?><a href="https://wpcy.com/docs/wpbridge" target="_blank" rel="noopener"><?php esc_html_e( '协议文档', 'wpbridge' ); ?></a></span>
+			<?php
+			$wpbridge_foot_meta = trim( (string) ob_get_clean() );
 
-					\Wenpai_Admin_UI::row(
+			\Wenpai_Admin_UI::card_foot(
+				[
+					'meta_html' => $wpbridge_foot_meta,
+					'actions'   => [
 						[
-							'icon'         => 'refresh',
-							'title'        => __( '缓存时长', 'wpbridge' ),
-							'title_id'     => 'wpbridge-lbl-ttl',
-							'tip'          => __( '远程更新源版本信息的本地缓存有效时长，减少后台加载时的外部请求。', 'wpbridge' ),
-							'control_html' => $wpbridge_ttl_select,
-						]
-					);
-
-					$wpbridge_timeout_input = '<span class="wpbridge-inline-unit"><input type="number" id="wpbridge-req-timeout" name="request_timeout" class="small-text" min="5" max="60" value="' . esc_attr( (string) $wpbridge_timeout ) . '" aria-labelledby="wpbridge-lbl-timeout" /><span>' . esc_html__( '秒', 'wpbridge' ) . '</span></span>';
-
-					\Wenpai_Admin_UI::row(
-						[
-							'icon'         => 'cloud',
-							'title'        => __( '请求超时', 'wpbridge' ),
-							'title_id'     => 'wpbridge-lbl-timeout',
-							'tip'          => __( '单次更新源连通与版本检查的最大等待时间，可选范围 5 至 60 秒。', 'wpbridge' ),
-							'control_html' => $wpbridge_timeout_input,
-						]
-					);
-
-					\Wenpai_Admin_UI::row(
-						[
-							'icon'         => 'tools',
-							'title'        => __( '调试日志', 'wpbridge' ),
-							'title_id'     => 'wpbridge-lbl-debug',
-							'tip'          => __( '开启后记录最近 100 条更新检测与连通明细，敏感凭据会自动脱敏。', 'wpbridge' ),
-							'control_html' => \Wenpai_Admin_Settings::switch_html(
-								[
-									'id'         => 'wpbridge-debug-mode',
-									'name'       => 'debug_mode',
-									'checked'    => $wpbridge_debug_mode,
-									'labelledby' => 'wpbridge-lbl-debug',
-								]
-							),
-						]
-					);
-
-					\Wenpai_Admin_UI::card_foot(
-						[
-							'meta'    => __( '保存后应用于后续更新检查', 'wpbridge' ),
-							'actions' => [
-								[
-									'label'   => __( '保存设置', 'wpbridge' ),
-									'type'    => 'submit',
-									'variant' => 'primary',
-								],
-							],
-							'start'   => true,
-						]
-					);
-					?>
-				</form>
-				<?php \Wenpai_Admin_UI::card_close(); ?>
-			</div>
-
-			<div class="wenpai-stack">
-				<?php
-				\Wenpai_Admin_UI::card_open(
-					[
-						'title' => __( '安全运行说明', 'wpbridge' ),
-						'icon'  => 'info',
-					]
-				);
-				\Wenpai_Admin_UI::row(
-					[
-						'title' => __( '开源免费使用', 'wpbridge' ),
-						'desc'  => __( '本地更新源管理、商城授权验证与版本锁定全部无次数限制。', 'wpbridge' ),
-					]
-				);
-				\Wenpai_Admin_UI::row(
-					[
-						'title' => __( '凭据本地加密', 'wpbridge' ),
-						'desc'  => __( '商城密钥与私有仓库令牌均采用站点密钥加密保存。', 'wpbridge' ),
-					]
-				);
-				ob_start();
-				?>
-				<span class="meta"><a href="https://wpcy.com/docs/wpbridge" target="_blank" rel="noopener"><?php esc_html_e( '协议文档', 'wpbridge' ); ?></a></span>
-				<?php
-				$wpbridge_protocol_link = trim( (string) ob_get_clean() );
-
-				\Wenpai_Admin_UI::card_foot(
-					[
-						'meta_html' => $wpbridge_protocol_link,
-						'actions'   => [
-							[
-								'label'   => __( '连通诊断', 'wpbridge' ),
-								'href'    => AdminPage::page_url( [ 'tab' => 'settings', 'section' => 'diagnostics' ] ),
-								'variant' => 'ghost',
-							],
+							'label'   => __( '保存设置', 'wpbridge' ),
+							'type'    => 'submit',
+							'variant' => 'primary',
 						],
-						'start'     => true,
-					]
-				);
-				\Wenpai_Admin_UI::card_close();
-				?>
-			</div>
-		</div>
+					],
+					'start'     => true,
+				]
+			);
+			?>
+		</form>
+		<?php \Wenpai_Admin_UI::card_close(); ?>
+
 	<?php elseif ( 'backup' === $wpbridge_section ) : ?>
 		<?php
+		// D-49：快照与导入导出严格单列 .wenpai-stack，贴合 Wenpai_Admin_Tools 0.15.0 形态.
 		$wpbridge_installed = ViewData::installed_items( $wpbridge_settings, $wpbridge_source_manager );
 		$wpbridge_snapshots = ViewData::recent_backups( $wpbridge_installed['all'], 20 );
 
-		// 上方：本地升级回退快照库（真实 BackupManager 数据）.
 		\Wenpai_Admin_UI::card_open(
 			[
 				'title' => sprintf( /* translators: %d: count */ __( '升级前自动快照 (%d)', 'wpbridge' ), count( $wpbridge_snapshots ) ),
@@ -276,69 +237,73 @@ if ( ! in_array( $wpbridge_section, [ 'general', 'backup', 'diagnostics' ], true
 			}
 		}
 		\Wenpai_Admin_UI::card_close();
+
+		\Wenpai_Admin_UI::card_open(
+			[
+				'title' => __( '导出站点规则', 'wpbridge' ),
+				'icon'  => 'download',
+				'tip'   => __( '将当前站点的更新源列表、扩展归属与安全策略导出为 JSON 文件，默认不含明文凭据。', 'wpbridge' ),
+			]
+		);
+		\Wenpai_Admin_UI::row(
+			[
+				'title'        => __( '包含已加密的商城与仓库凭据', 'wpbridge' ),
+				'title_id'     => 'wpbridge-lbl-export-sec',
+				'tip'          => __( '仅在迁移至同一密钥环境或自用备份时开启。', 'wpbridge' ),
+				'control_html' => \Wenpai_Admin_Settings::switch_html(
+					[
+						'id'         => 'wpbridge-export-secrets',
+						'checked'    => false,
+						'labelledby' => 'wpbridge-lbl-export-sec',
+					]
+				),
+			]
+		);
+		\Wenpai_Admin_UI::card_foot(
+			[
+				'meta'    => __( '生成 JSON 文件用于迁移或存档', 'wpbridge' ),
+				'actions' => [
+					[
+						'label'   => __( '导出 JSON', 'wpbridge' ),
+						'variant' => 'secondary',
+						'attrs'   => [ 'data-wpbridge-action' => 'export-config' ],
+					],
+				],
+				'start'   => true,
+			]
+		);
+		\Wenpai_Admin_UI::card_close();
+
+		\Wenpai_Admin_UI::card_open(
+			[
+				'title' => __( '导入站点规则', 'wpbridge' ),
+				'icon'  => 'upload',
+				'tip'   => __( '选择先前导出的 JSON 文件，按增量方式合并更新源、归属与安全策略，已有密钥保持不变。', 'wpbridge' ),
+			]
+		);
+		\Wenpai_Admin_UI::row(
+			[
+				'title'        => __( '配置文件', 'wpbridge' ),
+				'title_id'     => 'wpbridge-lbl-import-file',
+				'control_html' => '<input type="file" id="wpbridge-import-file" accept=".json,application/json" aria-labelledby="wpbridge-lbl-import-file" />',
+			]
+		);
+		\Wenpai_Admin_UI::card_foot(
+			[
+				'meta'    => __( '仅支持 .json 格式', 'wpbridge' ),
+				'actions' => [
+					[
+						'label'   => __( '导入并合并', 'wpbridge' ),
+						'variant' => 'secondary',
+						'attrs'   => [ 'data-wpbridge-action' => 'import-config' ],
+					],
+				],
+				'start'   => true,
+			]
+		);
+		\Wenpai_Admin_UI::card_close();
 		?>
 
-		<div class="wenpai-grid-2 wpbridge-equal-grid">
-			<?php
-			\Wenpai_Admin_UI::card_open(
-				[
-					'title' => __( '导出站点规则', 'wpbridge' ),
-					'icon'  => 'download',
-					'tip'   => __( '将当前站点的更新源列表、扩展归属与安全策略导出为 JSON 文件。', 'wpbridge' ),
-				]
-			);
-			?>
-			<div class="wpbridge-tool-card-body">
-				<p class="wpbridge-fold-note"><?php esc_html_e( '默认仅导出非敏感源地址与归属规则，适合迁移至测试站或同类站点。', 'wpbridge' ); ?></p>
-				<label class="wpbridge-inline-check" for="wpbridge-export-secrets">
-					<input type="checkbox" id="wpbridge-export-secrets" value="1" />
-					<span><?php esc_html_e( '包含已加密的商城与仓库凭据', 'wpbridge' ); ?></span>
-				</label>
-			</div>
-			<?php
-			\Wenpai_Admin_UI::card_foot(
-				[
-					'actions' => [
-						[
-							'label'   => __( '导出 JSON', 'wpbridge' ),
-							'variant' => 'primary',
-							'attrs'   => [ 'data-wpbridge-action' => 'export-config' ],
-						],
-					],
-				]
-			);
-			\Wenpai_Admin_UI::card_close();
-
-			\Wenpai_Admin_UI::card_open(
-				[
-					'title' => __( '导入站点规则', 'wpbridge' ),
-					'icon'  => 'upload',
-					'tip'   => __( '选择先前导出的 JSON 文件，按增量方式合并更新源、归属与安全策略。', 'wpbridge' ),
-				]
-			);
-			?>
-			<div class="wpbridge-tool-card-body">
-				<label class="wpbridge-dropzone" for="wpbridge-import-file">
-					<input type="file" id="wpbridge-import-file" class="wpbridge-dropzone__input" accept=".json,application/json" />
-					<span class="wpbridge-dropzone__title"><?php esc_html_e( '点击选择配置文件', 'wpbridge' ); ?></span>
-					<span class="wpbridge-dropzone__file" id="wpbridge-import-filename"><?php esc_html_e( '支持 .json 格式，不含明文密钥', 'wpbridge' ); ?></span>
-				</label>
-			</div>
-			<?php
-			\Wenpai_Admin_UI::card_foot(
-				[
-					'actions' => [
-						[
-							'label'   => __( '导入并合并', 'wpbridge' ),
-							'variant' => 'secondary',
-							'attrs'   => [ 'data-wpbridge-action' => 'import-config' ],
-						],
-					],
-				]
-			);
-			\Wenpai_Admin_UI::card_close();
-			?>
-		</div>
 	<?php else : ?>
 		<?php
 		$wpbridge_logs      = array_reverse( Logger::get_logs( 30 ) );
@@ -358,7 +323,7 @@ if ( ! in_array( $wpbridge_section, [ 'general', 'backup', 'diagnostics' ], true
 				'icon'              => 'tools',
 				'tip'               => __( '实时检测全部已启用更新源与商业商城的网络延迟与接口状态；调试日志已自动脱敏。', 'wpbridge' ),
 				'attrs'             => [ 'id' => 'wpbridge-diagnostics-panel' ],
-				'head_control_html' => '<span class="wpbridge-row-controls">'
+				'head_control_html' => '<span class="wenpai-row wenpai-row--tight">'
 					. \Wenpai_Admin_UI::button_html(
 						[
 							'label'   => __( '测试连接', 'wpbridge' ),
