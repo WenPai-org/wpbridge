@@ -235,7 +235,8 @@
 				const input = document.getElementById('wpbridge-import-file');
 				const file = input && input.files ? input.files[0] : null;
 				if (!file) return showToast(i18n.invalid_file || '请选择文件', 'warn');
-				if (!window.confirm(i18n.confirm_import || '确认导入？')) return;
+				const gate = document.querySelector('input[name="wpbridge_import_confirm"]');
+				if (gate && !gate.checked) return showToast(i18n.confirm_import || '请先勾选确认复选框', 'warn');
 				setBusy(trigger, true);
 				const data = await postAjax('wpbridge_import_config', { config: await file.text() });
 				showToast(data.message || i18n.success, 'ok');

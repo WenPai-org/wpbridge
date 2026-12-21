@@ -163,6 +163,54 @@
 .wenpai-app .wpbridge-setting-select { width: auto; min-width: 112px; }
 .wenpai-app .wpbridge-nowrap { flex-wrap: nowrap; white-space: nowrap; }
 .wenpai-app .wpbridge-row-meta { color: var(--wenpai-ink-3); font-size: var(--wenpai-text-caption); }
+
+/* 商业商城品牌 SVG 标志（文派 / 薇晓朵） */
+.wenpai-app .wenpai-logo:has(.wpbridge-mall-logo) {
+	width: var(--wenpai-space-9);
+	height: var(--wenpai-space-9);
+	padding: var(--wenpai-space-1);
+	background: var(--wenpai-card);
+	border: 1px solid var(--wenpai-line);
+	border-radius: var(--wenpai-radius-sm);
+}
+
+.wenpai-app .wpbridge-mall-logo {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: contain;
+}
+
+.wenpai-app .wpbridge-mall-logo--wide {
+	padding: var(--wenpai-space-0-5) 0;
+}
+
+/* 扩展路由表 28x28 应用图标 */
+.wenpai-app .wpbridge-app-cell {
+	display: flex;
+	align-items: center;
+	gap: var(--wenpai-space-3);
+	min-width: 0;
+}
+
+.wenpai-app .wpbridge-app-ico {
+	flex: none;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: var(--wenpai-space-8);
+	height: var(--wenpai-space-8);
+	border: 1px solid var(--wenpai-line);
+	border-radius: var(--wenpai-radius-sm);
+	background: var(--wenpai-surface-soft);
+	color: var(--wenpai-ink-2);
+	overflow: hidden;
+}
+
+.wenpai-app .wpbridge-app-ico svg { width: 17px; height: 17px; }
+.wenpai-app .wpbridge-app-ico--brand { background: var(--wenpai-accent-soft); border-color: var(--wenpai-accent-soft); color: var(--wenpai-accent); }
+.wenpai-app .wpbridge-app-ico--mono { font-size: var(--wenpai-text-caption); color: var(--wenpai-ink-3); }
+.wenpai-app .wpbridge-app-ico--thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .wenpai-app .wpbridge-filter-empty { margin: var(--wenpai-space-4) 0; text-align: center; color: var(--wenpai-ink-3); font-size: var(--wenpai-text-meta); }
 .wenpai-app .wpbridge-affiliated-wrap { margin-top: var(--wenpai-space-5); }
 

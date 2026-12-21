@@ -1,6 +1,6 @@
 <?php
 /**
- * 更新源页模板（单主钮快速粘贴接入 + Plan B 单行 ? 商业商城与开源主备通道 + 私有自定义源）
+ * 更新源页模板（官方品牌标商业商城 + 合并 FAIR 联邦源 + 有条件开放的自定义源）
  *
  * @package WPBridge
  * @since 1.4.0
@@ -26,6 +26,7 @@ $wpbridge_vendors        = $wpbridge_settings->get( 'vendors', [] );
 $wpbridge_vendors        = is_array( $wpbridge_vendors ) ? $wpbridge_vendors : [];
 $wpbridge_mall_presets   = PresetRegistry::get_presets();
 $wpbridge_type_labels    = SourceType::get_labels();
+$wpbridge_custom_open    = AdminPage::can_manage_custom_sources( $wpbridge_settings );
 
 $wpbridge_installed_slugs = [];
 $wpbridge_installed_data  = ViewData::installed_items( $wpbridge_settings, $wpbridge_source_manager );
@@ -34,58 +35,36 @@ foreach ( $wpbridge_installed_data['all'] as $wpbridge_it ) {
 }
 $wpbridge_vendor_catalog = ViewData::cached_vendor_products( $wpbridge_settings, $wpbridge_installed_slugs );
 
-$wpbridge_preset_map                = [];
-$wpbridge_preset_map['wenpai-open'] = SourceModel::from_array( PresetSources::WENPAI_OPEN );
-foreach ( PresetSources::get_templates() as $wpbridge_tid => $wpbridge_ttpl ) {
-	if ( ! isset( $wpbridge_preset_map[ $wpbridge_tid ] ) ) {
-		$wpbridge_preset_map[ $wpbridge_tid ] = SourceModel::from_array( $wpbridge_ttpl );
-	}
-}
+$wpbridge_core_src       = SourceModel::from_array( PresetSources::WENPAI_OPEN );
+$wpbridge_fair_src       = SourceModel::from_array( PresetSources::FAIR );
 $wpbridge_custom_sources = [];
 foreach ( $wpbridge_stored_sources as $wpbridge_s ) {
 	if ( $wpbridge_s->is_inline ) {
 		continue;
 	}
-	if ( PresetSources::is_preset_id( $wpbridge_s->id ) ) {
-		$wpbridge_preset_map[ $wpbridge_s->id ] = $wpbridge_s;
-	} else {
+	if ( 'wenpai-open' === $wpbridge_s->id ) {
+		$wpbridge_core_src = $wpbridge_s;
+	} elseif ( 'fair' === $wpbridge_s->id ) {
+		$wpbridge_fair_src = $wpbridge_s;
+	} elseif ( 'aspirecloud' === $wpbridge_s->id && ! empty( $wpbridge_s->enabled ) && empty( $wpbridge_fair_src->enabled ) ) {
+		$wpbridge_fair_src = $wpbridge_s;
+	} elseif ( ! PresetSources::is_preset_id( $wpbridge_s->id ) ) {
 		$wpbridge_custom_sources[] = $wpbridge_s;
 	}
 }
+
+$wpbridge_mall_logos = [
+	'wenpai-marketplace' => '<img class="wpbridge-mall-logo wpbridge-mall-logo--wide" src="' . esc_url( WPBRIDGE_URL . 'assets/images/wenpai-logo.svg' ) . '" alt="' . esc_attr__( '文派', 'wpbridge' ) . '" />',
+	'weixiaoduo-mall'    => '<img class="wpbridge-mall-logo" src="' . esc_url( WPBRIDGE_URL . 'assets/images/weixiaoduo-logo.svg' ) . '" alt="' . esc_attr__( '薇晓朵', 'wpbridge' ) . '" />',
+];
 
 $wpbridge_mall_panels = [];
 ?>
 <div class="wenpai-stack">
 	<?php
-	// 标题自明省略 lede；全页仅保留一个主按钮（位于下方快速接入条）.
 	\Wenpai_Admin_Shell::page_head( __( '更新源', 'wpbridge' ) );
 
-	// 顶部快速接入条（粘贴地址自动识别协议并预填接入表单）.
-	\Wenpai_Admin_UI::card_open(
-		[
-			'title' => __( '快速接入更新源', 'wpbridge' ),
-			'icon'  => 'plug',
-			'tip'   => __( '粘贴菲码、GitHub、GitLab、Gitee 仓库、JSON 清单、ZIP 直链或商业商城网址，自动识别协议类型。', 'wpbridge' ),
-		]
-	);
-	?>
-	<form class="wpbridge-quick-connect" data-wpbridge-quick-connect>
-		<div class="wpbridge-quick-connect__field">
-			<label class="screen-reader-text" for="wpbridge-quick-url"><?php esc_html_e( '粘贴仓库、清单或商城地址', 'wpbridge' ); ?></label>
-			<input
-				type="url"
-				id="wpbridge-quick-url"
-				placeholder="<?php esc_attr_e( '粘贴 https://feicode.com/team/plugin、GitHub 仓库、JSON 清单或商城地址', 'wpbridge' ); ?>"
-				data-wpbridge-quick-url
-			/>
-			<span class="wpbridge-kind-tag" data-wpbridge-kind-tag hidden></span>
-		</div>
-		<button type="submit" class="btn btn-primary"><?php esc_html_e( '识别并接入', 'wpbridge' ); ?></button>
-	</form>
-	<?php
-	\Wenpai_Admin_UI::card_close();
-
-	// 分区 1：授权商业商城（Plan B 单行 ? 气泡，去冗余二行说明与重复状态胶囊）.
+	// 分区 1：授权商业商城（展示官方文派 / 薇晓朵 SVG 品牌标）.
 	\Wenpai_Admin_UI::card_open(
 		[
 			'title'             => __( '授权商业商城', 'wpbridge' ),
@@ -165,14 +144,17 @@ $wpbridge_mall_panels = [];
 			) . '</span>';
 		}
 
-		\Wenpai_Admin_UI::row(
-			[
-				'icon'         => 'server',
-				'title'        => (string) ( $wpbridge_preset['name'] ?? $wpbridge_pid ),
-				'tip'          => $wpbridge_mtip,
-				'control_html' => $wpbridge_ctl,
-			]
-		);
+		$wpbridge_row_args = [
+			'title'        => (string) ( $wpbridge_preset['name'] ?? $wpbridge_pid ),
+			'tip'          => $wpbridge_mtip,
+			'control_html' => $wpbridge_ctl,
+		];
+		if ( isset( $wpbridge_mall_logos[ $wpbridge_pid ] ) ) {
+			$wpbridge_row_args['logo_html'] = $wpbridge_mall_logos[ $wpbridge_pid ];
+		} else {
+			$wpbridge_row_args['icon'] = 'server';
+		}
+		\Wenpai_Admin_UI::row( $wpbridge_row_args );
 	}
 
 	foreach ( $wpbridge_vendors as $wpbridge_vid => $wpbridge_vcfg ) {
@@ -213,11 +195,10 @@ $wpbridge_mall_panels = [];
 
 	\Wenpai_Admin_UI::card_close();
 
-	// 商城授权与添加商城表单就近展开.
 	$wpbridge_drawer_scope = 'malls';
 	include WPBRIDGE_PATH . 'templates/admin/partials/source-drawers.php';
 
-	// 若已同步授权产品目录，直接展示已购扩展并支持安全一键安装.
+	// 若已同步授权产品目录，展示已购扩展清单并支持安全安装.
 	if ( ! empty( $wpbridge_vendor_catalog ) ) {
 		\Wenpai_Admin_UI::card_open(
 			[
@@ -261,17 +242,16 @@ $wpbridge_mall_panels = [];
 		\Wenpai_Admin_UI::card_close();
 	}
 
-	// 分区 2：开源主备路由通道（Plan B 单行 ? 气泡 + 右侧简洁域名与控件）.
+	// 分区 2：开源主备路由通道（仅保留文派开源主通道 + 合并后的 FAIR 联邦源，移除 ArkPress）.
 	\Wenpai_Admin_UI::card_open(
 		[
 			'title' => __( '开源主备路由通道', 'wpbridge' ),
 			'icon'  => 'cloud',
-			'tip'   => __( '文派开源更新源为主通道，下方的联邦备用源按需开启，主源波动时自动回退。', 'wpbridge' ),
+			'tip'   => __( '文派开源更新源为主通道，FAIR 联邦源（含 AspireCloud 节点）按需开启作为社区备用回退。', 'wpbridge' ),
 			'attrs' => [ 'id' => 'wpbridge-open-sources' ],
 		]
 	);
 
-	$wpbridge_core_src  = $wpbridge_preset_map['wenpai-open'];
 	$wpbridge_core_meta = ViewData::source_health_label( 'wenpai-open', 'updates.wenpai.net' );
 	\Wenpai_Admin_UI::row(
 		[
@@ -295,129 +275,153 @@ $wpbridge_mall_panels = [];
 		]
 	);
 
-	$wpbridge_fed_tips = [
-		'fair'        => __( '去中心化 FAIR 联邦包管理器备用源，兼容社区开源扩展索引。', 'wpbridge' ),
-		'aspirecloud' => __( 'AspirePress 公共开源镜像备用源，提供海外节点冗余检查。', 'wpbridge' ),
-		'arkpress'    => __( '自托管 ArkPress 私有更新服务，开启前需在配置页填写服务地址。', 'wpbridge' ),
-	];
-	foreach ( $wpbridge_preset_map as $wpbridge_sid => $wpbridge_src ) {
-		if ( 'wenpai-open' === $wpbridge_sid ) {
-			continue;
-		}
-		$wpbridge_enabled = ! empty( $wpbridge_src->enabled );
-		$wpbridge_host    = (string) wp_parse_url( (string) $wpbridge_src->api_url, PHP_URL_HOST );
-		$wpbridge_health  = ViewData::source_health_label( (string) $wpbridge_sid, $wpbridge_host );
-		$wpbridge_sw      = str_replace(
-			'class="wenpai-switch__input"',
-			'class="wenpai-switch__input" data-wpbridge-action="toggle-source" data-wpbridge-source-id="' . esc_attr( (string) $wpbridge_sid ) . '"',
-			\Wenpai_Admin_Settings::switch_html(
-				[
-					'id'      => 'wpbridge-src-sw-' . sanitize_html_class( (string) $wpbridge_sid ),
-					'checked' => $wpbridge_enabled,
-					'label'   => (string) $wpbridge_src->name,
-				]
-			)
-		);
-		$wpbridge_ctl = '<span class="wenpai-row wenpai-row--tight">'
-			. '<span class="wpbridge-row-meta">' . esc_html( $wpbridge_health ) . '</span>';
-		if ( '' !== (string) $wpbridge_src->api_url ) {
-			$wpbridge_ctl .= \Wenpai_Admin_UI::button_html(
-				[
-					'label'   => __( '测试连接', 'wpbridge' ),
-					'variant' => 'ghost',
-					'size'    => 'sm',
-					'attrs'   => [
-						'data-wpbridge-action'    => 'test-source',
-						'data-wpbridge-source-id' => (string) $wpbridge_sid,
-					],
-				]
-			);
-		}
-		$wpbridge_ctl .= \Wenpai_Admin_UI::button_html(
+	$wpbridge_fair_id   = (string) $wpbridge_fair_src->id;
+	$wpbridge_fair_host = (string) wp_parse_url( (string) $wpbridge_fair_src->api_url, PHP_URL_HOST );
+	$wpbridge_fair_meta = ViewData::source_health_label( $wpbridge_fair_id, '' !== $wpbridge_fair_host ? $wpbridge_fair_host : 'api.fairpm.org' );
+	$wpbridge_fair_sw   = str_replace(
+		'class="wenpai-switch__input"',
+		'class="wenpai-switch__input" data-wpbridge-action="toggle-source" data-wpbridge-source-id="' . esc_attr( $wpbridge_fair_id ) . '"',
+		\Wenpai_Admin_Settings::switch_html(
 			[
-				'label'   => __( '配置', 'wpbridge' ),
-				'href'    => AdminPage::page_url( [ 'action' => 'edit', 'source' => (string) $wpbridge_sid ] ),
-				'variant' => 'ghost',
-				'size'    => 'sm',
+				'id'      => 'wpbridge-src-sw-fair',
+				'checked' => ! empty( $wpbridge_fair_src->enabled ),
+				'label'   => __( 'FAIR 联邦源', 'wpbridge' ),
 			]
-		) . $wpbridge_sw . '</span>';
-
-		\Wenpai_Admin_UI::row(
-			[
-				'icon'         => 'cloud',
-				'title'        => (string) $wpbridge_src->name,
-				'tip'          => $wpbridge_fed_tips[ $wpbridge_sid ] ?? '',
-				'control_html' => $wpbridge_ctl,
-			]
-		);
-	}
+		)
+	);
+	\Wenpai_Admin_UI::row(
+		[
+			'icon'         => 'cloud',
+			'title'        => __( 'FAIR 联邦源（含 AspireCloud）', 'wpbridge' ),
+			'tip'          => __( '开源社区联邦包管理网络，涵盖 FAIR（api.fairpm.org）与 AspireCloud（api.aspirepress.org）镜像源，可在配置页切换节点地址。', 'wpbridge' ),
+			'control_html' => '<span class="wenpai-row wenpai-row--tight">'
+				. '<span class="wpbridge-row-meta">' . esc_html( $wpbridge_fair_meta ) . '</span>'
+				. \Wenpai_Admin_UI::button_html(
+					[
+						'label'   => __( '测试连接', 'wpbridge' ),
+						'variant' => 'ghost',
+						'size'    => 'sm',
+						'attrs'   => [
+							'data-wpbridge-action'    => 'test-source',
+							'data-wpbridge-source-id' => $wpbridge_fair_id,
+						],
+					]
+				)
+				. \Wenpai_Admin_UI::button_html(
+					[
+						'label'   => __( '配置', 'wpbridge' ),
+						'href'    => AdminPage::page_url( [ 'action' => 'edit', 'source' => $wpbridge_fair_id ] ),
+						'variant' => 'ghost',
+						'size'    => 'sm',
+					]
+				)
+				. $wpbridge_fair_sw . '</span>',
+		]
+	);
 	\Wenpai_Admin_UI::card_close();
 
-	// 分区 3：私有仓库与自定义源.
+	// 分区 3：私有仓库与自定义源（有条件开放：仅开发者显式开启开关且具备超管/装包权限后开放任意 URL 接入）.
 	\Wenpai_Admin_UI::card_open(
 		[
 			'title'             => __( '私有仓库与自定义源', 'wpbridge' ),
 			'icon'              => 'plug',
-			'tip'               => __( '管理团队私有 Git 仓库、JSON 清单或直链安装包，可在「插件与主题」中指定给对应扩展。', 'wpbridge' ),
-			'head_control_html' => \Wenpai_Admin_UI::button_html(
-				[
-					'label'   => __( '手动添加', 'wpbridge' ),
-					'variant' => 'ghost',
-					'size'    => 'sm',
-					'attrs'   => [
-						'data-wpbridge-toggle-panel' => 'wpbridge-add-source-panel',
-						'aria-controls'              => 'wpbridge-add-source-panel',
-						'aria-expanded'              => 'false',
-					],
-				]
-			),
+			'tip'               => __( '供开发与运维团队接入私有 Git 仓库、自建 JSON 清单或直链安装包；非受信任地址存在代码安全风险，默认处于关闭状态。', 'wpbridge' ),
+			'head_control_html' => $wpbridge_custom_open
+				? \Wenpai_Admin_UI::button_html(
+					[
+						'label'   => __( '手动添加', 'wpbridge' ),
+						'variant' => 'ghost',
+						'size'    => 'sm',
+						'attrs'   => [
+							'data-wpbridge-toggle-panel' => 'wpbridge-add-source-panel',
+							'aria-controls'              => 'wpbridge-add-source-panel',
+							'aria-expanded'              => 'false',
+						],
+					]
+				)
+				: \Wenpai_Admin_UI::button_html(
+					[
+						'label'   => __( '前往设置开启', 'wpbridge' ),
+						'href'    => AdminPage::page_url( [ 'tab' => 'settings', 'section' => 'general' ] ) . '#wpbridge-custom-sources-row',
+						'variant' => 'ghost',
+						'size'    => 'sm',
+					]
+				),
 		]
 	);
 
-	if ( empty( $wpbridge_custom_sources ) ) {
-		\Wenpai_Admin_UI::empty_state(
+	if ( ! $wpbridge_custom_open ) {
+		\Wenpai_Admin_UI::row(
 			[
-				'icon' => 'plug',
-				'text' => __( '还没有私有或自定义更新源。可在顶部输入框粘贴仓库或清单地址快速接入。', 'wpbridge' ),
+				'icon'  => 'shield-check',
+				'title' => __( '自定义外部地址接入已保护关闭', 'wpbridge' ),
+				'desc'  => __( '普通站点仅需上方授权商城与开源通道即可；如需接入团队私有仓库，请由站点管理员在「设置 -> 常规与安全」中显式开启。', 'wpbridge' ),
+				'pill'  => [ 'text' => __( '未开启', 'wpbridge' ), 'state' => 'mute' ],
 			]
 		);
 	} else {
-		foreach ( $wpbridge_custom_sources as $wpbridge_csrc ) {
-			$wpbridge_cid   = (string) $wpbridge_csrc->id;
-			$wpbridge_chost = (string) wp_parse_url( (string) $wpbridge_csrc->api_url, PHP_URL_HOST );
-			$wpbridge_tname = SourceType::get_label( (string) $wpbridge_csrc->type );
-			$wpbridge_csw   = str_replace(
-				'class="wenpai-switch__input"',
-				'class="wenpai-switch__input" data-wpbridge-action="toggle-source" data-wpbridge-source-id="' . esc_attr( $wpbridge_cid ) . '"',
-				\Wenpai_Admin_Settings::switch_html(
-					[
-						'id'      => 'wpbridge-src-sw-' . sanitize_html_class( $wpbridge_cid ),
-						'checked' => ! empty( $wpbridge_csrc->enabled ),
-						'label'   => (string) $wpbridge_csrc->name,
-					]
-				)
-			);
-			$wpbridge_cctl  = '<span class="wenpai-row wenpai-row--tight">'
-				. \Wenpai_Admin_UI::pill_html( [ 'text' => $wpbridge_tname, 'state' => 'mute' ] )
-				. \Wenpai_Admin_UI::button_html( [ 'label' => __( '测试连接', 'wpbridge' ), 'variant' => 'ghost', 'size' => 'sm', 'attrs' => [ 'data-wpbridge-action' => 'test-source', 'data-wpbridge-source-id' => $wpbridge_cid ] ] )
-				. \Wenpai_Admin_UI::button_html( [ 'label' => __( '编辑', 'wpbridge' ), 'href' => AdminPage::page_url( [ 'action' => 'edit', 'source' => $wpbridge_cid ] ), 'variant' => 'ghost', 'size' => 'sm' ] )
-				. \Wenpai_Admin_UI::button_html( [ 'label' => __( '删除', 'wpbridge' ), 'variant' => 'ghost', 'size' => 'sm', 'attrs' => [ 'data-wpbridge-action' => 'delete-source', 'data-wpbridge-source-id' => $wpbridge_cid ] ] )
-				. $wpbridge_csw . '</span>';
-
-			\Wenpai_Admin_UI::row(
+		?>
+		<form class="wpbridge-quick-connect" data-wpbridge-quick-connect>
+			<div class="wpbridge-quick-connect__field">
+				<label class="screen-reader-text" for="wpbridge-quick-url"><?php esc_html_e( '粘贴仓库、清单或直链地址', 'wpbridge' ); ?></label>
+				<input
+					type="url"
+					id="wpbridge-quick-url"
+					placeholder="<?php esc_attr_e( '粘贴 https://feicode.com/team/plugin、GitHub 仓库、JSON 清单或 ZIP 地址', 'wpbridge' ); ?>"
+					data-wpbridge-quick-url
+				/>
+				<span class="wpbridge-kind-tag" data-wpbridge-kind-tag hidden></span>
+			</div>
+			<button type="submit" class="btn btn-primary"><?php esc_html_e( '识别并接入', 'wpbridge' ); ?></button>
+		</form>
+		<?php
+		if ( empty( $wpbridge_custom_sources ) ) {
+			\Wenpai_Admin_UI::empty_state(
 				[
-					'icon'         => 'plug',
-					'title'        => (string) $wpbridge_csrc->name,
-					'tip'          => '' !== $wpbridge_chost ? $wpbridge_chost : (string) $wpbridge_csrc->api_url,
-					'control_html' => $wpbridge_cctl,
+					'icon' => 'plug',
+					'text' => __( '还没有私有或自定义更新源。可在上方输入框粘贴仓库或清单地址快速接入。', 'wpbridge' ),
 				]
 			);
+		} else {
+			foreach ( $wpbridge_custom_sources as $wpbridge_csrc ) {
+				$wpbridge_cid   = (string) $wpbridge_csrc->id;
+				$wpbridge_chost = (string) wp_parse_url( (string) $wpbridge_csrc->api_url, PHP_URL_HOST );
+				$wpbridge_tname = SourceType::get_label( (string) $wpbridge_csrc->type );
+				$wpbridge_csw   = str_replace(
+					'class="wenpai-switch__input"',
+					'class="wenpai-switch__input" data-wpbridge-action="toggle-source" data-wpbridge-source-id="' . esc_attr( $wpbridge_cid ) . '"',
+					\Wenpai_Admin_Settings::switch_html(
+						[
+							'id'      => 'wpbridge-src-sw-' . sanitize_html_class( $wpbridge_cid ),
+							'checked' => ! empty( $wpbridge_csrc->enabled ),
+							'label'   => (string) $wpbridge_csrc->name,
+						]
+					)
+				);
+				$wpbridge_cctl  = '<span class="wenpai-row wenpai-row--tight">'
+					. \Wenpai_Admin_UI::pill_html( [ 'text' => $wpbridge_tname, 'state' => 'mute' ] )
+					. \Wenpai_Admin_UI::button_html( [ 'label' => __( '测试连接', 'wpbridge' ), 'variant' => 'ghost', 'size' => 'sm', 'attrs' => [ 'data-wpbridge-action' => 'test-source', 'data-wpbridge-source-id' => $wpbridge_cid ] ] )
+					. \Wenpai_Admin_UI::button_html( [ 'label' => __( '编辑', 'wpbridge' ), 'href' => AdminPage::page_url( [ 'action' => 'edit', 'source' => $wpbridge_cid ] ), 'variant' => 'ghost', 'size' => 'sm' ] )
+					. \Wenpai_Admin_UI::button_html( [ 'label' => __( '删除', 'wpbridge' ), 'variant' => 'ghost', 'size' => 'sm', 'attrs' => [ 'data-wpbridge-action' => 'delete-source', 'data-wpbridge-source-id' => $wpbridge_cid ] ] )
+					. $wpbridge_csw . '</span>';
+
+				\Wenpai_Admin_UI::row(
+					[
+						'icon'         => 'plug',
+						'title'        => (string) $wpbridge_csrc->name,
+						'tip'          => '' !== $wpbridge_chost ? $wpbridge_chost : (string) $wpbridge_csrc->api_url,
+						'control_html' => $wpbridge_cctl,
+					]
+				);
+			}
 		}
 	}
 
 	\Wenpai_Admin_UI::card_close();
 
-	$wpbridge_drawer_scope = 'sources';
-	include WPBRIDGE_PATH . 'templates/admin/partials/source-drawers.php';
+	if ( $wpbridge_custom_open ) {
+		$wpbridge_drawer_scope = 'sources';
+		include WPBRIDGE_PATH . 'templates/admin/partials/source-drawers.php';
+	}
 	?>
 </div>

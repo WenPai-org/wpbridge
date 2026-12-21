@@ -1,6 +1,6 @@
 <?php
 /**
- * 设置页模板（D-49 严格单列 .wenpai-stack + subnav：常规与安全 / 快照与迁移 / 连通诊断）
+ * 设置页模板（D-49 单列 .wenpai-stack + subnav + 与 Wenpai_Admin_Tools 1:1 统一的导出/导入样式）
  *
  * @package WPBridge
  * @since 1.4.0
@@ -20,6 +20,7 @@ $wpbridge_settings       = new Settings();
 $wpbridge_source_manager = new SourceManager( $wpbridge_settings );
 $wpbridge_sig_verify     = (bool) $wpbridge_settings->get( 'signature_verification', true );
 $wpbridge_auto_backup    = (bool) $wpbridge_settings->get( 'backup_enabled', true );
+$wpbridge_allow_custom   = (bool) $wpbridge_settings->get( 'allow_custom_sources', false );
 $wpbridge_cache_ttl      = (int) $wpbridge_settings->get( 'cache_ttl', 43200 );
 $wpbridge_timeout        = (int) $wpbridge_settings->get( 'request_timeout', 10 );
 $wpbridge_debug_mode     = (bool) $wpbridge_settings->get( 'debug_mode', false );
@@ -63,7 +64,6 @@ if ( ! in_array( $wpbridge_section, [ 'general', 'backup', 'diagnostics' ], true
 
 	<?php if ( 'general' === $wpbridge_section ) : ?>
 		<?php
-		// D-49：常规设置一律单列 .wenpai-stack，不并排硬拼凑右栏说明卡.
 		\Wenpai_Admin_UI::card_open(
 			[
 				'title' => __( '更新与安全策略', 'wpbridge' ),
@@ -72,7 +72,7 @@ if ( ! in_array( $wpbridge_section, [ 'general', 'backup', 'diagnostics' ], true
 		);
 		?>
 		<form method="post" action="<?php echo esc_url( AdminPage::page_url( [ 'tab' => 'settings', 'section' => 'general' ] ) ); ?>">
-			<?php wp_nonce_field( 'wpbridge_save_settings', 'wpbridge_nonce' ); ?>
+			<?php wp_nonce_field( 'wpbridge_action', 'wpbridge_nonce' ); ?>
 			<input type="hidden" name="wpbridge_action" value="save_settings" />
 			<?php
 			\Wenpai_Admin_UI::row(
@@ -113,6 +113,24 @@ if ( ! in_array( $wpbridge_section, [ 'general', 'backup', 'diagnostics' ], true
 							'name'       => 'backup_enabled',
 							'checked'    => $wpbridge_auto_backup,
 							'labelledby' => 'wpbridge-lbl-backup',
+						]
+					),
+				]
+			);
+
+			\Wenpai_Admin_UI::row(
+				[
+					'icon'         => 'plug',
+					'title'        => __( '允许接入自定义更新源', 'wpbridge' ),
+					'title_id'     => 'wpbridge-lbl-custom-src',
+					'tip'          => __( '仅建议开发或运维团队开启。开启后可在「更新源」页接入私有 Git 仓库、JSON 清单或直链安装包；多站点下仅限超级管理员可用。', 'wpbridge' ),
+					'attrs'        => [ 'id' => 'wpbridge-custom-sources-row' ],
+					'control_html' => \Wenpai_Admin_Settings::switch_html(
+						[
+							'id'         => 'wpbridge-allow-custom',
+							'name'       => 'allow_custom_sources',
+							'checked'    => $wpbridge_allow_custom,
+							'labelledby' => 'wpbridge-lbl-custom-src',
 						]
 					),
 				]
@@ -194,10 +212,10 @@ if ( ! in_array( $wpbridge_section, [ 'general', 'backup', 'diagnostics' ], true
 
 	<?php elseif ( 'backup' === $wpbridge_section ) : ?>
 		<?php
-		// D-49：快照与导入导出严格单列 .wenpai-stack，贴合 Wenpai_Admin_Tools 0.15.0 形态.
 		$wpbridge_installed = ViewData::installed_items( $wpbridge_settings, $wpbridge_source_manager );
 		$wpbridge_snapshots = ViewData::recent_backups( $wpbridge_installed['all'], 20 );
 
+		// 1. 升级前自动快照库（云桥专属回退能力）.
 		\Wenpai_Admin_UI::card_open(
 			[
 				'title' => sprintf( /* translators: %d: count */ __( '升级前自动快照 (%d)', 'wpbridge' ), count( $wpbridge_snapshots ) ),
@@ -238,71 +256,82 @@ if ( ! in_array( $wpbridge_section, [ 'general', 'backup', 'diagnostics' ], true
 		}
 		\Wenpai_Admin_UI::card_close();
 
+		// 2. 导出设置（严格对齐 Wenpai_Admin_Tools 0.15.0 .wenpai-tool-card--export 单行样式）.
 		\Wenpai_Admin_UI::card_open(
 			[
-				'title' => __( '导出站点规则', 'wpbridge' ),
+				'title' => __( '导出设置', 'wpbridge' ),
+				'sub'   => __( '下载一份设置文件（JSON），不含密钥。', 'wpbridge' ),
 				'icon'  => 'download',
-				'tip'   => __( '将当前站点的更新源列表、扩展归属与安全策略导出为 JSON 文件，默认不含明文凭据。', 'wpbridge' ),
+				'class' => 'wenpai-tool-card wenpai-tool-card--export',
+				'attrs' => [ 'id' => 'wpbridge-tools-export' ],
 			]
 		);
-		\Wenpai_Admin_UI::row(
-			[
-				'title'        => __( '包含已加密的商城与仓库凭据', 'wpbridge' ),
-				'title_id'     => 'wpbridge-lbl-export-sec',
-				'tip'          => __( '仅在迁移至同一密钥环境或自用备份时开启。', 'wpbridge' ),
-				'control_html' => \Wenpai_Admin_Settings::switch_html(
-					[
-						'id'         => 'wpbridge-export-secrets',
-						'checked'    => false,
-						'labelledby' => 'wpbridge-lbl-export-sec',
-					]
-				),
-			]
-		);
-		\Wenpai_Admin_UI::card_foot(
-			[
-				'meta'    => __( '生成 JSON 文件用于迁移或存档', 'wpbridge' ),
-				'actions' => [
-					[
-						'label'   => __( '导出 JSON', 'wpbridge' ),
-						'variant' => 'secondary',
-						'attrs'   => [ 'data-wpbridge-action' => 'export-config' ],
+		?>
+		<form>
+			<?php
+			\Wenpai_Admin_UI::card_foot(
+				[
+					'actions' => [
+						[
+							'label'   => __( '导出设置', 'wpbridge' ),
+							'variant' => 'secondary',
+							'attrs'   => [ 'data-wpbridge-action' => 'export-config' ],
+						],
 					],
-				],
-				'start'   => true,
-			]
-		);
+				]
+			);
+			?>
+		</form>
+		<?php
 		\Wenpai_Admin_UI::card_close();
 
+		// 3. 导入设置（严格对齐 Wenpai_Admin_Tools 0.15.0 .wenpai-tool-card--import + .wenpai-gate 确认门样式）.
 		\Wenpai_Admin_UI::card_open(
 			[
-				'title' => __( '导入站点规则', 'wpbridge' ),
-				'icon'  => 'upload',
-				'tip'   => __( '选择先前导出的 JSON 文件，按增量方式合并更新源、归属与安全策略，已有密钥保持不变。', 'wpbridge' ),
+				'title' => __( '导入设置', 'wpbridge' ),
+				'sub'   => __( '用之前导出的文件恢复设置。密钥保持不变。', 'wpbridge' ),
+				'icon'  => 'cloud',
+				'class' => 'wenpai-tool-card wenpai-tool-card--import',
+				'attrs' => [ 'id' => 'wpbridge-tools-import' ],
 			]
 		);
-		\Wenpai_Admin_UI::row(
-			[
-				'title'        => __( '配置文件', 'wpbridge' ),
-				'title_id'     => 'wpbridge-lbl-import-file',
-				'control_html' => '<input type="file" id="wpbridge-import-file" accept=".json,application/json" aria-labelledby="wpbridge-lbl-import-file" />',
-			]
-		);
-		\Wenpai_Admin_UI::card_foot(
-			[
-				'meta'    => __( '仅支持 .json 格式', 'wpbridge' ),
-				'actions' => [
-					[
-						'label'   => __( '导入并合并', 'wpbridge' ),
-						'variant' => 'secondary',
-						'attrs'   => [ 'data-wpbridge-action' => 'import-config' ],
-					],
-				],
-				'start'   => true,
-			]
-		);
-		\Wenpai_Admin_UI::card_close();
 		?>
+		<form>
+			<div class="field wenpai-field--center">
+				<label class="field-label" for="wpbridge-import-file"><?php esc_html_e( '设置文件', 'wpbridge' ); ?></label>
+				<div class="field-ctl">
+					<input id="wpbridge-import-file" type="file" accept=".json,application/json" />
+				</div>
+			</div>
+			<?php
+			$wpbridge_gate = \Wenpai_Admin_UI::gate_html(
+				[
+					'name'    => 'wpbridge_import_confirm',
+					'label'   => __( '我已确认用这份文件覆盖当前设置', 'wpbridge' ),
+					'text_id' => 'wpbridge-import-gate-text',
+				]
+			);
+			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- gate_html() is kit-escaped.
+			echo $wpbridge_gate;
+
+			\Wenpai_Admin_UI::card_foot(
+				[
+					'actions' => [
+						[
+							'label'      => __( '导入设置', 'wpbridge' ),
+							'variant'    => 'primary',
+							'need_apply' => true,
+							'attrs'      => [
+								'data-wpbridge-action' => 'import-config',
+								'aria-describedby'     => 'wpbridge-import-gate-text',
+							],
+						],
+					],
+				]
+			);
+			?>
+		</form>
+		<?php \Wenpai_Admin_UI::card_close(); ?>
 
 	<?php else : ?>
 		<?php

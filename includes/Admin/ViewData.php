@@ -60,17 +60,8 @@ class ViewData {
 				$new_v = (string) ( $plugin_updates[ (string) $pfile ] ?? '' );
 
 				$plugins[] = self::build_item_record(
-					$key,
-					'plugin',
-					$title,
-					$slug,
-					$ver,
-					$uri,
-					$new_v,
-					$item_manager,
-					$version_lock,
-					$all_backups,
-					$source_names
+					$key, 'plugin', $title, $slug, $ver, $uri, $new_v,
+					$item_manager, $version_lock, $all_backups, $source_names
 				);
 			}
 		}
@@ -83,21 +74,15 @@ class ViewData {
 				$title = is_object( $tobj ) && method_exists( $tobj, 'get' ) ? (string) $tobj->get( 'Name' ) : (string) $tslug;
 				$ver   = is_object( $tobj ) && method_exists( $tobj, 'get' ) ? (string) $tobj->get( 'Version' ) : '0.0.0';
 				$uri   = is_object( $tobj ) && method_exists( $tobj, 'get' ) ? trim( (string) $tobj->get( 'UpdateURI' ) ) : '';
+				$thumb = is_object( $tobj ) && method_exists( $tobj, 'get_screenshot' ) ? (string) $tobj->get_screenshot() : '';
 				$new_v = (string) ( $theme_updates[ (string) $tslug ] ?? '' );
 
-				$themes[] = self::build_item_record(
-					$key,
-					'theme',
-					'' !== $title ? $title : (string) $tslug,
-					(string) $tslug,
-					$ver,
-					$uri,
-					$new_v,
-					$item_manager,
-					$version_lock,
-					$all_backups,
-					$source_names
+				$rec          = self::build_item_record(
+					$key, 'theme', '' !== $title ? $title : (string) $tslug, (string) $tslug, $ver, $uri, $new_v,
+					$item_manager, $version_lock, $all_backups, $source_names
 				);
+				$rec['thumb'] = $thumb;
+				$themes[]     = $rec;
 			}
 		}
 
@@ -115,36 +100,15 @@ class ViewData {
 	 * @return array<string, int>
 	 */
 	public static function distribution( array $items ): array {
-		$dist = [
-			'total'      => count( $items ),
-			'wenpai'     => 0,
-			'vendor'     => 0,
-			'custom'     => 0,
-			'wporg'      => 0,
-			'locked'     => 0,
-			'paused'     => 0,
-			'has_update' => 0,
-			'has_backup' => 0,
-		];
-
+		$dist = array_fill_keys( [ 'total', 'wenpai', 'vendor', 'custom', 'wporg', 'locked', 'paused', 'has_update', 'has_backup' ], 0 );
+		$dist['total'] = count( $items );
 		foreach ( $items as $item ) {
 			$bucket = (string) ( $item['bucket'] ?? 'wporg' );
-			if ( isset( $dist[ $bucket ] ) ) {
-				++$dist[ $bucket ];
-			} else {
-				++$dist['wporg'];
-			}
-			if ( ! empty( $item['locked'] ) ) {
-				++$dist['locked'];
-			}
-			if ( ! empty( $item['has_update'] ) ) {
-				++$dist['has_update'];
-			}
-			if ( (int) ( $item['backup_count'] ?? 0 ) > 0 ) {
-				++$dist['has_backup'];
-			}
+			++$dist[ isset( $dist[ $bucket ] ) ? $bucket : 'wporg' ];
+			$dist['locked']     += ! empty( $item['locked'] ) ? 1 : 0;
+			$dist['has_update'] += ! empty( $item['has_update'] ) ? 1 : 0;
+			$dist['has_backup'] += ( (int) ( $item['backup_count'] ?? 0 ) > 0 ) ? 1 : 0;
 		}
-
 		return $dist;
 	}
 
@@ -202,17 +166,12 @@ class ViewData {
 
 		$custom_active = 0;
 		$fed_active    = 0;
-		$fed_names     = [];
 		foreach ( $sources as $src ) {
-			if ( $src->is_inline || empty( $src->enabled ) ) {
-				continue;
-			}
-			if ( 'wenpai-open' === $src->id ) {
+			if ( $src->is_inline || empty( $src->enabled ) || 'wenpai-open' === $src->id ) {
 				continue;
 			}
 			if ( PresetSources::is_preset_id( $src->id ) ) {
 				++$fed_active;
-				$fed_names[] = $src->name;
 			} else {
 				++$custom_active;
 			}
@@ -276,10 +235,10 @@ class ViewData {
 				'step'  => '04',
 				'title' => __( '联邦备用与官方回退', 'wpbridge' ),
 				'desc'  => $fed_active > 0
-					? sprintf( /* translators: %s: names */ __( '已启用 %s，异常自动回退 WordPress.org', 'wpbridge' ), implode( ' / ', $fed_names ) )
-					: __( '默认直连 WordPress.org，可按需开启 FAIR / AspireCloud', 'wpbridge' ),
+					? __( '已启用 FAIR 联邦源，异常时自动回退 WordPress.org', 'wpbridge' )
+					: __( '默认直连 WordPress.org，可按需开启 FAIR 联邦备用源', 'wpbridge' ),
 				'pill'  => $fed_active > 0
-					? [ 'text' => sprintf( /* translators: %d: count */ __( '+%d 联邦源', 'wpbridge' ), $fed_active ), 'state' => 'ok' ]
+					? [ 'text' => __( 'FAIR 已启用', 'wpbridge' ), 'state' => 'ok' ]
 					: [ 'text' => __( '官方回退', 'wpbridge' ), 'state' => 'mute' ],
 			],
 		];
@@ -331,19 +290,50 @@ class ViewData {
 	}
 
 	/**
+	 * 返回扩展列表的 28x28 应用图标 HTML（主题缩略图 / 文派品牌标 / 第三方首字母标）。
+	 *
+	 * @param array<string, mixed> $item 扩展记录.
+	 */
+	public static function item_icon_html( array $item ): string {
+		$thumb = (string) ( $item['thumb'] ?? '' );
+		if ( '' !== $thumb ) {
+			return '<span class="wpbridge-app-ico wpbridge-app-ico--thumb"><img src="' . esc_url( $thumb ) . '" alt="" loading="lazy" /></span>';
+		}
+
+		$slug = strtolower( (string) ( $item['slug'] ?? '' ) );
+		if ( 'wpbridge' === $slug ) {
+			return '<span class="wpbridge-app-ico wpbridge-app-ico--brand">' . AdminPage::brand_mark_svg() . '</span>';
+		}
+
+		$icon_map = [
+			'wp-china-yes' => 'wpcy', 'bisheng' => 'bisheng', 'bisheng-dev-audit' => 'bisheng',
+			'wpmind' => 'wpmind', 'wpbee' => 'server', 'wpsss' => 'cloud', 'wpfonts' => 'feather',
+			'wpphoto' => 'image', 'wpicp' => 'shield-check', 'wpslug' => 'link',
+			'wp-chinese-converter' => 'refresh', 'wpavatar' => 'user', 'wpcomments' => 'feedback',
+			'wpdate' => 'overview', 'wpmaps' => 'map', 'wpdocs' => 'layout', 'wpcaptcha' => 'shield-check',
+		];
+
+		if ( isset( $icon_map[ $slug ] ) && class_exists( '\\Wenpai_Admin_Icons', false ) && \Wenpai_Admin_Icons::has( $icon_map[ $slug ] ) ) {
+			$svg = \Wenpai_Admin_Icons::svg( $icon_map[ $slug ] );
+			if ( '' !== $svg ) {
+				return '<span class="wpbridge-app-ico">' . $svg . '</span>';
+			}
+		}
+
+		$title   = trim( (string) ( $item['title'] ?? $slug ) );
+		$initial = function_exists( 'mb_substr' ) ? mb_substr( $title, 0, 1, 'UTF-8' ) : substr( $title, 0, 1 );
+		return '<span class="wpbridge-app-ico wpbridge-app-ico--mono" aria-hidden="true">' . esc_html( strtoupper( $initial ) ) . '</span>';
+	}
+
+	/**
 	 * 返回可供下拉绑定的全部活跃更新源选项映射。
 	 *
 	 * @return array<string, string>
 	 */
 	public static function source_choices( Settings $settings, SourceRegistry $registry, SourceManager $source_manager ): array {
-		$choices = [
-			'default' => __( '按默认路由解析', 'wpbridge' ),
-		];
-		foreach ( self::source_name_map( $settings, $registry, $source_manager ) as $k => $name ) {
-			$choices[ $k ] = $name;
-		}
-		$choices['disabled'] = __( '暂停更新检查', 'wpbridge' );
-		return $choices;
+		return [ 'default' => __( '按默认路由解析', 'wpbridge' ) ]
+			+ self::source_name_map( $settings, $registry, $source_manager )
+			+ [ 'disabled' => __( '暂停更新检查', 'wpbridge' ) ];
 	}
 
 	/**
@@ -426,17 +416,8 @@ class ViewData {
 	 * @return array<string, mixed>
 	 */
 	private static function build_item_record(
-		string $item_key,
-		string $type,
-		string $title,
-		string $slug,
-		string $version,
-		string $update_uri,
-		string $new_version,
-		ItemSourceManager $item_manager,
-		VersionLock $version_lock,
-		array $all_backups,
-		array $source_names
+		string $item_key, string $type, string $title, string $slug, string $version, string $update_uri,
+		string $new_version, ItemSourceManager $item_manager, VersionLock $version_lock, array $all_backups, array $source_names
 	): array {
 		$cfg     = $item_manager->get( $item_key );
 		$mode    = (string) ( $cfg['mode'] ?? ItemSourceManager::MODE_DEFAULT );

@@ -86,6 +86,10 @@ $wpbridge_render_table = static function (
 					if ( 'default' === $current ) {
 						$choices['default'] = (string) $it['source_label'];
 					}
+					// 去重：当默认通道已解析为 WordPress.org 时移除重复的 wporg 选项，避免下拉出现两条 WordPress.org.
+					if ( 'WordPress.org' === ( $choices['default'] ?? '' ) ) {
+						unset( $choices['wporg'] );
+					}
 					if ( ! isset( $choices[ $current ] ) ) {
 						$choices[ $current ] = (string) $it['source_label'];
 					}
@@ -105,8 +109,16 @@ $wpbridge_render_table = static function (
 							/>
 						</td>
 						<td>
-							<div class="t"><?php echo esc_html( (string) $it['title'] ); ?></div>
-							<div class="d"><?php echo esc_html( (string) $it['slug'] ); ?></div>
+							<div class="wpbridge-app-cell">
+								<?php
+								// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- ViewData::item_icon_html() escapes all URLs and text.
+								echo ViewData::item_icon_html( $it );
+								?>
+								<div>
+									<div class="t"><?php echo esc_html( (string) $it['title'] ); ?></div>
+									<div class="d"><?php echo esc_html( (string) $it['slug'] ); ?></div>
+								</div>
+							</div>
 						</td>
 						<td class="num">
 							<span class="wenpai-row wenpai-row--tight">
