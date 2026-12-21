@@ -6,6 +6,7 @@
  * @since 1.4.0
  */
 
+use WPBridge\Admin\SuiteIntegration;
 use WPBridge\Admin\ViewData;
 use WPBridge\Core\Settings;
 use WPBridge\Core\SourceRegistry;
@@ -289,5 +290,39 @@ $wpbridge_render_table = static function (
 		</div>
 	</div>
 	<p class="wpbridge-filter-empty" id="wpbridge-ext-empty-hint" hidden><?php esc_html_e( '当前筛选条件下没有匹配的扩展。', 'wpbridge' ); ?></p>
-	<?php \Wenpai_Admin_UI::card_close(); ?>
+	<?php
+	$wpbridge_proj_display      = SuiteIntegration::display();
+	$wpbridge_proj_wpbee_active = SuiteIntegration::is_wpbee_active();
+	if ( $wpbridge_proj_wpbee_active ) {
+		\Wenpai_Admin_UI::card_foot(
+			[
+				'meta'    => __( '已联动文派小蜜蜂 · 多站远程批量升级将自动跳过本站已锁定版本', 'wpbridge' ),
+				'actions' => [
+					[
+						'label'   => __( '前往小蜜蜂', 'wpbridge' ),
+						'href'    => SuiteIntegration::wpbee_settings_url(),
+						'variant' => 'ghost',
+					],
+				],
+				'start'   => true,
+			]
+		);
+	} elseif ( empty( $wpbridge_proj_display['whitelabel'] ) ) {
+		\Wenpai_Admin_UI::card_foot(
+			[
+				'meta'    => __( '多站点统一巡检、批量升级与跨站版本锁定可配合文派小蜜蜂使用', 'wpbridge' ),
+				'actions' => [
+					[
+						'label'   => __( '安装文派小蜜蜂', 'wpbridge' ),
+						'href'    => 'https://wpbee.com',
+						'target'  => '_blank',
+						'variant' => 'ghost',
+					],
+				],
+				'start'   => true,
+			]
+		);
+	}
+	\Wenpai_Admin_UI::card_close();
+	?>
 </div>

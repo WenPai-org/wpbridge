@@ -281,7 +281,18 @@ ob_start();
 include WPBRIDGE_PATH . 'templates/admin/source-editor.php';
 $pages['editor'] = (string) ob_get_clean();
 
-$assert( false !== strpos( $pages['overview'], '全站扩展来源分布' ) && false !== strpos( $pages['overview'], '解析路由优先级' ) && false !== strpos( $pages['overview'], '更新队列与安全快照' ) && false === strpos( $pages['overview'], 'wenpai-quick-bar' ), 'Overview tab renders native supply distribution, resolution pipeline & rollback snapshots without nav-duplicating quick_bar' );
+$assert( false !== strpos( $pages['overview'], '全站扩展来源分布' ) && false !== strpos( $pages['overview'], '解析路由优先级' ) && false !== strpos( $pages['overview'], '更新队列与安全快照' ) && false !== strpos( $pages['overview'], 'wpbridge-wpbee-slot' ) && false !== strpos( $pages['overview'], 'https://wpbee.com' ) && false === strpos( $pages['overview'], 'wenpai-quick-bar' ), 'Overview tab renders native supply distribution, resolution pipeline, rollback snapshots & WPBee contextual slot' );
+add_filter( 'wpbridge_is_wpbee_active', static fn(): bool => true );
+$overview_with_wpbee = $render_main( [ 'tab' => 'overview' ] );
+$projects_with_wpbee = $render_main( [ 'tab' => 'projects' ] );
+remove_all_filters( 'wpbridge_is_wpbee_active' );
+$assert(
+	false !== strpos( $overview_with_wpbee, '打开小蜜蜂' )
+	&& false !== strpos( $overview_with_wpbee, '已联动' )
+	&& false !== strpos( $projects_with_wpbee, '前往小蜜蜂' )
+	&& false === strpos( $overview_with_wpbee, 'https://wpbee.com' ),
+	'Overview & Projects WPBee slots switch cleanly to live linkage state when WPBee is active'
+);
 $assert( false === strpos( $pages['overview'], '快速开始' ) && false === strpos( $pages['overview'], '常用操作' ), 'Overview tab eliminates quick-start and common-actions clutter' );
 $assert(
 	false !== strpos( $pages['sources'], '授权商业商城' )

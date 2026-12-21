@@ -69,6 +69,53 @@ final class SuiteIntegration {
 	}
 
 	/**
+	 * 检测站点是否已安装并启用文派小蜜蜂（WPBee）。
+	 */
+	public static function is_wpbee_active(): bool {
+		$active = defined( 'WPBEE_VERSION' )
+			|| defined( 'WPBEE_CONNECT_VERSION' )
+			|| class_exists( 'WPBee_Connect_Admin', false );
+
+		if ( ! $active && function_exists( 'get_option' ) ) {
+			$plugins = get_option( 'active_plugins', [] );
+			if ( is_array( $plugins ) ) {
+				foreach ( [ 'wpbee/wpbee.php', 'wpbee-connect/wpbee-connect.php' ] as $file ) {
+					if ( in_array( $file, $plugins, true ) ) {
+						$active = true;
+						break;
+					}
+				}
+			}
+		}
+
+		return function_exists( 'apply_filters' )
+			? (bool) apply_filters( 'wpbridge_is_wpbee_active', $active )
+			: $active;
+	}
+
+	/**
+	 * 解析文派小蜜蜂后台入口地址（优先走 Wenpai_Admin_Menu 套件路由）。
+	 */
+	public static function wpbee_settings_url(): string {
+		if ( class_exists( '\\Wenpai_Admin_Menu', false ) ) {
+			if ( method_exists( '\\Wenpai_Admin_Menu', 'plugin_url' ) && function_exists( 'admin_url' ) && function_exists( 'add_query_arg' ) ) {
+				$url = (string) \Wenpai_Admin_Menu::plugin_url( 'wpbee' );
+				if ( '' !== $url ) {
+					return $url;
+				}
+			}
+			if ( method_exists( '\\Wenpai_Admin_Menu', 'url' ) ) {
+				$direct = (string) \Wenpai_Admin_Menu::url( 'wpbee' );
+				if ( '' !== $direct ) {
+					return $direct;
+				}
+			}
+		}
+		$fallback = 'admin' . '.php?page=wpbee';
+		return function_exists( 'admin_url' ) ? (string) admin_url( $fallback ) : $fallback;
+	}
+
+	/**
 	 * 供文派小蜜蜂（WPBee）等多站运维插件读取只读摘要（锁定数、快照数、更新源状态，不含任何密钥）。
 	 *
 	 * @param mixed $summary 现有摘要数组。

@@ -7,6 +7,7 @@
  */
 
 use WPBridge\Admin\AdminPage;
+use WPBridge\Admin\SuiteIntegration;
 use WPBridge\Admin\ViewData;
 use WPBridge\Core\Logger;
 use WPBridge\Core\Settings;
@@ -32,8 +33,11 @@ $wpbridge_pending_items = array_values(
 $wpbridge_total_ext = max( 0, (int) $wpbridge_dist['total'] );
 $wpbridge_pct       = static fn( int $n ): string => $wpbridge_total_ext > 0 ? round( ( $n / $wpbridge_total_ext ) * 100 ) . '%' : '0%';
 $wpbridge_protected = (int) $wpbridge_dist['locked'] + (int) $wpbridge_dist['paused'];
-$wpbridge_sig_on    = (bool) $wpbridge_settings->get( 'signature_verification', true );
-$wpbridge_backup_on = (bool) $wpbridge_settings->get( 'backup_enabled', true );
+$wpbridge_sig_on       = (bool) $wpbridge_settings->get( 'signature_verification', true );
+$wpbridge_backup_on    = (bool) $wpbridge_settings->get( 'backup_enabled', true );
+$wpbridge_display      = SuiteIntegration::display();
+$wpbridge_wpbee_active = SuiteIntegration::is_wpbee_active();
+$wpbridge_wpbee_url    = SuiteIntegration::wpbee_settings_url();
 
 $wpbridge_buckets = [
 	[
@@ -313,4 +317,60 @@ $wpbridge_tier_icons = [
 		\Wenpai_Admin_UI::card_close();
 		?>
 	</div>
+
+	<?php if ( $wpbridge_wpbee_active || empty( $wpbridge_display['whitelabel'] ) ) : ?>
+		<?php
+		// 文派小蜜蜂（WPBee）多站集中运维协同与安装推荐位（已启用展示联动状态，未启用展示安装引导，白标隐藏外链）.
+		\Wenpai_Admin_UI::card_open(
+			[
+				'title' => __( '多站集中运维与远程巡检', 'wpbridge' ),
+				'icon'  => 'server',
+				'attrs' => [ 'id' => 'wpbridge-wpbee-slot' ],
+			]
+		);
+		if ( $wpbridge_wpbee_active ) {
+			\Wenpai_Admin_UI::row(
+				[
+					'icon'         => 'server',
+					'title'        => __( '文派小蜜蜂（WPBee）', 'wpbridge' ),
+					'desc'         => sprintf(
+						/* translators: 1: extensions, 2: locked, 3: backups */
+						__( '已同步只读更新摘要（%1$d 款扩展 · %2$d 项版本锁定 · %3$d 份回退快照），远程批量升级自动跳过本站已锁定版本。', 'wpbridge' ),
+						$wpbridge_total_ext,
+						(int) $wpbridge_dist['locked'],
+						count( $wpbridge_backups )
+					),
+					'control_html' => '<span class="wenpai-row wenpai-row--tight">'
+						. \Wenpai_Admin_UI::pill_html( [ 'text' => __( '已联动', 'wpbridge' ), 'state' => 'ok' ] )
+						. \Wenpai_Admin_UI::button_html(
+							[
+								'label'   => __( '打开小蜜蜂', 'wpbridge' ),
+								'href'    => $wpbridge_wpbee_url,
+								'variant' => 'secondary',
+								'size'    => 'sm',
+							]
+						) . '</span>',
+				]
+			);
+		} else {
+			\Wenpai_Admin_UI::row(
+				[
+					'icon'         => 'server',
+					'title'        => __( '同时管理多台 WordPress 站点？', 'wpbridge' ),
+					'desc'         => __( '安装文派小蜜蜂（WPBee）后，可在一个面板集中巡检多站更新队列、安全批量升级，并自动尊重云桥设置的版本锁定与回退快照。', 'wpbridge' ),
+					'control_html' => \Wenpai_Admin_UI::button_html(
+						[
+							'label'   => __( '了解并安装小蜜蜂', 'wpbridge' ),
+							'href'    => 'https://wpbee.com',
+							'target'  => '_blank',
+							'variant' => 'secondary',
+							'size'    => 'sm',
+						]
+					),
+				]
+			);
+		}
+		\Wenpai_Admin_UI::card_close();
+		?>
+	<?php endif; ?>
 </div>
