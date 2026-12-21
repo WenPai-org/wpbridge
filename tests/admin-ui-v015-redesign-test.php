@@ -281,8 +281,8 @@ $pages['editor'] = (string) ob_get_clean();
 $assert( false !== strpos( $pages['overview'], '活跃更新源' ) && false !== strpos( $pages['overview'], '已连接更新源状态' ) && false !== strpos( $pages['overview'], '核心更新与安全摘要' ), 'Overview tab renders 4 statbar metrics + connected sources + core security summary' );
 $assert( false === strpos( $pages['overview'], '快速开始' ) && false === strpos( $pages['overview'], '常用操作' ), 'Overview tab eliminates quick-start and common-actions clutter' );
 $assert( false !== strpos( $pages['sources'], '授权商城源' ) && false !== strpos( $pages['sources'], '开源与自定义源' ) && false !== strpos( $pages['sources'], '薇晓朵商城' ) && false !== strpos( $pages['sources'], '核心必选' ), 'Sources tab renders upper commercial mall card and lower open/custom source card' );
-$assert( false !== strpos( $pages['projects'], 'data-wenpai-tabs="projects"' ) && false !== strpos( $pages['projects'], '重新匹配商城产品' ), 'Projects tab renders plugins/themes segmented view_tabs + rematch button' );
-$assert( false !== strpos( $pages['settings'], 'wpbridge_updates' ) && false !== strpos( $pages['settings'], '连通性自检与调试日志' ), 'Settings tab renders Tier 0 core channel + collapsed diagnostics disclosure' );
+$assert( false !== strpos( $pages['projects'], 'data-wenpai-tabs="projects"' ) && false !== strpos( $pages['projects'], '匹配商城产品' ), 'Projects tab renders plugins/themes segmented view_tabs + rematch button' );
+$assert( false !== strpos( $pages['settings'], '文派核心更新通道' ) && false === strpos( $pages['settings'], 'wpbridge_updates' ) && false !== strpos( $pages['settings'], '连通性自检与调试日志' ), 'Settings tab renders clean Tier 0 core channel without raw internal key + collapsed diagnostics disclosure' );
 $assert( 1 === preg_match( '/<details(?=[^>]*\bid="wpbridge-diagnostics-disclosure")(?=[^>]*\bopen\b)[^>]*>/', $pages['diagnostics'] ), 'Legacy ?tab=diagnostics renders Settings with diagnostics disclosure auto-expanded' );
 $assert( false !== strpos( $pages['help'], 'wenpai-help-page' ) && false !== strpos( $pages['help'], '文派联属插件' ), 'Help tab renders help_page() and affiliated_plugins()' );
 $assert( false !== strpos( $pages['editor'], 'wenpai-subhead' ) && false !== strpos( $pages['editor'], '返回更新源列表' ), 'Source editor renders Wenpai_Admin_Shell::subpage_head' );
@@ -290,6 +290,7 @@ $assert( false !== strpos( $pages['editor'], 'wenpai-subhead' ) && false !== str
 foreach ( $pages as $pname => $html ) {
 	$assert( false === strpos( $html, 'form-table' ), "Rendered {$pname} has zero legacy form-table" );
 	$assert( false === strpos( $html, 'wpbridge-pro' ) && false === strpos( $html, '升级 Pro' ), "Rendered {$pname} has zero Pro paywall/upsell" );
+	$assert( false === strpos( $html, 'API License Key' ) && false === strpos( $html, '前往薇晓朵商城' ), "Rendered {$pname} has zero mixed English key labels or external mall banner links" );
 	$assert( 0 === preg_match( '/\bstyle\s*=/i', $html ), "Rendered {$pname} has zero inline style attributes" );
 }
 

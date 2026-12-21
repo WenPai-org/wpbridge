@@ -29,6 +29,13 @@
 	line-height: var(--wenpai-leading-meta);
 }
 
+.wenpai-app .wpbridge-field-hint {
+	color: var(--wenpai-ink-3);
+	font-size: var(--wenpai-text-caption);
+	font-weight: var(--wenpai-weight-regular);
+	line-height: var(--wenpai-leading-caption);
+}
+
 .wenpai-app .wpbridge-field input[type="text"],
 .wenpai-app .wpbridge-field input[type="url"],
 .wenpai-app .wpbridge-field input[type="email"],
@@ -52,6 +59,14 @@
 	min-width: var(--wenpai-space-12);
 }
 
+.wenpai-app .wpbridge-inline-unit {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--wenpai-space-2);
+	color: var(--wenpai-ink-2);
+	font-size: var(--wenpai-text-meta);
+}
+
 .wenpai-app .wpbridge-inline-check {
 	display: inline-flex;
 	align-items: center;
@@ -62,11 +77,19 @@
 	cursor: pointer;
 }
 
-.wenpai-app .wpbridge-row-controls,
-.wenpai-app .wpbridge-action-bar {
+.wenpai-app .wpbridge-row-controls {
 	display: inline-flex;
 	flex-wrap: wrap;
 	align-items: center;
+	gap: var(--wenpai-space-2);
+}
+
+.wenpai-app .wpbridge-action-bar {
+	display: flex;
+	flex-direction: row;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: flex-start;
 	gap: var(--wenpai-space-2);
 }
 
@@ -85,14 +108,16 @@
 }
 
 .wenpai-app .wpbridge-slug-chip {
-	display: inline-block;
 	margin-inline-start: var(--wenpai-space-1-5);
-	padding: var(--wenpai-space-0-5) var(--wenpai-space-1-5);
-	border-radius: var(--wenpai-radius-sm);
-	background: var(--wenpai-surface-soft);
 	color: var(--wenpai-ink-3);
 	font-family: var(--wenpai-font-mono);
 	font-size: var(--wenpai-text-caption);
+	font-weight: var(--wenpai-weight-regular);
+}
+
+.wenpai-app .wpbridge-state-muted {
+	color: var(--wenpai-ink-3);
+	font-size: var(--wenpai-text-meta);
 	font-weight: var(--wenpai-weight-regular);
 }
 

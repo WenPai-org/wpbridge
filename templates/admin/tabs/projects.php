@@ -1,6 +1,6 @@
 <?php
 /**
- * 插件与主题页模板（已安装扩展更新归属源切换与版本锁定）
+ * 插件与主题页模板（已安装扩展更新归属切换与版本锁定）
  *
  * @package WPBridge
  * @since 1.4.0
@@ -27,7 +27,7 @@ $wpbridge_version_lock   = VersionLock::get_instance();
 $wpbridge_source_manager = new SourceManager( $wpbridge_settings );
 
 $wpbridge_source_choices = [
-	'default' => __( '默认通道（自动按优先级路由）', 'wpbridge' ),
+	'default' => __( '默认通道', 'wpbridge' ),
 ];
 foreach ( $wpbridge_registry->get_enabled() as $wpbridge_reg_src ) {
 	$wpbridge_skey = (string) ( $wpbridge_reg_src['source_key'] ?? '' );
@@ -51,7 +51,7 @@ if ( is_array( $wpbridge_vendors ) ) {
 		}
 	}
 }
-$wpbridge_source_choices['disabled'] = __( '暂停自动更新检查', 'wpbridge' );
+$wpbridge_source_choices['disabled'] = __( '暂停更新', 'wpbridge' );
 
 $wpbridge_build_row = static function (
 	string $item_key,
@@ -80,13 +80,13 @@ $wpbridge_build_row = static function (
 
 	$locked = $wpbridge_version_lock->is_locked( $item_key );
 	if ( $locked ) {
-		$pill = [ 'text' => __( '版本已锁定', 'wpbridge' ), 'state' => 'warn' ];
+		$state_html = \Wenpai_Admin_UI::pill_html( [ 'text' => __( '已锁定', 'wpbridge' ), 'state' => 'warn' ] );
 	} elseif ( 'disabled' === $current ) {
-		$pill = [ 'text' => __( '已暂停更新', 'wpbridge' ), 'state' => 'mute' ];
+		$state_html = \Wenpai_Admin_UI::pill_html( [ 'text' => __( '已暂停', 'wpbridge' ), 'state' => 'mute' ] );
 	} elseif ( 'default' !== $current ) {
-		$pill = [ 'text' => __( '已绑定专属源', 'wpbridge' ), 'state' => 'ok' ];
+		$state_html = \Wenpai_Admin_UI::pill_html( [ 'text' => __( '专属源', 'wpbridge' ), 'state' => 'ok' ] );
 	} else {
-		$pill = [ 'text' => __( '默认通道', 'wpbridge' ), 'state' => '' ];
+		$state_html = '<span class="wpbridge-state-muted">' . esc_html__( '正常', 'wpbridge' ) . '</span>';
 	}
 
 	$select_label = sprintf(
@@ -116,11 +116,11 @@ $wpbridge_build_row = static function (
 
 	return [
 		'name'    => [
-			'html' => '<span class="wpbridge-item-title">' . esc_html( $title ) . '</span> <code class="wpbridge-slug-chip">' . esc_html( $slug ) . '</code>',
+			'html' => '<span class="wpbridge-item-title">' . esc_html( $title ) . '</span> <span class="wpbridge-slug-chip">' . esc_html( $slug ) . '</span>',
 		],
 		'version' => $version,
 		'source'  => [ 'html' => $select_html ],
-		'state'   => [ 'html' => \Wenpai_Admin_UI::pill_html( $pill ) ],
+		'state'   => [ 'html' => $state_html ],
 		'actions' => [ 'html' => $lock_btn ],
 	];
 };
@@ -148,11 +148,11 @@ foreach ( wp_get_themes() as $wpbridge_tslug => $wpbridge_tobj ) {
 }
 
 $wpbridge_columns = [
-	'name'    => __( '扩展名称', 'wpbridge' ),
-	'version' => __( '当前版本', 'wpbridge' ),
-	'source'  => __( '归属更新源', 'wpbridge' ),
-	'state'   => __( '路由状态', 'wpbridge' ),
-	'actions' => __( '版本保护', 'wpbridge' ),
+	'name'    => __( '名称', 'wpbridge' ),
+	'version' => __( '版本', 'wpbridge' ),
+	'source'  => __( '更新源', 'wpbridge' ),
+	'state'   => __( '状态', 'wpbridge' ),
+	'actions' => __( '操作', 'wpbridge' ),
 ];
 
 $wpbridge_plugins_table = \Wenpai_Admin_UI::table_html(
@@ -160,7 +160,7 @@ $wpbridge_plugins_table = \Wenpai_Admin_UI::table_html(
 		'columns' => $wpbridge_columns,
 		'rows'    => $wpbridge_plugin_rows,
 		'empty'   => [
-			'text' => __( '当前站点未检测到已安装插件', 'wpbridge' ),
+			'text' => __( '当前站点还没有可管理的插件', 'wpbridge' ),
 			'icon' => 'plug',
 		],
 	]
@@ -171,7 +171,7 @@ $wpbridge_themes_table = \Wenpai_Admin_UI::table_html(
 		'columns' => $wpbridge_columns,
 		'rows'    => $wpbridge_theme_rows,
 		'empty'   => [
-			'text' => __( '当前站点未检测到已安装主题', 'wpbridge' ),
+			'text' => __( '当前站点还没有可管理的主题', 'wpbridge' ),
 			'icon' => 'layout',
 		],
 	]
@@ -179,7 +179,7 @@ $wpbridge_themes_table = \Wenpai_Admin_UI::table_html(
 
 $wpbridge_rematch_btn = \Wenpai_Admin_UI::button_html(
 	[
-		'label'   => __( '重新匹配商城产品', 'wpbridge' ),
+		'label'   => __( '匹配商城产品', 'wpbridge' ),
 		'variant' => 'secondary',
 		'attrs'   => [ 'data-wpbridge-action' => 'rematch-products' ],
 	]
@@ -187,7 +187,7 @@ $wpbridge_rematch_btn = \Wenpai_Admin_UI::button_html(
 
 \Wenpai_Admin_Shell::page_head(
 	__( '插件与主题', 'wpbridge' ),
-	__( '查看站点已安装插件与主题的当前更新归属源，支持按条目指定专属源或一键锁定当前版本。', 'wpbridge' ),
+	'',
 	$wpbridge_rematch_btn
 );
 ?>
@@ -195,8 +195,9 @@ $wpbridge_rematch_btn = \Wenpai_Admin_UI::button_html(
 	<?php
 	\Wenpai_Admin_UI::card_open(
 		[
-			'title'             => __( '已安装扩展更新路由', 'wpbridge' ),
+			'title'             => __( '扩展列表', 'wpbridge' ),
 			'icon'              => 'plug',
+			'tip'               => __( '已连接授权商城的商业扩展会自动匹配到对应商城，其余默认按启用源优先级检测更新。', 'wpbridge' ),
 			'head_control_html' => \Wenpai_Admin_UI::view_tabs_html(
 				[
 					'group'      => 'projects',

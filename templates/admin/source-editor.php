@@ -38,7 +38,6 @@ AdminPage::render_shell_open( 'sources' );
 		'title'      => '' !== $wpbridge_edit_source->id ? __( '编辑更新源', 'wpbridge' ) : __( '新建更新源', 'wpbridge' ),
 		'back_url'   => AdminPage::page_url( [ 'tab' => 'sources' ] ),
 		'back_label' => __( '返回更新源列表', 'wpbridge' ),
-		'lede'       => __( '修改更新源协议类型、接口地址、访问凭据与路由优先级。', 'wpbridge' ),
 	]
 );
 
@@ -48,7 +47,7 @@ settings_errors( 'wpbridge' );
 	<?php
 	\Wenpai_Admin_UI::card_open(
 		[
-			'title' => __( '更新源连接参数', 'wpbridge' ),
+			'title' => __( '连接参数', 'wpbridge' ),
 			'icon'  => 'cloud',
 		]
 	);
@@ -64,7 +63,7 @@ settings_errors( 'wpbridge' );
 		</div>
 
 		<div class="wpbridge-field">
-			<label class="wpbridge-form-label" for="wpbridge-source-type"><?php esc_html_e( '源协议类型', 'wpbridge' ); ?></label>
+			<label class="wpbridge-form-label" for="wpbridge-source-type"><?php esc_html_e( '协议类型', 'wpbridge' ); ?></label>
 			<select id="wpbridge-source-type" name="type">
 				<?php foreach ( $wpbridge_type_map as $wpbridge_tkey => $wpbridge_tlabel ) : ?>
 					<option value="<?php echo esc_attr( (string) $wpbridge_tkey ); ?>" <?php selected( (string) $wpbridge_edit_source->type, (string) $wpbridge_tkey ); ?>>
@@ -75,13 +74,13 @@ settings_errors( 'wpbridge' );
 		</div>
 
 		<div class="wpbridge-field wpbridge-field--full">
-			<label class="wpbridge-form-label" for="wpbridge-source-api-url"><?php esc_html_e( '接口或仓库地址', 'wpbridge' ); ?></label>
+			<label class="wpbridge-form-label" for="wpbridge-source-api-url"><?php esc_html_e( '源地址', 'wpbridge' ); ?></label>
 			<input type="url" id="wpbridge-source-api-url" name="api_url" class="large-text" value="<?php echo esc_attr( (string) $wpbridge_edit_source->api_url ); ?>" placeholder="https://updates.wenpai.net" required />
 		</div>
 
 		<div class="wpbridge-field">
-			<label class="wpbridge-form-label" for="wpbridge-source-slug"><?php esc_html_e( '绑定目录别名（可选）', 'wpbridge' ); ?></label>
-			<input type="text" id="wpbridge-source-slug" name="slug" class="regular-text" value="<?php echo esc_attr( (string) $wpbridge_edit_source->slug ); ?>" placeholder="my-plugin-slug" />
+			<label class="wpbridge-form-label" for="wpbridge-source-slug"><?php esc_html_e( '目录名称', 'wpbridge' ); ?></label>
+			<input type="text" id="wpbridge-source-slug" name="slug" class="regular-text" value="<?php echo esc_attr( (string) $wpbridge_edit_source->slug ); ?>" placeholder="<?php esc_attr_e( '可选，用于绑定单个扩展', 'wpbridge' ); ?>" />
 		</div>
 
 		<div class="wpbridge-field">
@@ -93,28 +92,29 @@ settings_errors( 'wpbridge' );
 		</div>
 
 		<div class="wpbridge-field">
-			<label class="wpbridge-form-label" for="wpbridge-source-branch"><?php esc_html_e( 'Git 分支（可选）', 'wpbridge' ); ?></label>
+			<label class="wpbridge-form-label" for="wpbridge-source-branch"><?php esc_html_e( 'Git 分支', 'wpbridge' ); ?></label>
 			<input type="text" id="wpbridge-source-branch" name="branch" class="regular-text" value="<?php echo esc_attr( (string) $wpbridge_edit_source->branch ); ?>" placeholder="main" />
 		</div>
 
 		<div class="wpbridge-field">
-			<label class="wpbridge-form-label" for="wpbridge-source-auth-token"><?php esc_html_e( '访问令牌（可选，加密存储）', 'wpbridge' ); ?></label>
+			<label class="wpbridge-form-label" for="wpbridge-source-auth-token"><?php esc_html_e( '访问令牌', 'wpbridge' ); ?></label>
 			<input type="password" id="wpbridge-source-auth-token" name="auth_token" class="regular-text" value="<?php echo '' !== (string) $wpbridge_edit_source->auth_token ? '********' : ''; ?>" autocomplete="new-password" />
+			<span class="wpbridge-field-hint"><?php esc_html_e( '留空表示不修改已保存的令牌。', 'wpbridge' ); ?></span>
 		</div>
 
 		<div class="wpbridge-field">
-			<label class="wpbridge-form-label" for="wpbridge-source-priority"><?php esc_html_e( '路由优先级', 'wpbridge' ); ?></label>
+			<label class="wpbridge-form-label" for="wpbridge-source-priority"><?php esc_html_e( '优先级', 'wpbridge' ); ?></label>
 			<select id="wpbridge-source-priority" name="priority_level">
-				<option value="primary" <?php selected( $wpbridge_priority_level, 'primary' ); ?>><?php esc_html_e( '优先通道（10）', 'wpbridge' ); ?></option>
-				<option value="secondary" <?php selected( $wpbridge_priority_level, 'secondary' ); ?>><?php esc_html_e( '常规通道（50）', 'wpbridge' ); ?></option>
-				<option value="fallback" <?php selected( $wpbridge_priority_level, 'fallback' ); ?>><?php esc_html_e( '兜底通道（90）', 'wpbridge' ); ?></option>
+				<option value="primary" <?php selected( $wpbridge_priority_level, 'primary' ); ?>><?php esc_html_e( '优先', 'wpbridge' ); ?></option>
+				<option value="secondary" <?php selected( $wpbridge_priority_level, 'secondary' ); ?>><?php esc_html_e( '常规', 'wpbridge' ); ?></option>
+				<option value="fallback" <?php selected( $wpbridge_priority_level, 'fallback' ); ?>><?php esc_html_e( '备用', 'wpbridge' ); ?></option>
 			</select>
 		</div>
 
 		<div class="wpbridge-field wpbridge-field--full">
 			<label class="wpbridge-form-label wpbridge-inline-check" for="wpbridge-source-enabled">
 				<input type="checkbox" id="wpbridge-source-enabled" name="enabled" value="1" <?php checked( $wpbridge_is_core || ! empty( $wpbridge_edit_source->enabled ) ); ?> <?php disabled( $wpbridge_is_core ); ?> />
-				<span><?php esc_html_e( '启用此更新源参与检查更新', 'wpbridge' ); ?></span>
+				<span><?php esc_html_e( '启用此更新源', 'wpbridge' ); ?></span>
 			</label>
 		</div>
 
@@ -133,7 +133,7 @@ settings_errors( 'wpbridge' );
 		];
 		\Wenpai_Admin_UI::card_foot(
 			[
-				'meta'    => $wpbridge_is_preset ? __( '系统预置源仅更新本地连接参数', 'wpbridge' ) : __( '凭据保存时自动使用站点密钥加密', 'wpbridge' ),
+				'meta'    => $wpbridge_is_preset ? __( '系统预置源仅更新本地连接参数', 'wpbridge' ) : __( '凭据保存时自动加密存储', 'wpbridge' ),
 				'actions' => $wpbridge_foot_actions,
 				'start'   => true,
 				'class'   => 'wpbridge-field--full',
