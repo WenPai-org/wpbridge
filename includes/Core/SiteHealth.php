@@ -10,7 +10,6 @@ namespace WPBridge\Core;
 use WPBridge\Cache\HealthChecker;
 use WPBridge\UpdateSource\SourceModel;
 
-// 防止直接访问
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -20,40 +19,18 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class SiteHealth {
 
-	/**
-	 * 设置实例
-	 *
-	 * @var Settings
-	 */
 	private Settings $settings;
 
-	/**
-	 * 构造函数
-	 *
-	 * @param Settings $settings 设置实例
-	 */
 	public function __construct( Settings $settings ) {
 		$this->settings = $settings;
 		$this->init_hooks();
 	}
 
-	/**
-	 * 初始化钩子
-	 */
 	private function init_hooks(): void {
-		// 添加健康检查测试
 		add_filter( 'site_status_tests', [ $this, 'add_tests' ] );
-
-		// 添加调试信息
 		add_filter( 'debug_information', [ $this, 'add_debug_info' ] );
 	}
 
-	/**
-	 * 添加健康检查测试
-	 *
-	 * @param array $tests 测试列表
-	 * @return array
-	 */
 	public function add_tests( array $tests ): array {
 		$tests['direct']['wpbridge_sources'] = [
 			'label' => __( 'WPBridge 更新源状态', 'wpbridge' ),
@@ -79,10 +56,9 @@ class SiteHealth {
 	}
 
 	/**
-	 * 生成 WPBridge 后台规范链接（离线单元测试无套件时优雅回退）。
+	 * 生成 WPBridge 后台规范链接
 	 *
-	 * @param array<string, string> $query 附加查询参数。
-	 * @return string
+	 * @param array<string, string> $query 附加查询参数.
 	 */
 	private function admin_page_url( array $query = [] ): string {
 		if ( class_exists( '\\Wenpai_Admin_Menu', false ) ) {
@@ -97,8 +73,6 @@ class SiteHealth {
 
 	/**
 	 * 测试更新源状态
-	 *
-	 * @return array
 	 */
 	public function test_sources(): array {
 		$sources        = $this->settings->get_enabled_sources();
@@ -110,15 +84,14 @@ class SiteHealth {
 		$failed_sources = [];
 
 		foreach ( $sources as $source ) {
-			// Settings 返回的是存储用的数组，HealthChecker::check() 要求 SourceModel.
 			if ( ! $source instanceof SourceModel ) {
 				$source = SourceModel::from_array( (array) $source );
 			}
 			$status = $health_checker->check( $source );
 
-			if ( $status->status === 'healthy' ) {
+			if ( 'healthy' === $status->status ) {
 				++$healthy;
-			} elseif ( $status->status === 'degraded' ) {
+			} elseif ( 'degraded' === $status->status ) {
 				++$degraded;
 			} else {
 				++$failed;
@@ -128,7 +101,7 @@ class SiteHealth {
 
 		$total = count( $sources );
 
-		if ( $total === 0 ) {
+		if ( 0 === $total ) {
 			return [
 				'label'       => __( 'WPBridge: 未配置更新源', 'wpbridge' ),
 				'status'      => 'recommended',
@@ -138,12 +111,12 @@ class SiteHealth {
 				],
 				'description' => sprintf(
 					'<p>%s</p>',
-					__( '您尚未配置任何自定义更新源。如果您需要使用自定义更新源，请在 WPBridge 设置中添加。', 'wpbridge' )
+					__( '您尚未启用任何更新源，可在文派云桥更新源页面开启所需通道。', 'wpbridge' )
 				),
 				'actions'     => sprintf(
 					'<a href="%s">%s</a>',
-					esc_url( $this->admin_page_url( [ 'tab' => 'projects', 'subtab' => 'sources' ] ) ),
-					__( '配置更新源', 'wpbridge' )
+					esc_url( $this->admin_page_url( [ 'tab' => 'sources' ] ) ),
+					__( '管理更新源', 'wpbridge' )
 				),
 				'test'        => 'wpbridge_sources',
 			];
@@ -163,13 +136,13 @@ class SiteHealth {
 				],
 				'description' => sprintf(
 					'<p>%s</p><p>%s: %s</p>',
-					__( '部分更新源无法连接，这可能导致插件/主题无法正常更新。', 'wpbridge' ),
+					__( '部分更新源无法连接，可能影响对应插件或主题的更新检测。', 'wpbridge' ),
 					__( '不可用的更新源', 'wpbridge' ),
 					implode( ', ', $failed_sources )
 				),
 				'actions'     => sprintf(
 					'<a href="%s">%s</a>',
-					esc_url( $this->admin_page_url( [ 'tab' => 'diagnostics' ] ) ),
+					esc_url( $this->admin_page_url( [ 'tab' => 'settings', 'section' => 'diagnostics' ] ) ),
 					__( '查看诊断', 'wpbridge' )
 				),
 				'test'        => 'wpbridge_sources',
@@ -194,7 +167,7 @@ class SiteHealth {
 				),
 				'actions'     => sprintf(
 					'<a href="%s">%s</a>',
-					esc_url( $this->admin_page_url( [ 'tab' => 'diagnostics' ] ) ),
+					esc_url( $this->admin_page_url( [ 'tab' => 'settings', 'section' => 'diagnostics' ] ) ),
 					__( '查看诊断', 'wpbridge' )
 				),
 				'test'        => 'wpbridge_sources',
@@ -214,7 +187,7 @@ class SiteHealth {
 			],
 			'description' => sprintf(
 				'<p>%s</p>',
-				__( '所有配置的更新源都可以正常连接。', 'wpbridge' )
+				__( '所有已启用的更新源均可正常连接。', 'wpbridge' )
 			),
 			'test'        => 'wpbridge_sources',
 		];
@@ -222,29 +195,22 @@ class SiteHealth {
 
 	/**
 	 * 测试配置
-	 *
-	 * @return array
 	 */
 	public function test_config(): array {
 		$issues = [];
 
-		// 检查调试模式
 		if ( $this->settings->is_debug() ) {
-			$issues[] = __( '调试模式已启用，建议在生产环境中关闭', 'wpbridge' );
+			$issues[] = __( '调试模式已启用，建议在正式站点排障结束后关闭', 'wpbridge' );
 		}
 
-		// 检查缓存时间
-		$cache_ttl = $this->settings->get_cache_ttl();
-		if ( $cache_ttl < 3600 ) {
+		if ( $this->settings->get_cache_ttl() < 3600 ) {
 			$issues[] = __( '缓存时间设置过短，可能导致频繁请求', 'wpbridge' );
 		}
 
-		// 检查备份功能
 		if ( ! $this->settings->get( 'backup_enabled', true ) ) {
-			$issues[] = __( '更新前备份已禁用，建议启用以便回滚', 'wpbridge' );
+			$issues[] = __( '更新前备份已关闭，建议启用以便回滚', 'wpbridge' );
 		}
 
-		// 检查 ZipArchive
 		if ( ! class_exists( 'ZipArchive' ) ) {
 			$issues[] = __( 'PHP ZipArchive 扩展未安装，备份功能将不可用', 'wpbridge' );
 		}
@@ -259,7 +225,7 @@ class SiteHealth {
 				],
 				'description' => sprintf(
 					'<p>%s</p><ul><li>%s</li></ul>',
-					__( '发现以下配置问题：', 'wpbridge' ),
+					__( '发现以下配置项可优化：', 'wpbridge' ),
 					implode( '</li><li>', $issues )
 				),
 				'actions'     => sprintf(
@@ -280,7 +246,7 @@ class SiteHealth {
 			],
 			'description' => sprintf(
 				'<p>%s</p>',
-				__( 'WPBridge 配置正确，所有功能正常运行。', 'wpbridge' )
+				__( 'WPBridge 配置正确，各项本地策略正常运行。', 'wpbridge' )
 			),
 			'test'        => 'wpbridge_config',
 		];
@@ -288,11 +254,6 @@ class SiteHealth {
 
 	/**
 	 * 测试插件头版本号与 WPBRIDGE_VERSION 是否一致
-	 *
-	 * 自更新器在两者不一致或插件头版本号为空时会跳过云桥自身的更新检查，
-	 * 这里把这种静默状态显示出来。只读插件文件头，不存储任何状态。
-	 *
-	 * @return array
 	 */
 	public function test_updater_version(): array {
 		if ( ! function_exists( 'get_plugin_data' ) ) {
@@ -302,7 +263,6 @@ class SiteHealth {
 		$plugin_data    = get_plugin_data( WPBRIDGE_FILE, false, false );
 		$header_version = sanitize_text_field( (string) ( $plugin_data['Version'] ?? '' ) );
 
-		// 网络启用时子站管理员在子站插件页无法重装，链接改指网络后台.
 		$plugins_url = admin_url( 'plugins.php' );
 		if ( is_multisite() && is_plugin_active_for_network( WPBRIDGE_BASENAME ) ) {
 			$plugins_url = network_admin_url( 'plugins.php' );
@@ -360,11 +320,6 @@ class SiteHealth {
 
 	/**
 	 * 自更新包签名校验状态
-	 *
-	 * 看 wp-config.php 里的 WPBRIDGE_SELF_UPDATE_PUBLIC_KEYS（只要 defined 就是
-	 * 严格模式）和 wenpai_updater_override 接管状态，不发请求、不存状态。
-	 *
-	 * @return array
 	 */
 	public function test_selfupdate_signature(): array {
 		$good_badge = [
@@ -372,7 +327,6 @@ class SiteHealth {
 			'color' => 'green',
 		];
 
-		// 被 wp-china-yes 集中更新接管时，WPBridge_Updater 不注册钩子，这里的策略不生效.
 		$overridden = (bool) apply_filters(
 			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
 			'wenpai_updater_override',
@@ -447,9 +401,6 @@ class SiteHealth {
 
 	/**
 	 * 添加调试信息
-	 *
-	 * @param array $info 调试信息
-	 * @return array
 	 */
 	public function add_debug_info( array $info ): array {
 		$sources         = $this->settings->get_sources();
@@ -460,38 +411,14 @@ class SiteHealth {
 		$info['wpbridge'] = [
 			'label'  => 'WPBridge',
 			'fields' => [
-				'version'         => [
-					'label' => __( '版本', 'wpbridge' ),
-					'value' => WPBRIDGE_VERSION,
-				],
-				'total_sources'   => [
-					'label' => __( '总更新源数', 'wpbridge' ),
-					'value' => count( $sources ),
-				],
-				'enabled_sources' => [
-					'label' => __( '已启用更新源', 'wpbridge' ),
-					'value' => count( $enabled_sources ),
-				],
-				'locked_items'    => [
-					'label' => __( '已锁定项目数', 'wpbridge' ),
-					'value' => count( $version_lock->get_all() ),
-				],
-				'backup_size'     => [
-					'label' => __( '备份总大小', 'wpbridge' ),
-					'value' => size_format( $backup_manager->get_total_size() ),
-				],
-				'debug_mode'      => [
-					'label' => __( '调试模式', 'wpbridge' ),
-					'value' => $this->settings->is_debug() ? __( '已启用', 'wpbridge' ) : __( '已禁用', 'wpbridge' ),
-				],
-				'cache_ttl'       => [
-					'label' => __( '缓存时间', 'wpbridge' ),
-					'value' => human_time_diff( 0, $this->settings->get_cache_ttl() ),
-				],
-				'backup_enabled'  => [
-					'label' => __( '更新前备份', 'wpbridge' ),
-					'value' => $this->settings->get( 'backup_enabled', true ) ? __( '已启用', 'wpbridge' ) : __( '已禁用', 'wpbridge' ),
-				],
+				'version'         => [ 'label' => __( '版本', 'wpbridge' ), 'value' => WPBRIDGE_VERSION ],
+				'total_sources'   => [ 'label' => __( '总更新源数', 'wpbridge' ), 'value' => count( $sources ) ],
+				'enabled_sources' => [ 'label' => __( '已启用更新源', 'wpbridge' ), 'value' => count( $enabled_sources ) ],
+				'locked_items'    => [ 'label' => __( '已锁定项目数', 'wpbridge' ), 'value' => count( $version_lock->get_all() ) ],
+				'backup_size'     => [ 'label' => __( '备份总大小', 'wpbridge' ), 'value' => size_format( $backup_manager->get_total_size() ) ],
+				'debug_mode'      => [ 'label' => __( '调试模式', 'wpbridge' ), 'value' => $this->settings->is_debug() ? __( '已启用', 'wpbridge' ) : __( '已关闭', 'wpbridge' ) ],
+				'cache_ttl'       => [ 'label' => __( '缓存时间', 'wpbridge' ), 'value' => human_time_diff( 0, $this->settings->get_cache_ttl() ) ],
+				'backup_enabled'  => [ 'label' => __( '更新前备份', 'wpbridge' ), 'value' => $this->settings->get( 'backup_enabled', true ) ? __( '已启用', 'wpbridge' ) : __( '已关闭', 'wpbridge' ) ],
 			],
 		];
 

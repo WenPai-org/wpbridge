@@ -590,8 +590,6 @@ use WPBridge\Core\RemoteConfig;
 use WPBridge\Core\Settings;
 use WPBridge\Core\SourceRegistry;
 use WPBridge\Core\VersionLock;
-use WPBridge\HubSpoke\HubSpokeController;
-use WPBridge\HubSpoke\LinkAuthorizer;
 use WPBridge\Security\Encryption;
 use WPBridge\Security\PackageIntegrityVerifier;
 use WPBridge\UpdateSource\PluginUpdater;
@@ -1634,16 +1632,6 @@ $assert(
 	&& 0 === $am_http_calls
 	&& is_int( $scheduled_ts ) && $scheduled_ts > 0,
 	'HIGH-8 AutoMatcher::maybe_scan performs 0 synchronous HTTP calls on admin_init and schedules async wpbridge_automatch_scan cron only when an enabled vendor exists'
-);
-
-// 4d. HubSpokeController flag-off cron guard
-b1_reset_state();
-wp_schedule_event( time() + 60, 'hourly', HubSpokeController::RECONCILE_HOOK );
-new HubSpokeController( new Settings() );
-$assert(
-	! LinkAuthorizer::enabled()
-	&& false === wp_next_scheduled( HubSpokeController::RECONCILE_HOOK ),
-	'HIGH-8 HubSpokeController::__construct does not schedule (and clears stale) wpbridge_hub_spoke_reconcile cron when feature flag is off'
 );
 
 // ===========================================================================

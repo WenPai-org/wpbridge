@@ -11,9 +11,8 @@ namespace WPBridge\Commercial;
 
 use WPBridge\Security\Encryption;
 use WPBridge\Security\SafeHttpClient;
-use WPBridge\Security\Validator;
-use WPBridge\HubSpoke\HubSpokeStore;
 use WPBridge\Security\SodiumSafe;
+use WPBridge\Security\Validator;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -32,8 +31,8 @@ final class UpdateAuthorizationClient {
 	/** @param array<string,string> $credentials */
 	public function __construct( array $credentials, ?callable $transport = null, ?callable $clock = null ) {
 		$this->credentials = $credentials;
-		$this->transport = $transport ?? [ SafeHttpClient::class, 'request' ];
-		$this->clock     = $clock ?? 'time';
+		$this->transport   = $transport ?? [ SafeHttpClient::class, 'request' ];
+		$this->clock       = $clock ?? 'time';
 	}
 
 	/**
@@ -42,9 +41,6 @@ final class UpdateAuthorizationClient {
 	 * @return array<string,string>|\WP_Error
 	 */
 	public static function pair( string $license_url, string $pairing_code, string $site_url, ?callable $transport = null, ?callable $keypair_factory = null ) {
-		if ( class_exists( HubSpokeStore::class ) && ( new HubSpokeStore() )->has_active_spoke_link() ) {
-			return new \WP_Error( 'wpbridge_spoke_pairing_forbidden', __( 'Spoke 不能消费 pairing code；请在 Hub 完成配对。', 'wpbridge' ) );
-		}
 		$license_url = rtrim( $license_url, '/' );
 		if ( ! Validator::is_valid_url( $license_url ) || ! Validator::is_valid_url( $site_url ) || ! preg_match( '/^WPB1-[A-Za-z0-9_-]{43}$/', $pairing_code ) ) {
 			return new \WP_Error( 'wpbridge_pairing_invalid', __( '配对信息无效。', 'wpbridge' ) );
@@ -60,7 +56,7 @@ final class UpdateAuthorizationClient {
 		$public_key = sodium_crypto_sign_publickey( $keypair );
 		$secret_key = sodium_crypto_sign_secretkey( $keypair );
 		SodiumSafe::memzero( $keypair );
-		$body       = wp_json_encode(
+		$body = wp_json_encode(
 			[
 				'pairing_code' => $pairing_code,
 				'site_url'     => $site_url,
@@ -71,7 +67,7 @@ final class UpdateAuthorizationClient {
 			SodiumSafe::memzero( $secret_key );
 			return new \WP_Error( 'wpbridge_pairing_encode_failed', __( '无法生成配对请求。', 'wpbridge' ) );
 		}
-		$request = $transport ?? [ SafeHttpClient::class, 'request' ];
+		$request  = $transport ?? [ SafeHttpClient::class, 'request' ];
 		$response = $request(
 			$license_url . '/api/v1/updates/pair',
 			[
@@ -103,25 +99,22 @@ final class UpdateAuthorizationClient {
 			return new \WP_Error( 'wpbridge_pairing_storage_failed', __( '站点更新密钥无法安全保存。', 'wpbridge' ) );
 		}
 		return [
-			'license_server_url' => $license_url,
-			'update_device_id'   => (string) $data['device_id'],
-			'update_private_key' => $encrypted,
-			'update_site_url'    => (string) $data['site_url'],
+			'license_server_url'  => $license_url,
+			'update_device_id'    => (string) $data['device_id'],
+			'update_private_key'  => $encrypted,
+			'update_site_url'     => (string) $data['site_url'],
 			'update_product_slug' => (string) $data['product_slug'],
 		];
 	}
 
 	/** @return string|\WP_Error */
 	public function issue_grant( string $slug, string $action ) {
-		if ( class_exists( HubSpokeStore::class ) && ( new HubSpokeStore() )->has_active_spoke_link() ) {
-			return new \WP_Error( 'wpbridge_spoke_grant_forbidden', __( 'Active Spoke 不能直接请求上游更新授权。', 'wpbridge' ) );
-		}
 		if ( ! in_array( $action, [ 'metadata', 'package' ], true ) || ! preg_match( '/^[a-z0-9][a-z0-9-]{1,99}$/', $slug ) ) {
 			return new \WP_Error( 'wpbridge_update_grant_invalid', __( '更新授权范围无效。', 'wpbridge' ) );
 		}
 		$license_url = rtrim( (string) ( $this->credentials['license_server_url'] ?? '' ), '/' );
-		$device_id  = (string) ( $this->credentials['update_device_id'] ?? '' );
-		$encrypted  = (string) ( $this->credentials['update_private_key'] ?? '' );
+		$device_id   = (string) ( $this->credentials['update_device_id'] ?? '' );
+		$encrypted   = (string) ( $this->credentials['update_private_key'] ?? '' );
 		if ( ! Validator::is_valid_url( $license_url ) || ! preg_match( '/^dev_[A-Za-z0-9_-]{16,64}$/', $device_id ) || '' === $encrypted ) {
 			return new \WP_Error( 'wpbridge_update_not_paired', __( '此更新源尚未与文派账户配对。', 'wpbridge' ) );
 		}
@@ -148,20 +141,20 @@ final class UpdateAuthorizationClient {
 				'timeout'     => 10,
 				'redirection' => 0,
 				'headers'     => [
-					'Accept'              => 'application/json',
-					'Content-Type'        => 'application/json',
-					'X-WenPai-Device'     => $device_id,
-					'X-WenPai-Timestamp'  => $timestamp,
-					'X-WenPai-Signature'  => self::base64url( $signature ),
+					'Accept'             => 'application/json',
+					'Content-Type'       => 'application/json',
+					'X-WenPai-Device'    => $device_id,
+					'X-WenPai-Timestamp' => $timestamp,
+					'X-WenPai-Signature' => self::base64url( $signature ),
 				],
-				'body' => $body,
+				'body'        => $body,
 			]
 		);
 		if ( is_wp_error( $response ) ) {
 			return $response;
 		}
-		$status = (int) wp_remote_retrieve_response_code( $response );
-		$data   = json_decode( (string) wp_remote_retrieve_body( $response ), true );
+		$status         = (int) wp_remote_retrieve_response_code( $response );
+		$data           = json_decode( (string) wp_remote_retrieve_body( $response ), true );
 		$expected_scope = 'metadata' === $action ? 'updates:read' : 'packages:read';
 		if ( 200 !== $status || ! is_array( $data ) || ! isset( $data['grant'], $data['scope'], $data['product_slug'], $data['expires_at'] ) || ! is_string( $data['grant'] ) || 0 !== strpos( $data['grant'], 'wpg1.' ) || $data['product_slug'] !== $slug || $data['scope'] !== $expected_scope || ! is_string( $data['expires_at'] ) ) {
 			return new \WP_Error( 'wpbridge_update_grant_rejected', __( '授权服务未签发更新许可。', 'wpbridge' ), [ 'status' => $status ] );
@@ -176,9 +169,9 @@ final class UpdateAuthorizationClient {
 				return false;
 			}
 		}
-		return preg_match( '/^dev_[A-Za-z0-9_-]{16,64}$/', $data['device_id'] ) === 1
+		return 1 === preg_match( '/^dev_[A-Za-z0-9_-]{16,64}$/', $data['device_id'] )
 			&& hash_equals( rtrim( strtolower( $site_url ), '/' ), rtrim( strtolower( $data['site_url'] ), '/' ) )
-			&& preg_match( '/^[a-z0-9][a-z0-9-]{1,99}$/', $data['product_slug'] ) === 1;
+			&& 1 === preg_match( '/^[a-z0-9][a-z0-9-]{1,99}$/', $data['product_slug'] );
 	}
 
 	private static function base64url( string $value ): string {

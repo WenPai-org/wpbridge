@@ -21,7 +21,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	define( 'ABSPATH', $repo_root . '/' );
 }
 if ( ! defined( 'WPBRIDGE_VERSION' ) ) {
-	define( 'WPBRIDGE_VERSION', '1.3.0' );
+	define( 'WPBRIDGE_VERSION', '1.4.0' );
 }
 if ( ! defined( 'WPBRIDGE_FILE' ) ) {
 	define( 'WPBRIDGE_FILE', $repo_root . '/wpbridge.php' );
@@ -215,7 +215,7 @@ $assert( false !== strpos( \WPBridge\Admin\AdminPage::page_url( [ 'tab' => 'proj
 $shell_args = \WPBridge\Admin\AdminPage::shell_args( 'overview' );
 $assert( 'bare' === ( $shell_args['row_icon_style'] ?? '' ), 'Shell args enforce row_icon_style => bare' );
 $assert( 'wpbridge' === ( $shell_args['slug'] ?? '' ), 'Shell args expose data-wenpai-product slug wpbridge' );
-$assert( 5 === count( $shell_args['tabs'] ?? [] ), 'Shell args define 5 primary tabs' );
+$assert( 4 === count( $shell_args['tabs'] ?? [] ), 'Shell args define 4 primary tabs (overview, sources, projects, settings)' );
 $assert( 'WPBridge ' . WPBRIDGE_VERSION === ( $shell_args['version'] ?? '' ), 'Shell footer version follows D-53 technical name + version' );
 
 // 4. Ecosystem hooks: wenpai_site_diagnostics, wenpai_admin_ui_site_diagnostics, wpcy_service_status
@@ -257,14 +257,14 @@ $assert( false !== strpos( (string) ( $svc['wporg']['action_url'] ?? '' ), 'page
 // Degraded/failed health check reflects in wpcy_service_status
 $GLOBALS['wpbridge_suite_transients']['wpbridge_health_wenpai-open'] = [ 'status' => 'failed' ];
 $svc_bad = apply_filters( 'wpcy_service_status', [], [] );
-$assert( 'bad' === ( $svc_bad['wporg']['state'] ?? '' ) && false !== strpos( (string) ( $svc_bad['wporg']['action_url'] ?? '' ), 'tab=diagnostics' ), 'wpcy_service_status switches wporg to bad state with diagnostics link when sources fail' );
+$assert( 'bad' === ( $svc_bad['wporg']['state'] ?? '' ) && false !== strpos( (string) ( $svc_bad['wporg']['action_url'] ?? '' ), 'section=diagnostics' ), 'wpcy_service_status switches wporg to bad state with diagnostics link when sources fail' );
 unset( $GLOBALS['wpbridge_suite_transients']['wpbridge_health_wenpai-open'] );
 
 // 5. Help page renders cleanly via Wenpai_Admin_UI::help_page()
 ob_start();
 require $repo_root . '/templates/admin/tabs/help.php';
 $help_html = (string) ob_get_clean();
-$assert( false !== strpos( $help_html, 'wenpai-help-page' ) && false !== strpos( $help_html, 'updates.wenpai.net' ), 'Help tab renders Wenpai_Admin_UI::help_page() with environment disclosure' );
+$assert( false !== strpos( $help_html, 'wenpai-help-page' ) && false !== strpos( $help_html, '文派联属插件' ), 'Help tab renders Wenpai_Admin_UI::help_page() and affiliated_plugins()' );
 $assert( false === strpos( $help_html, 'secret_token_should_never_leak_999' ), 'Help page diagnostics never leaks secrets' );
 
 echo sprintf( "Suite integration assertions: %d failed.\n", $failures );

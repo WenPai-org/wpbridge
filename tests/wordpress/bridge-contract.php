@@ -77,11 +77,11 @@ $started = microtime( true );
 wpbridge_contract_assert( null === wpbridge_local_client( $safe_base, 1 )->get_plugin_info( 'timeout' ), 'Bridge timeout fails closed' );
 wpbridge_contract_assert( microtime( true ) - $started < 4.5, 'Bridge timeout is bounded' );
 
-function wpbridge_local_vendor( string $id, string $base, int $timeout = 2 ): \WPBridge\Commercial\Vendors\BridgeApiVendor {
-	return new \WPBridge\Commercial\Vendors\BridgeApiVendor(
+function wpbridge_local_vendor( string $id, string $base, int $timeout = 2 ): \WPBridge\Commercial\Vendors\JsonMallVendor {
+	return new \WPBridge\Commercial\Vendors\JsonMallVendor(
 		$id,
 		$id,
-		[ 'api_url' => $base, 'api_key' => 'vendor-key', 'api_secret' => '', 'timeout' => $timeout, 'enabled' => true ]
+		[ 'api_url' => $base, 'api_key' => 'vendor-key', 'timeout' => $timeout, 'enabled' => true ]
 	);
 }
 

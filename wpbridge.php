@@ -2,10 +2,10 @@
 /**
  * Plugin Name: WPBridge
  * Plugin URI: https://wpcy.com/wpbridge
- * Description: 自定义源桥接器 - 让用户完全控制 WordPress 的外部连接
- * Version: 1.3.0
- * Author: WenPai.org
- * Author URI: https://wpcy.com/
+ * Description: 统一管理开源更新源与商业商城授权更新
+ * Version: 1.4.0
+ * Author: 文派开源
+ * Author URI: https://wpcy.com
  * License: GPL-2.0-or-later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain: wpbridge
@@ -26,7 +26,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 // 插件常量.
-define( 'WPBRIDGE_VERSION', '1.3.0' );
+define( 'WPBRIDGE_VERSION', '1.4.0' );
 define( 'WPBRIDGE_FILE', __FILE__ );
 define( 'WPBRIDGE_PATH', plugin_dir_path( __FILE__ ) );
 define( 'WPBRIDGE_URL', plugin_dir_url( __FILE__ ) );

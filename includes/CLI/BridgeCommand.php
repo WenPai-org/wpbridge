@@ -7,108 +7,46 @@
 
 namespace WPBridge\CLI;
 
-use WPBridge\Core\Settings;
+use WP_CLI;
+use WP_CLI\Utils;
+use WPBridge\Cache\HealthChecker;
 use WPBridge\Core\Plugin;
+use WPBridge\Core\Settings;
+use WPBridge\Performance\BackgroundUpdater;
 use WPBridge\UpdateSource\SourceManager;
 use WPBridge\UpdateSource\SourceModel;
 use WPBridge\UpdateSource\SourceType;
-use WPBridge\Cache\HealthChecker;
-use WPBridge\Performance\BackgroundUpdater;
-use WPBridge\HubSpoke\HubSpokeStore;
-use WP_CLI;
-use WP_CLI\Utils;
 
-// 防止直接访问
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
 /**
  * 管理 WPBridge 更新源和缓存
- *
- * ## EXAMPLES
- *
- *     # 列出所有更新源
- *     $ wp bridge source list
- *
- *     # 添加更新源
- *     $ wp bridge source add https://example.com/updates.json --name="My Source"
- *
- *     # 检查所有源
- *     $ wp bridge check
- *
- *     # 清除缓存
- *     $ wp bridge cache clear
  */
 class BridgeCommand {
 
-	/**
-	 * 设置实例
-	 *
-	 * @var Settings
-	 */
 	private Settings $settings;
-
-	/**
-	 * 源管理器
-	 *
-	 * @var SourceManager
-	 */
 	private SourceManager $source_manager;
 
-	/**
-	 * 构造函数
-	 */
 	public function __construct() {
 		$this->settings       = new Settings();
 		$this->source_manager = new SourceManager( $this->settings );
 	}
 
 	/**
-	 * Show or retry durable Hub-Spoke compensation records.
-	 *
-	 * [--process]
-	 * : Retry due remote revocations before printing status.
-	 *
-	 * @subcommand hub-reconcile
-	 */
-	public function hub_reconcile( $args, $assoc_args ): void {
-		unset( $args );
-		$store = new HubSpokeStore();
-		if ( Utils\get_flag_value( $assoc_args, 'process', false ) ) {
-			WP_CLI::log( wp_json_encode( $store->process_reconciles() ) );
-		}
-		WP_CLI::log( wp_json_encode( $store->reconcile_statuses() ) );
-	}
-
-	/**
 	 * 列出所有更新源
 	 *
-	 * ## OPTIONS
-	 *
 	 * [--format=<format>]
-	 * : 输出格式
-	 * ---
-	 * default: table
-	 * options:
-	 *   - table
-	 *   - json
-	 *   - csv
-	 *   - yaml
-	 * ---
+	 * : 输出格式 (table|json|csv|yaml)
 	 *
 	 * [--enabled]
 	 * : 只显示启用的源
 	 *
-	 * ## EXAMPLES
-	 *
-	 *     $ wp bridge source list
-	 *     $ wp bridge source list --format=json
-	 *     $ wp bridge source list --enabled
-	 *
 	 * @subcommand source list
 	 */
 	public function source_list( $args, $assoc_args ) {
+		unset( $args );
 		$enabled_only = Utils\get_flag_value( $assoc_args, 'enabled', false );
 
 		$sources = $enabled_only
@@ -135,69 +73,20 @@ class BridgeCommand {
 		}
 
 		$format = Utils\get_flag_value( $assoc_args, 'format', 'table' );
-
-		Utils\format_items(
-			$format,
-			$items,
-			[
-				'id',
-				'name',
-				'type',
-				'api_url',
-				'slug',
-				'enabled',
-				'priority',
-				'preset',
-			]
-		);
+		Utils\format_items( $format, $items, [ 'id', 'name', 'type', 'api_url', 'slug', 'enabled', 'priority', 'preset' ] );
 	}
 
 	/**
 	 * 添加更新源
 	 *
-	 * ## OPTIONS
-	 *
 	 * <url>
 	 * : 更新源 URL
 	 *
 	 * [--name=<name>]
-	 * : 源名称
-	 *
 	 * [--type=<type>]
-	 * : 源类型
-	 * ---
-	 * default: json
-	 * options:
-	 *   - json
-	 *   - github
-	 *   - gitlab
-	 *   - gitee
-	 *   - arkpress
-	 *   - aspirecloud
-	 * ---
-	 *
 	 * [--slug=<slug>]
-	 * : 插件/主题 slug
-	 *
 	 * [--item-type=<item_type>]
-	 * : 项目类型
-	 * ---
-	 * default: plugin
-	 * options:
-	 *   - plugin
-	 *   - theme
-	 * ---
-	 *
 	 * [--priority=<priority>]
-	 * : 优先级 (0-100)
-	 * ---
-	 * default: 50
-	 * ---
-	 *
-	 * ## EXAMPLES
-	 *
-	 *     $ wp bridge source add https://example.com/updates.json --name="My Plugin"
-	 *     $ wp bridge source add github.com/user/repo --type=github --name="GitHub Plugin"
 	 *
 	 * @subcommand source add
 	 */
@@ -213,17 +102,13 @@ class BridgeCommand {
 		$source->priority  = (int) Utils\get_flag_value( $assoc_args, 'priority', 50 );
 		$source->enabled   = true;
 
-		// 自动检测类型
 		if ( empty( $assoc_args['type'] ) ) {
 			$source->type = $this->detect_source_type( $url );
 		}
-
-		// 自动生成名称
-		if ( empty( $source->name ) ) {
+		if ( '' === $source->name ) {
 			$source->name = $this->generate_source_name( $url, $source->type );
 		}
 
-		// 验证
 		$errors = $source->validate();
 		if ( ! empty( $errors ) ) {
 			WP_CLI::error( implode( "\n", $errors ) );
@@ -239,29 +124,21 @@ class BridgeCommand {
 	/**
 	 * 删除更新源
 	 *
-	 * ## OPTIONS
-	 *
 	 * <id>
 	 * : 源 ID
 	 *
 	 * [--yes]
 	 * : 跳过确认
 	 *
-	 * ## EXAMPLES
-	 *
-	 *     $ wp bridge source remove source_abc123
-	 *
 	 * @subcommand source remove
 	 */
 	public function source_remove( $args, $assoc_args ) {
 		$source_id = $args[0];
-
-		$source = $this->source_manager->get( $source_id );
+		$source    = $this->source_manager->get( $source_id );
 
 		if ( null === $source ) {
 			WP_CLI::error( '源不存在' );
 		}
-
 		if ( $source->is_preset ) {
 			WP_CLI::error( '不能删除预置源' );
 		}
@@ -278,21 +155,11 @@ class BridgeCommand {
 	/**
 	 * 启用更新源
 	 *
-	 * ## OPTIONS
-	 *
-	 * <id>
-	 * : 源 ID
-	 *
-	 * ## EXAMPLES
-	 *
-	 *     $ wp bridge source enable source_abc123
-	 *
 	 * @subcommand source enable
 	 */
 	public function source_enable( $args, $assoc_args ) {
-		$source_id = $args[0];
-
-		if ( $this->source_manager->toggle( $source_id, true ) ) {
+		unset( $assoc_args );
+		if ( $this->source_manager->toggle( $args[0], true ) ) {
 			WP_CLI::success( '已启用' );
 		} else {
 			WP_CLI::error( '操作失败' );
@@ -302,21 +169,11 @@ class BridgeCommand {
 	/**
 	 * 禁用更新源
 	 *
-	 * ## OPTIONS
-	 *
-	 * <id>
-	 * : 源 ID
-	 *
-	 * ## EXAMPLES
-	 *
-	 *     $ wp bridge source disable source_abc123
-	 *
 	 * @subcommand source disable
 	 */
 	public function source_disable( $args, $assoc_args ) {
-		$source_id = $args[0];
-
-		if ( $this->source_manager->toggle( $source_id, false ) ) {
+		unset( $assoc_args );
+		if ( $this->source_manager->toggle( $args[0], false ) ) {
 			WP_CLI::success( '已禁用' );
 		} else {
 			WP_CLI::error( '操作失败' );
@@ -324,28 +181,13 @@ class BridgeCommand {
 	}
 
 	/**
-	 * 检查所有更新源
-	 *
-	 * ## OPTIONS
-	 *
-	 * [--format=<format>]
-	 * : 输出格式
-	 * ---
-	 * default: table
-	 * options:
-	 *   - table
-	 *   - json
-	 * ---
-	 *
-	 * ## EXAMPLES
-	 *
-	 *     $ wp bridge check
+	 * 检查所有已启用的更新源
 	 *
 	 * @subcommand check
 	 */
 	public function check( $args, $assoc_args ) {
+		unset( $args );
 		$sources = $this->source_manager->get_enabled_sorted();
-
 		if ( empty( $sources ) ) {
 			WP_CLI::warning( '没有启用的更新源' );
 			return;
@@ -353,12 +195,9 @@ class BridgeCommand {
 
 		$checker = new HealthChecker();
 		$results = [];
-
 		foreach ( $sources as $source ) {
 			WP_CLI::log( sprintf( '检查 %s...', $source->name ) );
-
-			$status = $checker->check( $source, true );
-
+			$status    = $checker->check( $source, true );
 			$results[] = [
 				'id'            => $source->id,
 				'name'          => $source->name,
@@ -369,38 +208,21 @@ class BridgeCommand {
 		}
 
 		$format = Utils\get_flag_value( $assoc_args, 'format', 'table' );
-
 		WP_CLI::log( '' );
-		Utils\format_items(
-			$format,
-			$results,
-			[
-				'id',
-				'name',
-				'status',
-				'response_time',
-				'error',
-			]
-		);
+		Utils\format_items( $format, $results, [ 'id', 'name', 'status', 'response_time', 'error' ] );
 
-		// 统计
-		$healthy = count( array_filter( $results, fn( $r ) => $r['status'] === 'healthy' ) );
-		$total   = count( $results );
-
+		$healthy = count( array_filter( $results, static fn( $r ) => 'healthy' === $r['status'] ) );
 		WP_CLI::log( '' );
-		WP_CLI::log( sprintf( '健康: %d/%d', $healthy, $total ) );
+		WP_CLI::log( sprintf( '健康: %d/%d', $healthy, count( $results ) ) );
 	}
 
 	/**
 	 * 清除缓存
 	 *
-	 * ## EXAMPLES
-	 *
-	 *     $ wp bridge cache clear
-	 *
 	 * @subcommand cache clear
 	 */
 	public function cache_clear( $args, $assoc_args ) {
+		unset( $args, $assoc_args );
 		Plugin::clear_all_cache();
 		WP_CLI::success( '缓存已清除' );
 	}
@@ -408,13 +230,10 @@ class BridgeCommand {
 	/**
 	 * 查看缓存状态
 	 *
-	 * ## EXAMPLES
-	 *
-	 *     $ wp bridge cache status
-	 *
 	 * @subcommand cache status
 	 */
 	public function cache_status( $args, $assoc_args ) {
+		unset( $args, $assoc_args );
 		$cache = new \WPBridge\Cache\CacheManager();
 		$stats = $cache->get_stats();
 
@@ -422,7 +241,6 @@ class BridgeCommand {
 		WP_CLI::log( sprintf( '对象缓存: %s', $stats['object_cache'] ? '是' : '否' ) );
 		WP_CLI::log( sprintf( '对象缓存类型: %s', $stats['object_cache_type'] ) );
 
-		// 后台更新状态
 		$updater = new BackgroundUpdater( $this->settings );
 		$status  = $updater->get_status();
 
@@ -437,24 +255,10 @@ class BridgeCommand {
 	/**
 	 * 生成诊断报告
 	 *
-	 * ## OPTIONS
-	 *
-	 * [--format=<format>]
-	 * : 输出格式
-	 * ---
-	 * default: text
-	 * options:
-	 *   - text
-	 *   - json
-	 * ---
-	 *
-	 * ## EXAMPLES
-	 *
-	 *     $ wp bridge diagnose
-	 *
 	 * @subcommand diagnose
 	 */
 	public function diagnose( $args, $assoc_args ) {
+		unset( $args );
 		$format = Utils\get_flag_value( $assoc_args, 'format', 'text' );
 
 		$report = [
@@ -465,67 +269,57 @@ class BridgeCommand {
 			'settings'          => $this->settings->get_all(),
 		];
 
-		if ( $format === 'json' ) {
+		if ( 'json' === $format ) {
 			WP_CLI::log( wp_json_encode( $report, JSON_PRETTY_PRINT ) );
-		} else {
-			WP_CLI::log( '=== WPBridge 诊断报告 ===' );
-			WP_CLI::log( '' );
-			WP_CLI::log( sprintf( 'WPBridge 版本: %s', $report['wpbridge_version'] ) );
-			WP_CLI::log( sprintf( 'WordPress 版本: %s', $report['wordpress_version'] ) );
-			WP_CLI::log( sprintf( 'PHP 版本: %s', $report['php_version'] ) );
-			WP_CLI::log( '' );
-			WP_CLI::log( '更新源统计:' );
-			WP_CLI::log( sprintf( '  总数: %d', $report['sources']['total'] ) );
-			WP_CLI::log( sprintf( '  已启用: %d', $report['sources']['enabled'] ) );
-			WP_CLI::log( '' );
-			WP_CLI::log( '设置:' );
-			WP_CLI::log( sprintf( '  调试模式: %s', $report['settings']['debug_mode'] ? '是' : '否' ) );
-			WP_CLI::log( sprintf( '  缓存时间: %d 秒', $report['settings']['cache_ttl'] ) );
-			WP_CLI::log( sprintf( '  请求超时: %d 秒', $report['settings']['request_timeout'] ) );
+			return;
 		}
+
+		WP_CLI::log( '=== WPBridge 诊断报告 ===' );
+		WP_CLI::log( '' );
+		WP_CLI::log( sprintf( 'WPBridge 版本: %s', $report['wpbridge_version'] ) );
+		WP_CLI::log( sprintf( 'WordPress 版本: %s', $report['wordpress_version'] ) );
+		WP_CLI::log( sprintf( 'PHP 版本: %s', $report['php_version'] ) );
+		WP_CLI::log( '' );
+		WP_CLI::log( '更新源统计:' );
+		WP_CLI::log( sprintf( '  总数: %d', $report['sources']['total'] ) );
+		WP_CLI::log( sprintf( '  已启用: %d', $report['sources']['enabled'] ) );
+		WP_CLI::log( '' );
+		WP_CLI::log( '设置:' );
+		WP_CLI::log( sprintf( '  调试模式: %s', $report['settings']['debug_mode'] ? '是' : '否' ) );
+		WP_CLI::log( sprintf( '  缓存时间: %d 秒', $report['settings']['cache_ttl'] ) );
+		WP_CLI::log( sprintf( '  请求超时: %d 秒', $report['settings']['request_timeout'] ) );
 	}
 
 	/**
 	 * 导出配置
 	 *
-	 * ## OPTIONS
-	 *
-	 * [<file>]
-	 * : 导出文件路径
-	 *
-	 * ## EXAMPLES
-	 *
-	 *     $ wp bridge config export
-	 *     $ wp bridge config export /path/to/config.json
-	 *
 	 * @subcommand config export
 	 */
 	public function config_export( $args, $assoc_args ) {
+		unset( $assoc_args );
 		$sources  = $this->source_manager->get_all();
 		$settings = $this->settings->get_all();
 
 		$export = [
 			'version'  => WPBRIDGE_VERSION,
 			'exported' => current_time( 'mysql' ),
-			'sources'  => array_map( fn( $s ) => $s->to_array(), $sources ),
+			'sources'  => array_map( static fn( $s ) => $s->to_array(), $sources ),
 			'settings' => $settings,
 		];
 
-		// 移除敏感信息
 		foreach ( $export['sources'] as &$source ) {
 			$source['auth_token'] = '';
 		}
+		unset( $source );
 
 		$json = wp_json_encode( $export, JSON_PRETTY_PRINT );
 
 		if ( ! empty( $args[0] ) ) {
 			$file_path = $args[0];
-			// 验证路径是否可写
-			$dir = dirname( $file_path );
+			$dir       = dirname( $file_path );
 			if ( ! is_dir( $dir ) || ! wp_is_writable( $dir ) ) {
 				WP_CLI::error( '目标目录不存在或不可写' );
 			}
-			// 使用 WordPress 文件系统 API
 			global $wp_filesystem;
 			if ( ! function_exists( 'WP_Filesystem' ) ) {
 				require_once ABSPATH . 'wp-admin/includes/file.php';
@@ -544,65 +338,44 @@ class BridgeCommand {
 	/**
 	 * 导入配置
 	 *
-	 * ## OPTIONS
-	 *
-	 * <file>
-	 * : 配置文件路径
-	 *
-	 * [--yes]
-	 * : 跳过确认
-	 *
-	 * ## EXAMPLES
-	 *
-	 *     $ wp bridge config import /path/to/config.json
-	 *
 	 * @subcommand config import
 	 */
 	public function config_import( $args, $assoc_args ) {
 		$file = $args[0];
-
 		if ( ! file_exists( $file ) ) {
 			WP_CLI::error( '文件不存在' );
 		}
 
-		// 使用 WordPress 文件系统 API
 		global $wp_filesystem;
 		if ( ! function_exists( 'WP_Filesystem' ) ) {
 			require_once ABSPATH . 'wp-admin/includes/file.php';
 		}
 		WP_Filesystem();
 		$json = $wp_filesystem->get_contents( $file );
-
 		if ( false === $json ) {
 			WP_CLI::error( '读取文件失败' );
 		}
 
 		$data = json_decode( $json, true );
-
 		if ( json_last_error() !== JSON_ERROR_NONE ) {
 			WP_CLI::error( 'JSON 解析失败: ' . json_last_error_msg() );
 		}
 
 		WP_CLI::confirm( '这将覆盖现有配置，确定继续吗?', $assoc_args );
 
-		// 导入设置
-		if ( ! empty( $data['settings'] ) ) {
+		if ( ! empty( $data['settings'] ) && is_array( $data['settings'] ) ) {
 			$this->settings->update( $data['settings'] );
 			WP_CLI::log( '已导入设置' );
 		}
 
-		// 导入源
-		if ( ! empty( $data['sources'] ) ) {
+		if ( ! empty( $data['sources'] ) && is_array( $data['sources'] ) ) {
 			$count = 0;
 			foreach ( $data['sources'] as $source_data ) {
-				// 跳过预置源
 				if ( ! empty( $source_data['is_preset'] ) ) {
 					continue;
 				}
-
 				$source     = SourceModel::from_array( $source_data );
-				$source->id = ''; // 生成新 ID
-
+				$source->id = '';
 				if ( $this->source_manager->add( $source ) ) {
 					++$count;
 				}
@@ -613,42 +386,28 @@ class BridgeCommand {
 		WP_CLI::success( '导入完成' );
 	}
 
-	/**
-	 * 检测源类型
-	 *
-	 * @param string $url URL
-	 * @return string
-	 */
 	private function detect_source_type( string $url ): string {
-		if ( strpos( $url, 'github.com' ) !== false || strpos( $url, 'github/' ) !== false ) {
+		if ( false !== strpos( $url, 'github.com' ) || false !== strpos( $url, 'github/' ) ) {
 			return SourceType::GITHUB;
 		}
-
-		if ( strpos( $url, 'gitlab.com' ) !== false || strpos( $url, 'gitlab/' ) !== false ) {
+		if ( false !== strpos( $url, 'gitlab.com' ) || false !== strpos( $url, 'gitlab/' ) ) {
 			return SourceType::GITLAB;
 		}
-
-		if ( strpos( $url, 'gitee.com' ) !== false || strpos( $url, 'gitee/' ) !== false ) {
+		if ( false !== strpos( $url, 'gitee.com' ) || false !== strpos( $url, 'gitee/' ) ) {
 			return SourceType::GITEE;
 		}
-
+		if ( false !== strpos( $url, 'feicode.com' ) ) {
+			return SourceType::WENPAI_GIT;
+		}
 		return SourceType::JSON;
 	}
 
-	/**
-	 * 生成源名称
-	 *
-	 * @param string $url  URL
-	 * @param string $type 类型
-	 * @return string
-	 */
 	private function generate_source_name( string $url, string $type ): string {
 		$parsed = wp_parse_url( $url );
 		$host   = $parsed['host'] ?? '';
 		$path   = $parsed['path'] ?? '';
 
-		if ( in_array( $type, [ SourceType::GITHUB, SourceType::GITLAB, SourceType::GITEE ], true ) ) {
-			// 提取 owner/repo
+		if ( in_array( $type, [ SourceType::GITHUB, SourceType::GITLAB, SourceType::GITEE, SourceType::WENPAI_GIT ], true ) ) {
 			$path = trim( $path, '/' );
 			$path = preg_replace( '#\.git$#', '', $path );
 			return $path ?: $host;

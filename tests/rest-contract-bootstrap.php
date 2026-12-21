@@ -51,6 +51,9 @@ namespace WPBridge\UpdateSource {
 		public function get( string $id ) {
 			return $this->sources[ $id ] ?? null;
 		}
+		public function get_enabled_sorted(): array {
+			return array_values( $this->sources );
+		}
 	}
 }
 
@@ -279,32 +282,7 @@ namespace {
 	$ct_root = dirname( __DIR__ );
 	require_once $ct_root . '/includes/Security/SodiumSafe.php';
 	require_once $ct_root . '/includes/Security/Encryption.php';
-	require_once $ct_root . '/includes/HubSpoke/InstallationIdentity.php';
-	require_once $ct_root . '/includes/HubSpoke/CredentialEnvelope.php';
-	require_once $ct_root . '/includes/HubSpoke/HubSpokeStore.php';
-	require_once $ct_root . '/includes/HubSpoke/HostCanonicalizer.php';
-	require_once $ct_root . '/includes/HubSpoke/LinkAuthorizer.php';
-	require_once $ct_root . '/includes/HubSpoke/StepUpVerifier.php';
-	require_once $ct_root . '/includes/HubSpoke/HubSpokeController.php';
 	require_once $ct_root . '/includes/API/RestController.php';
-
-	/** Builds a HubSpokeController without its WordPress-bound constructor. */
-	function ct_hub_controller(): \WPBridge\HubSpoke\HubSpokeController {
-		$reflection = new ReflectionClass( \WPBridge\HubSpoke\HubSpokeController::class );
-		$controller = $reflection->newInstanceWithoutConstructor();
-		$store      = new \WPBridge\HubSpoke\HubSpokeStore();
-		$values     = [
-			'store'      => $store,
-			'step_up'    => new \WPBridge\HubSpoke\StepUpVerifier(),
-			'authorizer' => new \WPBridge\HubSpoke\LinkAuthorizer( $store ),
-		];
-		foreach ( $values as $name => $value ) {
-			$property = $reflection->getProperty( $name );
-			$property->setAccessible( true );
-			$property->setValue( $controller, $value );
-		}
-		return $controller;
-	}
 
 	/** Builds a RestController with stub settings, cache and source manager. */
 	function ct_rest_controller( array $api_settings, array $sources = [] ): \WPBridge\API\RestController {

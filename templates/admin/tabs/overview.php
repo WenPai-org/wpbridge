@@ -1,422 +1,234 @@
 <?php
 /**
- * 概览 Tab 内容 - 状态工作台（wenpai-admin-ui 4.0）
+ * 概览页模板（4 核心指标 + 已连接更新源状态 + 核心更新与安全摘要）
  *
  * @package WPBridge
- * @since   1.3.0
- * @var array $sources 源列表
- * @var array $stats   统计信息
- * @var array $settings 设置
- * @var array $health_status 健康状态
- * @var array $subscription 订阅信息
- * @var \WPBridge\Commercial\BridgeManager $bridge_manager
+ * @since 1.4.0
  */
 
-// 防止直接访问
+use WPBridge\Admin\AdminPage;
+use WPBridge\Commercial\Vendors\PresetRegistry;
+use WPBridge\Core\Settings;
+use WPBridge\Core\VersionLock;
+use WPBridge\UpdateSource\SourceManager;
+use WPBridge\UpdateSource\SourceType;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-use WPBridge\Admin\AdminPage;
-use WPBridge\Admin\SuiteIntegration;
+$wpbridge_settings       = new Settings();
+$wpbridge_source_manager = new SourceManager( $wpbridge_settings );
+$wpbridge_all_sources    = $wpbridge_source_manager->get_all();
+$wpbridge_enabled_list   = $wpbridge_source_manager->get_enabled_sorted();
+$wpbridge_vendors        = $wpbridge_settings->get( 'vendors', [] );
+$wpbridge_vendors        = is_array( $wpbridge_vendors ) ? $wpbridge_vendors : [];
 
-// 统计数据
+$wpbridge_active_vendor_count = 0;
+$wpbridge_authorized_products = 0;
+foreach ( $wpbridge_vendors as $wpbridge_vid => $wpbridge_vcfg ) {
+	if ( ! is_array( $wpbridge_vcfg ) || empty( $wpbridge_vcfg['enabled'] ) ) {
+		continue;
+	}
+	++$wpbridge_active_vendor_count;
+	$wpbridge_authorized_products += max( 0, (int) ( $wpbridge_vcfg['product_count'] ?? 0 ) );
+}
+
 if ( ! function_exists( 'get_plugins' ) ) {
 	require_once ABSPATH . 'wp-admin/includes/plugin.php';
 }
-$plugins_count = count( get_plugins() );
-$themes_count  = count( wp_get_themes() );
+$wpbridge_plugin_count = count( get_plugins() );
+$wpbridge_theme_count  = count( wp_get_themes() );
+$wpbridge_total_items  = $wpbridge_plugin_count + $wpbridge_theme_count;
 
-// 供应商统计
-$vendor_manager = $bridge_manager->get_vendor_manager();
-$vendors_info   = $vendor_manager->get_vendors_info();
-$vendor_count   = count( $vendors_info );
+$wpbridge_active_sources_total = count( $wpbridge_enabled_list ) + $wpbridge_active_vendor_count;
+$wpbridge_sig_on               = (bool) $wpbridge_settings->get( 'signature_verification', true );
+$wpbridge_backup_on            = (bool) $wpbridge_settings->get( 'backup_enabled', true );
+$wpbridge_lock_count           = count( VersionLock::get_instance()->get_all() );
 
-// 健康源统计
-$healthy_count = 0;
-$failed_count  = 0;
-foreach ( $health_status as $status ) {
-	if ( is_array( $status ) && isset( $status['status'] ) ) {
-		if ( 'healthy' === $status['status'] ) {
-			++$healthy_count;
-		} elseif ( 'failed' === $status['status'] ) {
-			++$failed_count;
-		}
-	}
-}
-$total_checked       = count( $health_status );
-$health_percent      = $total_checked > 0 ? round( ( $healthy_count / $total_checked ) * 100 ) : 0;
-$health_status_class = $failed_count > 0 ? 'error' : ( $total_checked > $healthy_count ? 'warning' : 'success' );
+$wpbridge_head_actions = \Wenpai_Admin_UI::button_html(
+	[
+		'label'   => __( '清除缓存', 'wpbridge' ),
+		'variant' => 'secondary',
+		'attrs'   => [ 'data-wpbridge-action' => 'clear-cache' ],
+	]
+) . \Wenpai_Admin_UI::button_html(
+	[
+		'label'   => __( '立即检查更新', 'wpbridge' ),
+		'variant' => 'primary',
+		'attrs'   => [ 'data-wpbridge-action' => 'check-updates' ],
+	]
+);
 
-// 订阅
-$plan_label      = $subscription['label'] ?? 'Free';
-$plan_name       = $subscription['plan'] ?? 'free';
-$is_free         = 'free' === $plan_name;
-$daily_downloads = $subscription['daily_downloads'] ?? 0;
-$features        = $subscription['features'] ?? [];
-$debug_mode      = ! empty( $settings['debug_mode'] );
-$display         = SuiteIntegration::display();
-
-$vendors_url  = AdminPage::page_url( [ 'tab' => 'vendors' ] );
-$sources_url  = AdminPage::page_url( [ 'tab' => 'projects', 'subtab' => 'sources' ] );
-$projects_url = AdminPage::page_url( [ 'tab' => 'projects', 'subtab' => 'plugins' ] );
-$api_url      = AdminPage::page_url( [ 'tab' => 'api' ] );
-$settings_url = AdminPage::page_url( [ 'tab' => 'settings' ] );
-$diag_url     = AdminPage::page_url( [ 'tab' => 'diagnostics' ] );
+\Wenpai_Admin_Shell::page_head(
+	__( '概览', 'wpbridge' ),
+	__( '集中查看当前站点的更新通道运行状态、授权商业产品与本地安全校验策略。', 'wpbridge' ),
+	$wpbridge_head_actions
+);
 ?>
-
-<?php if ( 0 === (int) $stats['total'] && 0 === $vendor_count ) : ?>
+<div class="wenpai-stack">
 	<?php
-	if ( class_exists( '\\Wenpai_Admin_UI', false ) ) {
-		\Wenpai_Admin_UI::card_open(
-			[
-				'title' => __( '快速开始', 'wpbridge' ),
-				'desc'  => __( '完成以下任一步骤，即可开始管理站点更新源。', 'wpbridge' ),
-				'icon'  => 'sparkle',
-			]
-		);
-		\Wenpai_Admin_UI::row(
-			[
-				'title'      => __( '1. 激活供应商', 'wpbridge' ),
-				'desc'       => __( '连接已购插件商城，自动获取正版更新推送。', 'wpbridge' ),
-				'right_html' => \Wenpai_Admin_UI::button_html(
-					[
-						'label'   => __( '前往供应商', 'wpbridge' ),
-						'href'    => $vendors_url,
-						'variant' => 'primary',
-					]
-				),
-			]
-		);
-		\Wenpai_Admin_UI::row(
-			[
-				'title'      => __( '2. 添加更新源', 'wpbridge' ),
-				'desc'       => __( '添加自定义 Git 仓库、JSON API 或 ZIP 更新地址。', 'wpbridge' ),
-				'right_html' => \Wenpai_Admin_UI::button_html(
-					[
-						'label'   => __( '添加更新源', 'wpbridge' ),
-						'href'    => $sources_url,
-						'variant' => 'secondary',
-					]
-				),
-			]
-		);
-		\Wenpai_Admin_UI::row(
-			[
-				'title'      => __( '3. 配置项目规则', 'wpbridge' ),
-				'desc'       => __( '为已安装插件与主题指定更新源或锁定版本。', 'wpbridge' ),
-				'right_html' => \Wenpai_Admin_UI::button_html(
-					[
-						'label'   => __( '管理项目', 'wpbridge' ),
-						'href'    => $projects_url,
-						'variant' => 'secondary',
-					]
-				),
-			]
-		);
-		\Wenpai_Admin_UI::card_close();
-	}
-	?>
-<?php endif; ?>
-
-<?php if ( $debug_mode && class_exists( '\\Wenpai_Admin_UI', false ) ) : ?>
-	<?php
-	\Wenpai_Admin_UI::notice(
+	\Wenpai_Admin_UI::card_open( [ 'tight' => true ] );
+	\Wenpai_Admin_UI::statbar(
 		[
-			'level' => 'warn',
-			'text'  => __( '调试模式当前已开启，排查完成后建议在设置中关闭以降低性能开销。', 'wpbridge' ),
-		]
-	);
-	?>
-<?php endif; ?>
-
-<!-- 核心指标（保留 4 枚可访问图标链接） -->
-<div class="wpbridge-metrics">
-	<div class="wpbridge-metric-card">
-		<div class="wpbridge-metric-content">
-			<div class="wpbridge-metric-label"><?php esc_html_e( '更新源', 'wpbridge' ); ?></div>
-			<div class="wpbridge-metric-value"><?php echo esc_html( (string) $stats['total'] ); ?></div>
-			<div class="wpbridge-metric-sub">
-				<?php
-				printf(
-					/* translators: %d: enabled source count */
-					esc_html__( '%d 个已启用', 'wpbridge' ),
-					absint( $stats['enabled'] )
-				);
-				?>
-			</div>
-		</div>
-		<a href="<?php echo esc_url( $sources_url ); ?>" class="wpbridge-metric-link" aria-label="<?php esc_attr_e( '查看更新源', 'wpbridge' ); ?>">
-			<span class="dashicons dashicons-arrow-right-alt2" aria-hidden="true"></span>
-		</a>
-	</div>
-
-	<div class="wpbridge-metric-card">
-		<div class="wpbridge-metric-content">
-			<div class="wpbridge-metric-label"><?php esc_html_e( '受管项目', 'wpbridge' ); ?></div>
-			<div class="wpbridge-metric-value"><?php echo esc_html( (string) ( $plugins_count + $themes_count ) ); ?></div>
-			<div class="wpbridge-metric-sub">
-				<?php
-				printf(
-					/* translators: 1: plugin count, 2: theme count */
-					esc_html__( '%1$d 插件 · %2$d 主题', 'wpbridge' ),
-					absint( $plugins_count ),
-					absint( $themes_count )
-				);
-				?>
-			</div>
-		</div>
-		<a href="<?php echo esc_url( $projects_url ); ?>" class="wpbridge-metric-link" aria-label="<?php esc_attr_e( '查看项目', 'wpbridge' ); ?>">
-			<span class="dashicons dashicons-arrow-right-alt2" aria-hidden="true"></span>
-		</a>
-	</div>
-
-	<div class="wpbridge-metric-card">
-		<div class="wpbridge-metric-content">
-			<div class="wpbridge-metric-label"><?php esc_html_e( '供应商', 'wpbridge' ); ?></div>
-			<div class="wpbridge-metric-value"><?php echo esc_html( (string) $vendor_count ); ?></div>
-			<div class="wpbridge-metric-sub"><?php echo esc_html( $plan_label ); ?></div>
-		</div>
-		<a href="<?php echo esc_url( $vendors_url ); ?>" class="wpbridge-metric-link" aria-label="<?php esc_attr_e( '查看供应商', 'wpbridge' ); ?>">
-			<span class="dashicons dashicons-arrow-right-alt2" aria-hidden="true"></span>
-		</a>
-	</div>
-
-	<div class="wpbridge-metric-card">
-		<div class="wpbridge-metric-content">
-			<div class="wpbridge-metric-label"><?php esc_html_e( '通道健康度', 'wpbridge' ); ?></div>
-			<?php if ( $total_checked > 0 ) : ?>
-				<div class="wpbridge-metric-value wpbridge-metric-value-<?php echo esc_attr( $health_status_class ); ?>">
-					<?php echo esc_html( (string) $health_percent ); ?>%
-				</div>
-				<div class="wpbridge-metric-sub">
-					<?php echo esc_html( (string) $healthy_count ); ?>/<?php echo esc_html( (string) $total_checked ); ?> <?php esc_html_e( '源正常', 'wpbridge' ); ?>
-				</div>
-			<?php else : ?>
-				<div class="wpbridge-metric-value wpbridge-metric-value-muted">--</div>
-				<div class="wpbridge-metric-sub"><?php esc_html_e( '待运行连通性测试', 'wpbridge' ); ?></div>
-			<?php endif; ?>
-		</div>
-		<a href="<?php echo esc_url( $diag_url ); ?>" class="wpbridge-metric-link" aria-label="<?php esc_attr_e( '查看更新源健康度', 'wpbridge' ); ?>">
-			<span class="dashicons dashicons-arrow-right-alt2" aria-hidden="true"></span>
-		</a>
-	</div>
-</div>
-
-<!-- 快速入口 | 方案与权益 -->
-<div class="wenpai-grid-2">
-	<?php
-	if ( class_exists( '\\Wenpai_Admin_UI', false ) ) {
-		\Wenpai_Admin_UI::card_open(
-			[
-				'title' => __( '常用操作', 'wpbridge' ),
-				'icon'  => 'overview',
-			]
-		);
-		\Wenpai_Admin_UI::row(
-			[
-				'icon'       => 'globe',
-				'title'      => __( '连接供应商', 'wpbridge' ),
-				'desc'       => __( '接入商业插件商城，获取正版更新', 'wpbridge' ),
-				'right_html' => \Wenpai_Admin_UI::button_html(
-					[
-						'label'   => __( '进入', 'wpbridge' ),
-						'href'    => $vendors_url,
-						'variant' => 'secondary',
-					]
-				),
-			]
-		);
-		\Wenpai_Admin_UI::row(
-			[
-				'icon'       => 'cloud',
-				'title'      => __( '管理更新源', 'wpbridge' ),
-				'desc'       => __( '配置 Git 仓库、JSON API 或私有源', 'wpbridge' ),
-				'right_html' => \Wenpai_Admin_UI::button_html(
-					[
-						'label'   => __( '进入', 'wpbridge' ),
-						'href'    => $sources_url,
-						'variant' => 'secondary',
-					]
-				),
-			]
-		);
-		\Wenpai_Admin_UI::row(
-			[
-				'icon'       => 'code',
-				'title'      => __( 'Bridge API', 'wpbridge' ),
-				'desc'       => __( '主站授权后向子站点安全分发更新', 'wpbridge' ),
-				'right_html' => \Wenpai_Admin_UI::button_html(
-					[
-						'label'   => __( '进入', 'wpbridge' ),
-						'href'    => $api_url,
-						'variant' => 'secondary',
-					]
-				),
-			]
-		);
-		\Wenpai_Admin_UI::row(
-			[
-				'icon'       => 'settings',
-				'title'      => __( '基础设置', 'wpbridge' ),
-				'desc'       => __( '备份策略、缓存时间与导入导出', 'wpbridge' ),
-				'right_html' => \Wenpai_Admin_UI::button_html(
-					[
-						'label'   => __( '进入', 'wpbridge' ),
-						'href'    => $settings_url,
-						'variant' => 'secondary',
-					]
-				),
-			]
-		);
-		\Wenpai_Admin_UI::card_close();
-	}
-	?>
-
-	<div class="wpbridge-plan-section">
-		<div class="wpbridge-plan-section-header">
-			<div class="wpbridge-plan-section-title">
-				<h3><?php echo $is_free ? esc_html__( '方案对比', 'wpbridge' ) : esc_html__( '当前权益', 'wpbridge' ); ?></h3>
-				<?php
-				if ( class_exists( '\\Wenpai_Admin_UI', false ) ) {
-					\Wenpai_Admin_UI::pill(
-						[
-							'text'  => $plan_label,
-							'state' => $is_free ? 'mute' : 'ok',
-						]
-					);
-				}
-				?>
-			</div>
-			<?php if ( ! $display['whitelabel'] ) : ?>
-				<?php if ( $is_free ) : ?>
-					<a href="https://mall.weixiaoduo.com/item/wpbridge-pro" target="_blank" rel="noopener" class="btn btn-primary">
-						<?php esc_html_e( '升级 Pro', 'wpbridge' ); ?>
-					</a>
-				<?php elseif ( 'pro' === $plan_name ) : ?>
-					<a href="https://mall.weixiaoduo.com/item/wpbridge-pro" target="_blank" rel="noopener" class="btn btn-primary">
-						<?php esc_html_e( '升级企业版', 'wpbridge' ); ?>
-					</a>
-				<?php elseif ( 'pro_enterprise' === $plan_name ) : ?>
-					<a href="https://mall.weixiaoduo.com/item/wpbridge-all-access" target="_blank" rel="noopener" class="btn btn-secondary">
-						<?php esc_html_e( '了解 All Access', 'wpbridge' ); ?>
-					</a>
-				<?php endif; ?>
-			<?php endif; ?>
-		</div>
-		<?php if ( $is_free ) : ?>
-			<div class="wpbridge-plan-grid wpbridge-plan-grid--4col">
-				<?php $current_plan = $plan_name; ?>
-				<div class="wpbridge-plan-grid-header">
-					<span></span>
-					<span<?php echo 'free' === $current_plan ? ' class="wpbridge-plan-grid-current"' : ''; ?>><?php esc_html_e( '免费版', 'wpbridge' ); ?></span>
-					<span<?php echo 'pro' === $current_plan ? ' class="wpbridge-plan-grid-current"' : ''; ?>><?php esc_html_e( '专业版', 'wpbridge' ); ?></span>
-					<span<?php echo in_array( $current_plan, [ 'pro_enterprise', 'all_access' ], true ) ? ' class="wpbridge-plan-grid-current"' : ''; ?>><?php esc_html_e( '企业版', 'wpbridge' ); ?></span>
-				</div>
-				<div class="wpbridge-plan-grid-row">
-					<span class="wpbridge-plan-grid-label wpbridge-plan-grid-label--stacked">
-						<span>
-							<?php esc_html_e( '商业产品下载', 'wpbridge' ); ?>
-							<small class="wpbridge-plan-grid-hint"><?php esc_html_e( '从供应商处安装和更新商业插件/主题', 'wpbridge' ); ?></small>
-						</span>
-					</span>
-					<span class="wpbridge-plan-grid-value wpbridge-plan-grid-value-free">-</span>
-					<span class="wpbridge-plan-grid-value wpbridge-plan-grid-value-pro"><?php esc_html_e( '50 次/天', 'wpbridge' ); ?></span>
-					<span class="wpbridge-plan-grid-value wpbridge-plan-grid-value-pro"><?php esc_html_e( '500 次/天', 'wpbridge' ); ?></span>
-				</div>
-				<div class="wpbridge-plan-grid-row">
-					<span class="wpbridge-plan-grid-label wpbridge-plan-grid-label--stacked">
-						<span>
-							<?php esc_html_e( 'Bridge API', 'wpbridge' ); ?>
-							<small class="wpbridge-plan-grid-hint"><?php esc_html_e( '单站维护更新源并向多站分发', 'wpbridge' ); ?></small>
-						</span>
-					</span>
-					<span class="wpbridge-plan-grid-value wpbridge-plan-grid-value-free">-</span>
-					<span class="wpbridge-plan-grid-value wpbridge-plan-grid-value-pro">&#10003;</span>
-					<span class="wpbridge-plan-grid-value wpbridge-plan-grid-value-pro">&#10003;</span>
-				</div>
-				<div class="wpbridge-plan-grid-row">
-					<span class="wpbridge-plan-grid-label wpbridge-plan-grid-label--stacked">
-						<span>
-							<?php esc_html_e( 'Bridge Server', 'wpbridge' ); ?>
-							<small class="wpbridge-plan-grid-hint"><?php esc_html_e( '子站连接主站 API 自动接收更新', 'wpbridge' ); ?></small>
-						</span>
-					</span>
-					<span class="wpbridge-plan-grid-value wpbridge-plan-grid-value-free">-</span>
-					<span class="wpbridge-plan-grid-value wpbridge-plan-grid-value-pro">&#10003;</span>
-					<span class="wpbridge-plan-grid-value wpbridge-plan-grid-value-pro">&#10003;</span>
-				</div>
-				<div class="wpbridge-plan-grid-row">
-					<span class="wpbridge-plan-grid-label wpbridge-plan-grid-label--stacked">
-						<span>
-							<?php esc_html_e( '优先技术支持', 'wpbridge' ); ?>
-							<small class="wpbridge-plan-grid-hint"><?php esc_html_e( '工单 24h 内响应', 'wpbridge' ); ?></small>
-						</span>
-					</span>
-					<span class="wpbridge-plan-grid-value wpbridge-plan-grid-value-free">-</span>
-					<span class="wpbridge-plan-grid-value wpbridge-plan-grid-value-pro">-</span>
-					<span class="wpbridge-plan-grid-value wpbridge-plan-grid-value-pro">&#10003;</span>
-				</div>
-				<?php if ( 'all_access' !== $current_plan && ! $display['whitelabel'] ) : ?>
-					<div class="wpbridge-plan-grid-row wpbridge-plan-grid-row--allaccess">
-						<span class="wpbridge-plan-grid-label wpbridge-plan-grid-label--stacked">
-							<span>
-								<a href="https://mall.weixiaoduo.com/item/wpbridge-all-access" target="_blank" rel="noopener">All Access</a>
-								<small class="wpbridge-plan-grid-hint"><?php esc_html_e( '全部产品更新、去限制补丁与原创中文语言包', 'wpbridge' ); ?></small>
-							</span>
-						</span>
-						<span class="wpbridge-plan-grid-value wpbridge-plan-grid-value-allaccess"><?php esc_html_e( '全部产品 · 无限下载', 'wpbridge' ); ?></span>
-					</div>
-				<?php endif; ?>
-			</div>
-		<?php else : ?>
-			<div class="wpbridge-benefits">
-				<?php
-				$daily_label = $daily_downloads >= PHP_INT_MAX ? __( '无限', 'wpbridge' ) : (string) $daily_downloads;
-				$benefits    = [
-					[ 'yes', __( '自定义更新源', 'wpbridge' ), __( '无限', 'wpbridge' ), __( '支持私有仓库与自托管更新服务器', 'wpbridge' ) ],
-					[ 'yes', __( '供应商连接', 'wpbridge' ), __( '无限', 'wpbridge' ), __( '支持接入商业插件商城', 'wpbridge' ) ],
-					[ 'yes', __( '商业产品下载', 'wpbridge' ), $daily_label, __( '从供应商安装和更新商业插件/主题', 'wpbridge' ) ],
-					[ in_array( 'bridge_api', $features, true ) ? 'yes' : 'no', 'Bridge API', '', __( '多站点统一分发更新', 'wpbridge' ) ],
-					[ in_array( 'bridge_server', $features, true ) ? 'yes' : 'no', 'Bridge Server', '', __( '子站自动接收主站更新推送', 'wpbridge' ) ],
-					[ in_array( 'priority_support', $features, true ) ? 'yes' : 'no', __( '优先技术支持', 'wpbridge' ), '', __( '工单 24h 内响应', 'wpbridge' ) ],
-				];
-
-				if ( 'all_access' === $plan_name ) {
-					$benefits[] = [ 'yes', 'All Access', __( '已激活', 'wpbridge' ), __( '全部插件和主题持续更新推送', 'wpbridge' ) ];
-					$benefits[] = [ 'yes', __( '中文翻译语言包', 'wpbridge' ), '', __( '商业产品完整中文语言包', 'wpbridge' ) ];
-				}
-				?>
-				<?php foreach ( $benefits as $b ) : ?>
-					<div class="wpbridge-benefit-item <?php echo 'yes' === $b[0] ? 'is-active' : 'is-inactive'; ?>">
-						<span class="wpbridge-benefit-text">
-							<span class="wpbridge-benefit-name">
-								<?php echo esc_html( $b[1] ); ?>
-								<?php if ( '' !== $b[2] ) : ?>
-									<span class="wpbridge-benefit-value"><?php echo esc_html( $b[2] ); ?></span>
-								<?php endif; ?>
-							</span>
-							<small class="wpbridge-benefit-desc"><?php echo esc_html( $b[3] ); ?></small>
-						</span>
-					</div>
-				<?php endforeach; ?>
-			</div>
-		<?php endif; ?>
-	</div>
-</div>
-
-<?php
-if ( class_exists( '\\Wenpai_Admin_UI', false ) && ! $display['whitelabel'] ) {
-	\Wenpai_Admin_UI::affiliated_plugins(
-		[
-			'current_slug' => 'wpbridge',
-			'only'         => [ 'wp-china-yes', 'wpmind', 'wpsss' ],
-			'synergies'    => [
-				'wp-china-yes' => __( '与文派叶子协同接管 WP.org 镜像与集中更新状态', 'wpbridge' ),
-				'wpmind'       => __( '通过文派云桥统一维护站内 AI 能力组件更新', 'wpbridge' ),
-				'wpsss'        => __( '将更新前备份与站点媒体协同托管至对象存储', 'wpbridge' ),
+			'items' => [
+				[
+					'label' => __( '活跃更新源', 'wpbridge' ),
+					'value' => (string) $wpbridge_active_sources_total,
+					'desc'  => sprintf(
+						/* translators: 1: open/custom source count, 2: connected mall count */
+						__( '%1$d 个开源与自定义源 · %2$d 个授权商城', 'wpbridge' ),
+						count( $wpbridge_enabled_list ),
+						$wpbridge_active_vendor_count
+					),
+				],
+				[
+					'label' => __( '已授权商业产品', 'wpbridge' ),
+					'value' => (string) $wpbridge_authorized_products,
+					'desc'  => $wpbridge_active_vendor_count > 0
+						? __( '来自已连接商业商城授权目录', 'wpbridge' )
+						: __( '前往更新源页连接授权商城', 'wpbridge' ),
+				],
+				[
+					'label' => __( '受管插件与主题', 'wpbridge' ),
+					'value' => (string) $wpbridge_total_items,
+					'desc'  => sprintf(
+						/* translators: 1: plugin count, 2: theme count */
+						__( '%1$d 款插件 · %2$d 款主题', 'wpbridge' ),
+						$wpbridge_plugin_count,
+						$wpbridge_theme_count
+					),
+				],
+				[
+					'label' => __( '通道状态', 'wpbridge' ),
+					'value' => $wpbridge_active_sources_total > 0 ? __( '运行正常', 'wpbridge' ) : __( '待配置', 'wpbridge' ),
+					'desc'  => $wpbridge_sig_on ? __( '安装包签名校验已启用', 'wpbridge' ) : __( '建议开启安装包签名校验', 'wpbridge' ),
+				],
 			],
 		]
 	);
-}
-?>
+	\Wenpai_Admin_UI::card_close();
+
+	\Wenpai_Admin_UI::card_open(
+		[
+			'title'             => __( '已连接更新源状态', 'wpbridge' ),
+			'icon'              => 'cloud',
+			'sub'               => __( '展示当前参与更新分发路由的开源镜像、自定义仓库与授权商城连接。', 'wpbridge' ),
+			'head_control_html' => \Wenpai_Admin_UI::button_html(
+				[
+					'label'   => __( '管理更新源', 'wpbridge' ),
+					'href'    => AdminPage::page_url( [ 'tab' => 'sources' ] ),
+					'variant' => 'ghost',
+					'size'    => 'sm',
+				]
+			),
+		]
+	);
+
+	$wpbridge_type_labels = SourceType::get_labels();
+	foreach ( $wpbridge_enabled_list as $wpbridge_src ) {
+		$wpbridge_is_core = 'wenpai-open' === $wpbridge_src->id;
+		$wpbridge_tlabel  = $wpbridge_type_labels[ $wpbridge_src->type ] ?? $wpbridge_src->type;
+		\Wenpai_Admin_UI::row(
+			[
+				'icon'        => $wpbridge_is_core ? 'shield-check' : 'cloud',
+				'title'       => $wpbridge_src->name,
+				'desc'        => $wpbridge_tlabel . ( '' !== $wpbridge_src->api_url ? ' · ' . $wpbridge_src->api_url : '' ),
+				'desc_is_url' => true,
+				'pill'        => [
+					'text'  => $wpbridge_is_core ? __( '核心必选', 'wpbridge' ) : __( '已启用', 'wpbridge' ),
+					'state' => 'ok',
+				],
+			]
+		);
+	}
+
+	$wpbridge_presets = PresetRegistry::get_presets();
+	foreach ( $wpbridge_vendors as $wpbridge_vid => $wpbridge_vcfg ) {
+		if ( ! is_array( $wpbridge_vcfg ) ) {
+			continue;
+		}
+		$wpbridge_vname    = (string) ( $wpbridge_vcfg['name'] ?? ( $wpbridge_presets[ $wpbridge_vid ]['name'] ?? $wpbridge_vid ) );
+		$wpbridge_vurl     = (string) ( $wpbridge_vcfg['api_url'] ?? '' );
+		$wpbridge_venabled = ! empty( $wpbridge_vcfg['enabled'] );
+		$wpbridge_pcount   = max( 0, (int) ( $wpbridge_vcfg['product_count'] ?? 0 ) );
+		\Wenpai_Admin_UI::row(
+			[
+				'icon'        => 'server',
+				'title'       => $wpbridge_vname,
+				'desc'        => sprintf(
+					/* translators: 1: product count, 2: mall URL */
+					__( '已授权 %1$d 款产品 · %2$s', 'wpbridge' ),
+					$wpbridge_pcount,
+					$wpbridge_vurl
+				),
+				'desc_is_url' => true,
+				'pill'        => [
+					'text'  => $wpbridge_venabled ? __( '授权已连接', 'wpbridge' ) : __( '已暂停', 'wpbridge' ),
+					'state' => $wpbridge_venabled ? 'ok' : 'mute',
+				],
+			]
+		);
+	}
+
+	\Wenpai_Admin_UI::card_close();
+
+	\Wenpai_Admin_UI::card_open(
+		[
+			'title'             => __( '核心更新与安全摘要', 'wpbridge' ),
+			'icon'              => 'shield-check',
+			'sub'               => __( '文派核心更新通道、数字签名校验与更新前本地快照备份状态。', 'wpbridge' ),
+			'head_control_html' => \Wenpai_Admin_UI::button_html(
+				[
+					'label'   => __( '安全策略设置', 'wpbridge' ),
+					'href'    => AdminPage::page_url( [ 'tab' => 'settings' ] ),
+					'variant' => 'ghost',
+					'size'    => 'sm',
+				]
+			),
+		]
+	);
+
+	\Wenpai_Admin_UI::row(
+		[
+			'icon'  => 'wpcy',
+			'title' => __( '文派核心更新通道（wpbridge_updates）', 'wpbridge' ),
+			'desc'  => __( '基础生态必选通道，提供插件自身及文派开源套件安全更新元数据（https://updates.wenpai.net）。', 'wpbridge' ),
+			'pill'  => [
+				'text'  => __( '核心常驻', 'wpbridge' ),
+				'state' => 'ok',
+			],
+		]
+	);
+
+	\Wenpai_Admin_UI::row(
+		[
+			'icon'  => 'shield-check',
+			'title' => __( '安装包完整性与数字签名校验', 'wpbridge' ),
+			'desc'  => __( '下载更新包后自动核验 SHA-256 摘要与发布签名，阻断未签名或摘要不匹配的安装包。', 'wpbridge' ),
+			'pill'  => [
+				'text'  => $wpbridge_sig_on ? __( '已开启', 'wpbridge' ) : __( '已关闭', 'wpbridge' ),
+				'state' => $wpbridge_sig_on ? 'ok' : 'warn',
+			],
+		]
+	);
+
+	\Wenpai_Admin_UI::row(
+		[
+			'icon'  => 'download',
+			'title' => __( '升级前本地自动备份与版本锁定', 'wpbridge' ),
+			'desc'  => sprintf(
+				/* translators: %d: number of version-locked plugins or themes */
+				__( '更新升级前自动归档旧版本目录，当前共有 %d 项扩展处于版本锁定保护状态。', 'wpbridge' ),
+				$wpbridge_lock_count
+			),
+			'pill'  => [
+				'text'  => $wpbridge_backup_on ? __( '自动备份开启', 'wpbridge' ) : __( '自动备份关闭', 'wpbridge' ),
+				'state' => $wpbridge_backup_on ? 'ok' : 'mute',
+			],
+		]
+	);
+
+	\Wenpai_Admin_UI::card_close();
+	?>
+</div>

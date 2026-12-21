@@ -24,7 +24,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Encryption {
 
 	/**
-	 * 加密方法 — AEAD
+	 * 加密方法（AEAD）
 	 */
 	const METHOD = 'aes-256-gcm';
 
@@ -299,9 +299,7 @@ class Encryption {
 	 * @return bool
 	 */
 	public static function store_secure( string $key, string $value ): bool {
-		$previous = self::get_secure( $key, '' );
-		$writer = static function () use ( $key, $value ): bool { return update_option( 'wpbridge_secure_' . $key, self::encrypt( $value ), false ); };
-		return class_exists( \WPBridge\HubSpoke\CredentialBoundary::class ) ? \WPBridge\HubSpoke\CredentialBoundary::guarded_secure_write( $value, $previous, $writer ) : $writer();
+		return update_option( 'wpbridge_secure_' . $key, self::encrypt( $value ), false );
 	}
 
 	/**

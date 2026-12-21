@@ -10,7 +10,7 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 }
 
 /**
- * 删除当前博客的 WPBridge 数据.
+ * 删除当前站点的 WPBridge 数据.
  */
 function wpbridge_uninstall_site(): void {
 	global $wpdb;
@@ -27,14 +27,9 @@ function wpbridge_uninstall_site(): void {
 
 	wp_clear_scheduled_hook( 'wpbridge_update_sources' );
 	wp_clear_scheduled_hook( 'wpbridge_automatch_scan' );
-	wp_clear_scheduled_hook( 'wpbridge_hub_spoke_reconcile' );
 }
 
 if ( is_multisite() ) {
-	$network_options = [ 'wpbridge_installation_uuid', 'wpbridge_link_public_key', 'wpbridge_link_private_key', 'wpbridge_hub_invitations_v1', 'wpbridge_hub_links_v1', 'wpbridge_spoke_links_v1', 'wpbridge_hub_audit_v1', 'wpbridge_hub_rate_v1', 'wpbridge_spoke_reconcile_v1', 'wpbridge_spoke_uncertain_accept_v1', 'wpbridge_hub_spoke_role_v1', 'wpbridge_hub_network_origin_v1' ];
-	foreach ( $network_options as $network_option ) {
-		delete_site_option( $network_option );
-	}
 	$site_ids = get_sites( [ 'fields' => 'ids', 'number' => 0 ] );
 	foreach ( $site_ids as $site_id ) {
 		switch_to_blog( (int) $site_id );
@@ -46,7 +41,7 @@ if ( is_multisite() ) {
 	}
 
 	global $wpdb;
-	foreach ( [ '_site_transient_wpbridge_', '_site_transient_timeout_wpbridge_' ] as $prefix ) {
+	foreach ( [ 'wpbridge_', '_site_transient_wpbridge_', '_site_transient_timeout_wpbridge_' ] as $prefix ) {
 		$wpdb->query(
 			$wpdb->prepare(
 				"DELETE FROM {$wpdb->sitemeta} WHERE meta_key LIKE %s",

@@ -1,82 +1,41 @@
 <?php
 /**
- * REST API 控制器
+ * 站点本地 REST API 控制器
+ *
+ * 提供站内管理员认证的更新源查询与连通检查接口（不含跨站发包与 Bridge API Key 分发）。
  *
  * @package WPBridge
  */
 
 namespace WPBridge\API;
 
-use WPBridge\Security\SafeHttpClient;
-
-use WPBridge\Core\Settings;
-use WPBridge\Core\Logger;
-use WPBridge\UpdateSource\SourceManager;
 use WPBridge\Cache\CacheManager;
+use WPBridge\Core\Logger;
+use WPBridge\Core\Settings;
+use WPBridge\Security\SafeHttpClient;
+use WPBridge\UpdateSource\SourceManager;
 
-// 防止直接访问
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-/**
- * REST API 控制器类
- */
 class RestController {
 
-	/**
-	 * API 命名空间
-	 *
-	 * @var string
-	 */
 	const NAMESPACE = 'bridge/v1';
 
-	/**
-	 * 设置实例
-	 *
-	 * @var Settings
-	 */
 	private Settings $settings;
-
-	/**
-	 * 源管理器
-	 *
-	 * @var SourceManager
-	 */
 	private SourceManager $source_manager;
-
-	/**
-	 * 缓存管理器
-	 *
-	 * @var CacheManager
-	 */
 	private CacheManager $cache;
 
-	/**
-	 * 构造函数
-	 *
-	 * @param Settings $settings 设置实例
-	 */
 	public function __construct( Settings $settings ) {
 		$this->settings       = $settings;
 		$this->source_manager = new SourceManager( $settings );
 		$this->cache          = new CacheManager();
 
-		$this->init_hooks();
-	}
-
-	/**
-	 * 初始化钩子
-	 */
-	private function init_hooks(): void {
 		add_action( 'rest_api_init', [ $this, 'register_routes' ] );
 	}
 
-	/**
-	 * 注册路由
-	 */
 	public function register_routes(): void {
-		// 获取所有更新源
 		register_rest_route(
 			self::NAMESPACE,
 			'/sources',
@@ -87,7 +46,6 @@ class RestController {
 			]
 		);
 
-		// 获取单个更新源
 		register_rest_route(
 			self::NAMESPACE,
 			'/sources/(?P<id>[a-zA-Z0-9_-]+)',
@@ -104,7 +62,6 @@ class RestController {
 			]
 		);
 
-		// 检查更新源状态
 		register_rest_route(
 			self::NAMESPACE,
 			'/check/(?P<source_id>[a-zA-Z0-9_-]+)',
@@ -121,7 +78,6 @@ class RestController {
 			]
 		);
 
-		// 获取插件信息
 		register_rest_route(
 			self::NAMESPACE,
 			'/plugins/(?P<slug>[a-z0-9-]+)/info',
@@ -138,7 +94,6 @@ class RestController {
 			]
 		);
 
-		// 获取主题信息
 		register_rest_route(
 			self::NAMESPACE,
 			'/themes/(?P<slug>[a-z0-9-]+)/info',
@@ -155,7 +110,6 @@ class RestController {
 			]
 		);
 
-		// 菲码源库 Releases
 		register_rest_route(
 			self::NAMESPACE,
 			'/wenpai-git/(?P<repo>[a-zA-Z0-9_-]+/(?!\.{1,2}/)[a-zA-Z0-9_.-]+)/releases',
@@ -167,8 +121,7 @@ class RestController {
 					'repo' => [
 						'required'          => true,
 						'sanitize_callback' => 'sanitize_text_field',
-						'validate_callback' => function ( $param ) {
-							// 第二段拒绝 . 和 ..，防止拼进远端 API 路径时发生路径穿越。
+						'validate_callback' => static function ( $param ): bool {
 							return is_string( $param ) && 1 === preg_match( '/^[a-zA-Z0-9_-]+\/(?!\.{1,2}$)[a-zA-Z0-9_.-]+$/', $param );
 						},
 					],
@@ -176,7 +129,6 @@ class RestController {
 			]
 		);
 
-		// API 状态
 		register_rest_route(
 			self::NAMESPACE,
 			'/status',
@@ -189,46 +141,20 @@ class RestController {
 	}
 
 	/**
-	 * 检查 API 权限
+	 * 校验站内管理员权限与速率限制
 	 *
-	 * @param \WP_REST_Request $request 请求对象
 	 * @return bool|\WP_Error
 	 */
 	public function check_api_permission( \WP_REST_Request $request ) {
-		$api_settings = $this->settings->get( 'api', [] );
-
-		// 检查 API 是否启用
-		if ( empty( $api_settings['enabled'] ) ) {
+		if ( ! function_exists( 'current_user_can' ) || ! current_user_can( 'manage_options' ) ) {
+			$logged_in = function_exists( 'is_user_logged_in' ) && is_user_logged_in();
 			return new \WP_Error(
-				'api_disabled',
-				__( 'API 未启用', 'wpbridge' ),
-				[ 'status' => 403 ]
+				'wpbridge_rest_forbidden',
+				__( '仅站点管理员可访问更新源管理接口', 'wpbridge' ),
+				[ 'status' => $logged_in ? 403 : 401 ]
 			);
 		}
 
-		// M3: 默认要求认证，除非显式关闭
-		$require_auth = $api_settings['require_auth'] ?? true;
-		if ( $require_auth ) {
-			$api_key = $this->get_api_key_from_request( $request );
-
-			if ( empty( $api_key ) ) {
-				return new \WP_Error(
-					'missing_api_key',
-					__( '缺少 API Key', 'wpbridge' ),
-					[ 'status' => 401 ]
-				);
-			}
-
-			if ( ! $this->validate_api_key( $api_key ) ) {
-				return new \WP_Error(
-					'invalid_api_key',
-					__( '无效的 API Key', 'wpbridge' ),
-					[ 'status' => 401 ]
-				);
-			}
-		}
-
-		// 检查速率限制
 		$rate_limit_result = $this->check_rate_limit( $request );
 		if ( is_wp_error( $rate_limit_result ) ) {
 			return $rate_limit_result;
@@ -238,141 +164,26 @@ class RestController {
 	}
 
 	/**
-	 * 从请求中获取 API Key
-	 *
-	 * @param \WP_REST_Request $request 请求对象
-	 * @return string
-	 */
-	private function get_api_key_from_request( \WP_REST_Request $request ): string {
-		// 优先从 Header 获取
-		$auth_header = $request->get_header( 'X-WPBridge-API-Key' );
-		if ( ! empty( $auth_header ) ) {
-			return sanitize_text_field( $auth_header );
-		}
-
-		// 从 Authorization Bearer 获取
-		$auth_header = $request->get_header( 'Authorization' );
-		if ( ! empty( $auth_header ) && strpos( $auth_header, 'Bearer ' ) === 0 ) {
-			return sanitize_text_field( substr( $auth_header, 7 ) );
-		}
-
-		// 从查询参数获取（不推荐，记录警告）
-		$api_key = $request->get_param( 'api_key' );
-		if ( ! empty( $api_key ) ) {
-			Logger::warning(
-				'API Key 通过 URL 参数传递，建议使用 Header 方式',
-				[
-					'ip' => $this->get_client_ip( $request ),
-				]
-			);
-			return sanitize_text_field( $api_key );
-		}
-
-		return '';
-	}
-
-	/**
-	 * 验证 API Key
-	 *
-	 * @param string $api_key API Key
-	 * @return bool
-	 */
-	private function validate_api_key( string $api_key ): bool {
-		$api_settings = $this->settings->get( 'api', [] );
-		$valid_keys   = $api_settings['keys'] ?? [];
-
-		foreach ( $valid_keys as $key_data ) {
-			// 使用 password_verify 验证哈希
-			if ( isset( $key_data['key_hash'] ) && password_verify( $api_key, $key_data['key_hash'] ) ) {
-				// 检查是否过期
-				if ( ! empty( $key_data['expires_at'] ) ) {
-					if ( strtotime( $key_data['expires_at'] ) < time() ) {
-						return false;
-					}
-				}
-
-				// 记录使用（使用缓存批量更新）
-				$this->record_api_key_usage( $key_data['id'] );
-
-				return true;
-			}
-		}
-
-		return false;
-	}
-
-	/**
-	 * 记录 API Key 使用
-	 *
-	 * @param string $key_id Key ID
-	 */
-	private function record_api_key_usage( string $key_id ): void {
-		// 使用缓存记录，避免频繁写入数据库
-		$cache_key = 'api_usage_' . $key_id;
-		$count     = $this->cache->get( $cache_key );
-
-		if ( false === $count ) {
-			$count = 0;
-		}
-
-		++$count;
-		$this->cache->set( $cache_key, $count, 300 );
-
-		// 每 50 次批量写入数据库
-		if ( $count >= 50 ) {
-			$this->flush_usage_to_db( $key_id, $count );
-			$this->cache->set( $cache_key, 0, 300 );
-		}
-	}
-
-	/**
-	 * 将使用统计写入数据库
-	 *
-	 * @param string $key_id Key ID
-	 * @param int    $count  使用次数
-	 */
-	private function flush_usage_to_db( string $key_id, int $count ): void {
-		$api_settings = $this->settings->get( 'api', [] );
-		$keys         = $api_settings['keys'] ?? [];
-
-		foreach ( $keys as $index => $key ) {
-			if ( $key['id'] === $key_id ) {
-				$keys[ $index ]['last_used']   = current_time( 'mysql' );
-				$keys[ $index ]['usage_count'] = ( $key['usage_count'] ?? 0 ) + $count;
-				break;
-			}
-		}
-
-		$api_settings['keys'] = $keys;
-		$this->settings->set( 'api', $api_settings );
-	}
-
-	/**
-	 * 检查速率限制
-	 *
-	 * @param \WP_REST_Request $request 请求对象
 	 * @return true|\WP_Error
 	 */
 	private function check_rate_limit( \WP_REST_Request $request ) {
 		$api_settings = $this->settings->get( 'api', [] );
-		$rate_limit   = $api_settings['rate_limit'] ?? 60; // 默认每分钟 60 次
-
+		$rate_limit   = isset( $api_settings['rate_limit'] ) ? (int) $api_settings['rate_limit'] : 60;
 		if ( $rate_limit <= 0 ) {
-			return true; // 无限制
+			return true;
 		}
 
-		// 获取客户端标识
-		$client_id = $this->get_client_identifier( $request );
+		$user_id   = function_exists( 'get_current_user_id' ) ? (int) get_current_user_id() : 0;
+		$client_id = $user_id > 0 ? 'uid:' . $user_id : 'ip:' . $this->get_client_ip( $request );
 		$cache_key = 'rate_limit_' . md5( $client_id );
-
-		$current = $this->cache->get( $cache_key );
+		$current   = $this->cache->get( $cache_key );
 
 		if ( false === $current ) {
 			$this->cache->set( $cache_key, 1, 60 );
 			return true;
 		}
 
-		if ( $current >= $rate_limit ) {
+		if ( (int) $current >= $rate_limit ) {
 			return new \WP_Error(
 				'rate_limit_exceeded',
 				__( '请求过于频繁，请稍后再试', 'wpbridge' ),
@@ -385,34 +196,10 @@ class RestController {
 			);
 		}
 
-		$this->cache->set( $cache_key, $current + 1, 60 );
-
+		$this->cache->set( $cache_key, (int) $current + 1, 60 );
 		return true;
 	}
 
-	/**
-	 * 获取客户端标识
-	 *
-	 * @param \WP_REST_Request $request 请求对象
-	 * @return string
-	 */
-	private function get_client_identifier( \WP_REST_Request $request ): string {
-		// 优先使用 API Key
-		$api_key = $this->get_api_key_from_request( $request );
-		if ( ! empty( $api_key ) ) {
-			return 'key:' . md5( $api_key );
-		}
-
-		// 使用 IP 地址
-		return 'ip:' . $this->get_client_ip( $request );
-	}
-
-	/**
-	 * 获取客户端 IP 地址
-	 *
-	 * @param \WP_REST_Request $request 请求对象
-	 * @return string
-	 */
 	private function get_client_ip( \WP_REST_Request $request ): string {
 		$remote_addr = isset( $_SERVER['REMOTE_ADDR'] )
 			? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) )
@@ -421,46 +208,32 @@ class RestController {
 			$remote_addr = 'unknown';
 		}
 
-		// 检查是否配置了可信代理
 		$trusted_proxies = apply_filters( 'wpbridge_trusted_proxies', [] );
-
-		if ( ! empty( $trusted_proxies ) ) {
-			// 只有当请求来自可信代理时才信任 X-Forwarded-For
-			if ( in_array( $remote_addr, $trusted_proxies, true ) ) {
-				$forwarded = $request->get_header( 'X-Forwarded-For' );
-				if ( ! empty( $forwarded ) ) {
-					// 取第一个非代理 IP
-					$ips = array_map( 'trim', explode( ',', $forwarded ) );
-					$forwarded_ip = sanitize_text_field( $ips[0] );
-					return false !== filter_var( $forwarded_ip, FILTER_VALIDATE_IP ) ? $forwarded_ip : $remote_addr;
-				}
+		if ( ! empty( $trusted_proxies ) && in_array( $remote_addr, $trusted_proxies, true ) ) {
+			$forwarded = $request->get_header( 'X-Forwarded-For' );
+			if ( ! empty( $forwarded ) ) {
+				$ips          = array_map( 'trim', explode( ',', $forwarded ) );
+				$forwarded_ip = sanitize_text_field( $ips[0] );
+				return false !== filter_var( $forwarded_ip, FILTER_VALIDATE_IP ) ? $forwarded_ip : $remote_addr;
 			}
 		}
 
 		return $remote_addr;
 	}
 
-	/**
-	 * 获取所有更新源
-	 *
-	 * @param \WP_REST_Request $request 请求对象
-	 * @return \WP_REST_Response
-	 */
 	public function get_sources( \WP_REST_Request $request ): \WP_REST_Response {
+		unset( $request );
 		$sources = $this->source_manager->get_enabled_sorted();
-
-		$data = array_map(
-			function ( $source ) {
-				return [
-					'id'        => $source->id,
-					'name'      => $source->name,
-					'type'      => $source->type,
-					'item_type' => $source->item_type,
-					'slug'      => $source->slug,
-					'enabled'   => $source->enabled,
-					'priority'  => $source->priority,
-				];
-			},
+		$data    = array_map(
+			static fn( $source ): array => [
+				'id'        => $source->id,
+				'name'      => $source->name,
+				'type'      => $source->type,
+				'item_type' => $source->item_type,
+				'slug'      => $source->slug,
+				'enabled'   => $source->enabled,
+				'priority'  => $source->priority,
+			],
 			$sources
 		);
 
@@ -473,14 +246,8 @@ class RestController {
 		);
 	}
 
-	/**
-	 * 获取单个更新源
-	 *
-	 * @param \WP_REST_Request $request 请求对象
-	 * @return \WP_REST_Response|\WP_Error
-	 */
 	public function get_source( \WP_REST_Request $request ) {
-		$id     = $request->get_param( 'id' );
+		$id     = (string) $request->get_param( 'id' );
 		$source = $this->source_manager->get( $id );
 
 		if ( null === $source ) {
@@ -508,14 +275,8 @@ class RestController {
 		);
 	}
 
-	/**
-	 * 检查更新源状态
-	 *
-	 * @param \WP_REST_Request $request 请求对象
-	 * @return \WP_REST_Response|\WP_Error
-	 */
 	public function check_source( \WP_REST_Request $request ) {
-		$source_id = $request->get_param( 'source_id' );
+		$source_id = (string) $request->get_param( 'source_id' );
 		$source    = $this->source_manager->get( $source_id );
 
 		if ( null === $source ) {
@@ -543,97 +304,17 @@ class RestController {
 		);
 	}
 
-	/**
-	 * 获取插件信息
-	 *
-	 * @param \WP_REST_Request $request 请求对象
-	 * @return \WP_REST_Response|\WP_Error
-	 */
 	public function get_plugin_info( \WP_REST_Request $request ) {
-		$slug = $request->get_param( 'slug' );
-
-		// 从缓存获取
-		$cache_key = 'plugin_info_' . $slug;
-		$cached    = $this->cache->get( $cache_key );
-
-		if ( false !== $cached ) {
-			return new \WP_REST_Response(
-				[
-					'success' => true,
-					'data'    => $cached,
-					'cached'  => true,
-				]
-			);
-		}
-
-		// 查找匹配的更新源
-		$sources = $this->source_manager->get_enabled_sorted();
-		$info    = null;
-
-		foreach ( $sources as $source ) {
-			if ( $source->item_type !== 'plugin' ) {
-				continue;
-			}
-
-			if ( ! empty( $source->slug ) && $source->slug !== $slug ) {
-				continue;
-			}
-
-			$handler = $source->get_handler();
-			if ( null === $handler ) {
-				continue;
-			}
-
-			try {
-				$info = $handler->get_info( $slug );
-				if ( null !== $info ) {
-					break;
-				}
-			} catch ( \Exception $e ) {
-				Logger::debug(
-					'获取插件信息失败',
-					[
-						'slug'   => $slug,
-						'source' => $source->id,
-						'error'  => $e->getMessage(),
-					]
-				);
-			}
-		}
-
-		if ( null === $info ) {
-			return new \WP_Error(
-				'plugin_not_found',
-				__( '未找到插件信息', 'wpbridge' ),
-				[ 'status' => 404 ]
-			);
-		}
-
-		// 缓存结果
-		$this->cache->set( $cache_key, $info, $this->settings->get_cache_ttl() );
-
-		return new \WP_REST_Response(
-			[
-				'success' => true,
-				'data'    => $info,
-				'cached'  => false,
-			]
-		);
+		return $this->resolve_item_info( (string) $request->get_param( 'slug' ), 'plugin' );
 	}
 
-	/**
-	 * 获取主题信息
-	 *
-	 * @param \WP_REST_Request $request 请求对象
-	 * @return \WP_REST_Response|\WP_Error
-	 */
 	public function get_theme_info( \WP_REST_Request $request ) {
-		$slug = $request->get_param( 'slug' );
+		return $this->resolve_item_info( (string) $request->get_param( 'slug' ), 'theme' );
+	}
 
-		// 从缓存获取
-		$cache_key = 'theme_info_' . $slug;
+	private function resolve_item_info( string $slug, string $item_type ) {
+		$cache_key = $item_type . '_info_' . $slug;
 		$cached    = $this->cache->get( $cache_key );
-
 		if ( false !== $cached ) {
 			return new \WP_REST_Response(
 				[
@@ -644,24 +325,15 @@ class RestController {
 			);
 		}
 
-		// 查找匹配的更新源
-		$sources = $this->source_manager->get_enabled_sorted();
-		$info    = null;
-
-		foreach ( $sources as $source ) {
-			if ( $source->item_type !== 'theme' ) {
+		$info = null;
+		foreach ( $this->source_manager->get_enabled_sorted() as $source ) {
+			if ( $source->item_type !== $item_type || ( '' !== $source->slug && $source->slug !== $slug ) ) {
 				continue;
 			}
-
-			if ( ! empty( $source->slug ) && $source->slug !== $slug ) {
-				continue;
-			}
-
 			$handler = $source->get_handler();
 			if ( null === $handler ) {
 				continue;
 			}
-
 			try {
 				$info = $handler->get_info( $slug );
 				if ( null !== $info ) {
@@ -669,8 +341,9 @@ class RestController {
 				}
 			} catch ( \Exception $e ) {
 				Logger::debug(
-					'获取主题信息失败',
+					'获取项目信息失败',
 					[
+						'type'   => $item_type,
 						'slug'   => $slug,
 						'source' => $source->id,
 						'error'  => $e->getMessage(),
@@ -681,13 +354,12 @@ class RestController {
 
 		if ( null === $info ) {
 			return new \WP_Error(
-				'theme_not_found',
-				__( '未找到主题信息', 'wpbridge' ),
+				$item_type . '_not_found',
+				'theme' === $item_type ? __( '未找到主题信息', 'wpbridge' ) : __( '未找到插件信息', 'wpbridge' ),
 				[ 'status' => 404 ]
 			);
 		}
 
-		// 缓存结果
 		$this->cache->set( $cache_key, $info, $this->settings->get_cache_ttl() );
 
 		return new \WP_REST_Response(
@@ -699,16 +371,8 @@ class RestController {
 		);
 	}
 
-	/**
-	 * 获取菲码源库 Releases
-	 *
-	 * @param \WP_REST_Request $request 请求对象
-	 * @return \WP_REST_Response|\WP_Error
-	 */
 	public function get_wenpai_git_releases( \WP_REST_Request $request ) {
-		$repo = $request->get_param( 'repo' );
-
-		// 从缓存获取
+		$repo      = (string) $request->get_param( 'repo' );
 		$cache_key = 'wenpai_git_' . md5( $repo );
 		$cached    = $this->cache->get( $cache_key );
 
@@ -722,29 +386,22 @@ class RestController {
 			);
 		}
 
-		// 调用菲码源库 API
 		$api_url  = 'https://git.wenpai.org/api/v1/repos/' . $repo . '/releases';
 		$response = SafeHttpClient::request(
 			$api_url,
 			[
 				'method'  => 'GET',
 				'timeout' => $this->settings->get_request_timeout(),
-				'headers' => [
-					'Accept' => 'application/json',
-				],
+				'headers' => [ 'Accept' => 'application/json' ],
 			]
 		);
 
 		if ( is_wp_error( $response ) ) {
-			return new \WP_Error(
-				'api_error',
-				$response->get_error_message(),
-				[ 'status' => 502 ]
-			);
+			return new \WP_Error( 'api_error', $response->get_error_message(), [ 'status' => 502 ] );
 		}
 
-		$status_code = wp_remote_retrieve_response_code( $response );
-		if ( $status_code !== 200 ) {
+		$status_code = (int) wp_remote_retrieve_response_code( $response );
+		if ( 200 !== $status_code ) {
 			return new \WP_Error(
 				'api_error',
 				sprintf( /* translators: %d: HTTP response status code */ __( '菲码源库 API 返回错误: %d', 'wpbridge' ), $status_code ),
@@ -752,20 +409,13 @@ class RestController {
 			);
 		}
 
-		$body = wp_remote_retrieve_body( $response );
-		$data = json_decode( $body, true );
-
-		if ( json_last_error() !== JSON_ERROR_NONE ) {
-			return new \WP_Error(
-				'json_error',
-				__( 'JSON 解析失败', 'wpbridge' ),
-				[ 'status' => 500 ]
-			);
+		$data = json_decode( (string) wp_remote_retrieve_body( $response ), true );
+		if ( json_last_error() !== JSON_ERROR_NONE || ! is_array( $data ) ) {
+			return new \WP_Error( 'json_error', __( 'JSON 解析失败', 'wpbridge' ), [ 'status' => 500 ] );
 		}
 
-		// 格式化数据
 		$releases = array_map(
-			function ( $release ) {
+			static function ( $release ): array {
 				return [
 					'id'           => $release['id'] ?? 0,
 					'tag_name'     => $release['tag_name'] ?? '',
@@ -776,14 +426,12 @@ class RestController {
 					'created_at'   => $release['created_at'] ?? '',
 					'published_at' => $release['published_at'] ?? '',
 					'assets'       => array_map(
-						function ( $asset ) {
-							return [
-								'name'           => $asset['name'] ?? '',
-								'size'           => $asset['size'] ?? 0,
-								'download_url'   => $asset['browser_download_url'] ?? '',
-								'download_count' => $asset['download_count'] ?? 0,
-							];
-						},
+						static fn( $asset ): array => [
+							'name'           => $asset['name'] ?? '',
+							'size'           => $asset['size'] ?? 0,
+							'download_url'   => $asset['browser_download_url'] ?? '',
+							'download_count' => $asset['download_count'] ?? 0,
+						],
 						$release['assets'] ?? []
 					),
 				];
@@ -791,7 +439,6 @@ class RestController {
 			$data
 		);
 
-		// 缓存结果
 		$this->cache->set( $cache_key, $releases, $this->settings->get_cache_ttl() );
 
 		return new \WP_REST_Response(
@@ -803,13 +450,8 @@ class RestController {
 		);
 	}
 
-	/**
-	 * 获取 API 状态
-	 *
-	 * @param \WP_REST_Request $request 请求对象
-	 * @return \WP_REST_Response
-	 */
 	public function get_status( \WP_REST_Request $request ): \WP_REST_Response {
+		unset( $request );
 		return new \WP_REST_Response(
 			[
 				'success' => true,

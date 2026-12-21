@@ -24,7 +24,7 @@ class PresetRegistry {
 	 * @return array
 	 */
 	public static function get_presets(): array {
-		return [
+		$presets = [
 			'wenpai-marketplace' => [
 				'name'        => '文派集市',
 				'description' => '文派官方商城，购买后输入邮箱和授权密钥即可自动接收更新。',
@@ -48,22 +48,19 @@ class PresetRegistry {
 				'icon'                => 'dashicons-cart',
 				'logo'                => 'weixiaoduo-logo.png',
 				'auth_fields'         => [ 'email', 'license_key' ],
-				'is_preset'           => true,
-				'removable'           => false,
-				'subscription_vendor' => true,
-			],
-			'custom-bridge-api'  => [
-				'name'           => 'Bridge API',
-				'description'    => '连接其他安装了文派云桥的站点，聚合多个插件源的更新。',
-				'type'           => 'bridge_api',
-				'status'         => 'available',
-				'icon'           => 'dashicons-admin-links',
-				'logo'           => '',
-				'auth_fields'    => [ 'api_url', 'api_key' ],
-				'is_preset'      => true,
-				'multi_instance' => true,
+				'is_preset'   => true,
+				'removable'   => false,
 			],
 		];
+
+		if ( function_exists( 'apply_filters' ) ) {
+			$filtered = apply_filters( 'wpbridge_preset_sources', $presets );
+			if ( is_array( $filtered ) ) {
+				return $filtered;
+			}
+		}
+
+		return $presets;
 	}
 
 	/**
@@ -100,8 +97,8 @@ class PresetRegistry {
 		return [
 			'email'       => 'your@email.com',
 			'license_key' => 'xxxx-xxxx-xxxx-xxxx',
-			'api_url'     => 'https://example.com',
-			'api_key'     => 'wpb_xxxxxxxxxxxxxxxx',
+			'api_url'     => 'https://updates.wenpai.net',
+			'api_key'     => 'sk_live_xxxxxxxxxxxxxxxx',
 		];
 	}
 

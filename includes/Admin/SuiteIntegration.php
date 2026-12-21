@@ -76,8 +76,8 @@ final class SuiteIntegration {
 		$defaults = [
 			'brand'        => __( '文派云桥', 'wpbridge' ),
 			'plugin_name'  => 'WPBridge',
-			'homepage_url' => 'https://wpcy.com/bridge',
-			'docs_url'     => 'https://wpcy.com/bridge',
+			'homepage_url' => 'https://wpcy.com/wpbridge',
+			'docs_url'     => 'https://wpcy.com/docs/wpbridge',
 			'feedback_url' => 'https://wpcy.com/support',
 			'whitelabel'   => false,
 			'hide_links'   => false,
@@ -153,7 +153,7 @@ final class SuiteIntegration {
 	 * }
 	 */
 	public static function collect_channel_snapshot(): array {
-		$version          = defined( 'WPBRIDGE_VERSION' ) ? (string) WPBRIDGE_VERSION : '1.3.0';
+		$version          = defined( 'WPBRIDGE_VERSION' ) ? (string) WPBRIDGE_VERSION : '1.4.0';
 		$total_sources    = 0;
 		$enabled_sources  = 0;
 		$healthy_sources  = 0;
@@ -318,15 +318,15 @@ final class SuiteIntegration {
 		if ( 'bad' === $snapshot['state'] ) {
 			$pill         = __( '异常', 'wpbridge' );
 			$action_label = __( '查看诊断', 'wpbridge' );
-			$action_url   = AdminPage::page_url( [ 'tab' => 'diagnostics' ] );
+			$action_url   = AdminPage::page_url( [ 'tab' => 'settings', 'section' => 'diagnostics' ] );
 		} elseif ( 'warn' === $snapshot['state'] ) {
 			$pill         = 0 === $snapshot['enabled_sources'] ? __( '待配置', 'wpbridge' ) : __( '降级', 'wpbridge' );
 			$action_label = __( '管理更新源', 'wpbridge' );
-			$action_url   = AdminPage::page_url( [ 'tab' => 'projects', 'subtab' => 'sources' ] );
+			$action_url   = AdminPage::page_url( [ 'tab' => 'sources' ] );
 		} else {
 			$pill         = __( '运行中', 'wpbridge' );
 			$action_label = __( '管理更新源', 'wpbridge' );
-			$action_url   = AdminPage::page_url( [ 'tab' => 'projects', 'subtab' => 'sources' ] );
+			$action_url   = AdminPage::page_url( [ 'tab' => 'sources' ] );
 		}
 
 		$status['wporg'] = [

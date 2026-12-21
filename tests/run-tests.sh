@@ -37,25 +37,17 @@ run "Self-update integrity logging (cron context)" "$PHP_BIN" "$SODIUM_PREPEND" 
 run "Self-update integrity logging (switching context)" "$PHP_BIN" "$SODIUM_PREPEND" tests/selfupdate-logger-context-test.php switching
 run "Self-update integrity logging (unavailable context)" "$PHP_BIN" "$SODIUM_PREPEND" tests/selfupdate-logger-context-test.php unavailable
 run "Update authorization" "$PHP_BIN" "$SODIUM_PREPEND" tests/update-authorization-test.php
-run "Hub-Spoke contract" "$PHP_BIN" "$SODIUM_PREPEND" tests/hub-spoke-contract-test.php
-run "Hub credential boundary" "$PHP_BIN" "$SODIUM_PREPEND" tests/hub-credential-boundary-test.php
-run "Hub bridge credential atomicity" "$PHP_BIN" "$SODIUM_PREPEND" tests/hub-bridge-credential-atomic-test.php
-run "Hub feature-off cleanup" "$PHP_BIN" "$SODIUM_PREPEND" tests/hub-flag-off-cleanup-test.php
-run "Hub multisite uninstall" "$PHP_BIN" "$SODIUM_PREPEND" tests/hub-multisite-uninstall-test.php
-run "Hub protected package E2E" "$PHP_BIN" "$SODIUM_PREPEND" tests/hub-protected-package-e2e-test.php
-run "Hub stream guard" "$PHP_BIN" "$SODIUM_PREPEND" tests/hub-stream-guard-test.php
-run "Hub controller package E2E" "$PHP_BIN" "$SODIUM_PREPEND" tests/hub-controller-package-e2e-test.php
 run "Artifact signatures" "$PHP_BIN" "$SODIUM_PREPEND" tests/artifact-signature-test.php
 run "Sodium safe wrappers" "$PHP_BIN" "$SODIUM_PREPEND" tests/sodium-safe-test.php
 run "Site Health sources" "$PHP_BIN" "$SODIUM_PREPEND" tests/site-health-sources-test.php
 run "Repository contracts" "$PHP_BIN" "$SODIUM_PREPEND" tests/static-contract-test.php
 run "Admin JavaScript syntax" node --check assets/js/admin.js
 run "REST route contracts" php tests/rest-contract-test.php
-run "REST contracts (Hub-Spoke flag off)" php tests/rest-contract-flag-off-test.php
 run "Bridge client contracts" php tests/bridge-client-contract-test.php
 run "Multisite source options and WP 7.2 headers" "$PHP_BIN" "$SODIUM_PREPEND" tests/unit-multisite-source-options.php
 run "Batch 1 backend, link, security, and performance audit" "$PHP_BIN" "$SODIUM_PREPEND" tests/batch1-audit-remediation-test.php
 run "WenPai Admin UI 4.0 & ecosystem suite integration" "$PHP_BIN" "$SODIUM_PREPEND" tests/suite-integration-test.php
+run "WenPai Admin UI v0.15.0 redesign & decoupled mall contracts" "$PHP_BIN" "$SODIUM_PREPEND" tests/admin-ui-v015-redesign-test.php
 
 if (( failures > 0 )); then
   echo "Test groups failed: ${failures}"

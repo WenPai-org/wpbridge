@@ -7,9 +7,6 @@
 
 namespace WPBridge\Core;
 
-use WPBridge\HubSpoke\CredentialBoundary;
-
-// 防止直接访问
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -19,9 +16,6 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class Settings {
 
-	/**
-	 * 选项名称
-	 */
 	const OPTION_SOURCES     = 'wpbridge_sources';
 	const OPTION_SETTINGS    = 'wpbridge_settings';
 	const OPTION_AI_SETTINGS = 'wpbridge_ai_settings';
@@ -29,13 +23,15 @@ class Settings {
 	/**
 	 * 默认设置
 	 *
-	 * @var array
+	 * @var array<string, mixed>
 	 */
 	private array $defaults = [
-		'debug_mode'       => false,
-		'cache_ttl'        => 43200, // 12 小时
-		'request_timeout'  => 10,    // 秒
-		'fallback_enabled' => true,
+		'debug_mode'             => false,
+		'cache_ttl'              => 43200,
+		'request_timeout'        => 10,
+		'fallback_enabled'       => true,
+		'signature_verification' => true,
+		'backup_enabled'         => true,
 	];
 
 	/**
@@ -56,17 +52,14 @@ class Settings {
 	 * 初始化默认设置
 	 */
 	public function init_defaults(): void {
-		// 初始化基础设置
 		if ( false === get_option( self::OPTION_SETTINGS ) ) {
 			update_option( self::OPTION_SETTINGS, $this->defaults, false );
 		}
 
-		// 初始化更新源（包含预置源）
 		if ( false === get_option( self::OPTION_SOURCES ) ) {
 			update_option( self::OPTION_SOURCES, $this->get_preset_sources(), false );
 		}
 
-		// 初始化 AI 设置
 		if ( false === get_option( self::OPTION_AI_SETTINGS ) ) {
 			update_option(
 				self::OPTION_AI_SETTINGS,
@@ -84,7 +77,7 @@ class Settings {
 	/**
 	 * 获取预置更新源
 	 *
-	 * @return array
+	 * @return array<int, array<string, mixed>>
 	 */
 	private function get_preset_sources(): array {
 		return [
@@ -107,7 +100,7 @@ class Settings {
 	/**
 	 * 获取所有设置
 	 *
-	 * @return array
+	 * @return array<string, mixed>
 	 */
 	public function get_all(): array {
 		if ( null === $this->cached_settings ) {
@@ -122,8 +115,8 @@ class Settings {
 	/**
 	 * 获取单个设置
 	 *
-	 * @param string $key     设置键
-	 * @param mixed  $default 默认值
+	 * @param string $key     设置键.
+	 * @param mixed  $default 默认值.
 	 * @return mixed
 	 */
 	public function get( string $key, $default = null ) {
@@ -132,46 +125,40 @@ class Settings {
 	}
 
 	/**
-	 * 更新设置
+	 * 更新单个设置
 	 *
-	 * @param string $key   设置键
-	 * @param mixed  $value 设置值
+	 * @param string $key   设置键.
+	 * @param mixed  $value 设置值.
 	 * @return bool
 	 */
 	public function set( string $key, $value ): bool {
-		$settings         = $this->get_all();
-		$previous = [ $key => $settings[ $key ] ?? null ];
-		return CredentialBoundary::guarded_write( [ $key => $value ], $previous, function () use ( $settings, $key, $value ): bool {
-			$updated = $settings;
-			$updated[ $key ] = $value;
-			$this->cached_settings = $updated;
-			return update_option( self::OPTION_SETTINGS, $updated, false );
-		} );
+		$updated               = $this->get_all();
+		$updated[ $key ]       = $value;
+		$this->cached_settings = $updated;
+		return update_option( self::OPTION_SETTINGS, $updated, false );
 	}
 
 	/**
 	 * 批量更新设置
 	 *
-	 * @param array $settings 设置数组
+	 * @param array<string, mixed> $settings 设置数组.
 	 * @return bool
 	 */
 	public function update( array $settings ): bool {
-		$current = $this->get_all();
-		$merged  = wp_parse_args( $settings, $current );
-		return CredentialBoundary::guarded_write( $settings, $current, function () use ( $merged ): bool {
-			$this->cached_settings = $merged;
-			return update_option( self::OPTION_SETTINGS, $merged, false );
-		} );
+		$merged                = wp_parse_args( $settings, $this->get_all() );
+		$this->cached_settings = $merged;
+		return update_option( self::OPTION_SETTINGS, $merged, false );
 	}
 
 	/**
 	 * 获取所有更新源
 	 *
-	 * @return array
+	 * @return array<int, array<string, mixed>>
 	 */
 	public function get_sources(): array {
 		if ( null === $this->cached_sources ) {
-			$this->cached_sources = get_option( self::OPTION_SOURCES, [] );
+			$raw                  = get_option( self::OPTION_SOURCES, [] );
+			$this->cached_sources = is_array( $raw ) ? $raw : [];
 		}
 		return $this->cached_sources;
 	}
@@ -179,14 +166,13 @@ class Settings {
 	/**
 	 * 获取启用的更新源
 	 *
-	 * @return array
+	 * @return array<int, array<string, mixed>>
 	 */
 	public function get_enabled_sources(): array {
-		$sources = $this->get_sources();
 		return array_filter(
-			$sources,
-			function ( $source ) {
-				return ! empty( $source['enabled'] );
+			$this->get_sources(),
+			static function ( $source ): bool {
+				return is_array( $source ) && ! empty( $source['enabled'] );
 			}
 		);
 	}
@@ -194,13 +180,12 @@ class Settings {
 	/**
 	 * 获取单个更新源
 	 *
-	 * @param string $id 源 ID
-	 * @return array|null
+	 * @param string $id 源 ID.
+	 * @return array<string, mixed>|null
 	 */
 	public function get_source( string $id ): ?array {
-		$sources = $this->get_sources();
-		foreach ( $sources as $source ) {
-			if ( $source['id'] === $id ) {
+		foreach ( $this->get_sources() as $source ) {
+			if ( is_array( $source ) && ( $source['id'] ?? '' ) === $id ) {
 				return $source;
 			}
 		}
@@ -210,18 +195,15 @@ class Settings {
 	/**
 	 * 添加更新源
 	 *
-	 * @param array $source 源数据
+	 * @param array<string, mixed> $source 源数据.
 	 * @return bool
 	 */
 	public function add_source( array $source ): bool {
 		$sources = $this->get_sources();
-
-		// 生成唯一 ID
 		if ( empty( $source['id'] ) ) {
 			$source['id'] = 'source_' . wp_generate_uuid4();
 		}
 
-		// 设置默认值
 		$source = wp_parse_args(
 			$source,
 			[
@@ -238,82 +220,66 @@ class Settings {
 			]
 		);
 
-		$sources[] = $source;
-
-		return CredentialBoundary::guarded_write( $source, [], function () use ( $sources ): bool {
-			$this->cached_sources = $sources;
-			return update_option( self::OPTION_SOURCES, $sources, false );
-		} );
+		$sources[]            = $source;
+		$this->cached_sources = $sources;
+		return update_option( self::OPTION_SOURCES, $sources, false );
 	}
 
 	/**
 	 * 更新更新源
 	 *
-	 * @param string $id     源 ID
-	 * @param array  $data   更新数据
+	 * @param string               $id   源 ID.
+	 * @param array<string, mixed> $data 更新数据.
 	 * @return bool
 	 */
 	public function update_source( string $id, array $data ): bool {
 		$sources = $this->get_sources();
-
 		foreach ( $sources as $index => $source ) {
-			if ( $source['id'] === $id ) {
+			if ( is_array( $source ) && ( $source['id'] ?? '' ) === $id ) {
 				$sources[ $index ]    = wp_parse_args( $data, $source );
-				return CredentialBoundary::guarded_write( $data, $source, function () use ( $sources ): bool {
-					$this->cached_sources = $sources;
-					return update_option( self::OPTION_SOURCES, $sources, false );
-				} );
+				$this->cached_sources = $sources;
+				return update_option( self::OPTION_SOURCES, $sources, false );
 			}
 		}
-
 		return false;
 	}
 
 	/**
 	 * 删除更新源
 	 *
-	 * @param string $id 源 ID
+	 * @param string $id 源 ID.
 	 * @return bool
 	 */
 	public function delete_source( string $id ): bool {
 		$sources = $this->get_sources();
-
 		foreach ( $sources as $index => $source ) {
-			if ( $source['id'] === $id ) {
-				// 不允许删除预置源
+			if ( is_array( $source ) && ( $source['id'] ?? '' ) === $id ) {
 				if ( ! empty( $source['is_preset'] ) ) {
 					return false;
 				}
-
 				unset( $sources[ $index ] );
-				$sources = array_values( $sources ); // 重新索引
-				return CredentialBoundary::guarded_write( [], $source, function () use ( $sources ): bool {
-					$this->cached_sources = $sources;
-					return update_option( self::OPTION_SOURCES, $sources, false );
-				} );
+				$sources              = array_values( $sources );
+				$this->cached_sources = $sources;
+				return update_option( self::OPTION_SOURCES, $sources, false );
 			}
 		}
-
 		return false;
 	}
 
 	/**
-	 * 启用/禁用更新源
+	 * 启用或禁用更新源
 	 *
-	 * @param string $id      源 ID
-	 * @param bool   $enabled 是否启用
+	 * @param string $id      源 ID.
+	 * @param bool   $enabled 是否启用.
 	 * @return bool
 	 */
 	public function toggle_source( string $id, bool $enabled ): bool {
 		$sources = $this->get_sources();
 		foreach ( $sources as $index => $source ) {
-			if ( ( $source['id'] ?? '' ) === $id ) {
-				$updated = array_merge( $source, [ 'enabled' => $enabled ] );
-				$sources[ $index ] = $updated;
-				return CredentialBoundary::guarded_write( $updated, $enabled ? [] : $source, function () use ( $sources ): bool {
-					$this->cached_sources = $sources;
-					return update_option( self::OPTION_SOURCES, $sources, false );
-				} );
+			if ( is_array( $source ) && ( $source['id'] ?? '' ) === $id ) {
+				$sources[ $index ]    = array_merge( $source, [ 'enabled' => $enabled ] );
+				$this->cached_sources = $sources;
+				return update_option( self::OPTION_SOURCES, $sources, false );
 			}
 		}
 		return false;
@@ -322,7 +288,7 @@ class Settings {
 	/**
 	 * 获取 AI 设置
 	 *
-	 * @return array
+	 * @return array<string, mixed>
 	 */
 	public function get_ai_settings(): array {
 		return get_option(
@@ -339,19 +305,16 @@ class Settings {
 	/**
 	 * 更新 AI 设置
 	 *
-	 * @param array $settings AI 设置
+	 * @param array<string, mixed> $settings AI 设置.
 	 * @return bool
 	 */
 	public function update_ai_settings( array $settings ): bool {
-		$current = $this->get_ai_settings();
-		$merged  = wp_parse_args( $settings, $current );
+		$merged = wp_parse_args( $settings, $this->get_ai_settings() );
 		return update_option( self::OPTION_AI_SETTINGS, $merged, false );
 	}
 
 	/**
 	 * 是否启用调试模式
-	 *
-	 * @return bool
 	 */
 	public function is_debug(): bool {
 		return (bool) $this->get( 'debug_mode', false );
@@ -359,8 +322,6 @@ class Settings {
 
 	/**
 	 * 获取缓存 TTL
-	 *
-	 * @return int
 	 */
 	public function get_cache_ttl(): int {
 		return (int) $this->get( 'cache_ttl', 43200 );
@@ -368,8 +329,6 @@ class Settings {
 
 	/**
 	 * 获取请求超时时间
-	 *
-	 * @return int
 	 */
 	public function get_request_timeout(): int {
 		return (int) $this->get( 'request_timeout', 10 );

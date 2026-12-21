@@ -7,87 +7,28 @@
 
 namespace WPBridge\UpdateSource;
 
-// 防止直接访问
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
 /**
  * 更新源类型枚举
- * 所有源类型的统一定义，确保数据模型与处理器一致
  */
 class SourceType {
 
-	// === 基础类型（用户自定义源）===
-
-	/**
-	 * 标准 JSON API（Plugin Update Checker 格式）
-	 */
-	const JSON = 'json';
-
-	/**
-	 * GitHub Releases
-	 */
-	const GITHUB = 'github';
-
-	/**
-	 * GitLab Releases
-	 */
-	const GITLAB = 'gitlab';
-
-	/**
-	 * Gitee Releases（国内）
-	 */
-	const GITEE = 'gitee';
-
-	/**
-	 * 菲码源库
-	 */
-	const WENPAI_GIT = 'wenpai_git';
-
-	/**
-	 * 直接 ZIP URL
-	 */
-	const ZIP = 'zip';
-
-	// === 自托管服务器类型（预置源使用）===
-
-	/**
-	 * ArkPress（文派自托管，AspireCloud 分叉）
-	 */
-	const ARKPRESS = 'arkpress';
-
-	/**
-	 * AspireCloud
-	 */
-	const ASPIRECLOUD = 'aspirecloud';
-
-	/**
-	 * FAIR Package Manager
-	 */
-	const FAIR = 'fair';
-
-	/**
-	 * Plugin Update Checker 服务器
-	 */
-	const PUC = 'puc';
-
-	/**
-	 * WPBridge Server（商业插件桥接服务）
-	 */
+	const JSON          = 'json';
+	const GITHUB        = 'github';
+	const GITLAB        = 'gitlab';
+	const GITEE         = 'gitee';
+	const WENPAI_GIT    = 'wenpai_git';
+	const ZIP           = 'zip';
+	const ARKPRESS      = 'arkpress';
+	const ASPIRECLOUD   = 'aspirecloud';
+	const FAIR          = 'fair';
+	const PUC           = 'puc';
 	const BRIDGE_SERVER = 'bridge_server';
-	const HUB_SPOKE = 'hub_spoke';
+	const VENDOR        = 'vendor';
 
-	/**
-	 * 供应商（通过 VendorManager 桥接）
-	 */
-	const VENDOR = 'vendor';
-
-	// === 类型分组 ===
-
-	/**
-	 * Git 平台类型
-	 */
 	const GIT_TYPES = [
 		self::GITHUB,
 		self::GITLAB,
@@ -95,21 +36,14 @@ class SourceType {
 		self::WENPAI_GIT,
 	];
 
-	/**
-	 * 自托管服务器类型
-	 */
 	const SERVER_TYPES = [
 		self::ARKPRESS,
 		self::ASPIRECLOUD,
 		self::FAIR,
 		self::PUC,
 		self::BRIDGE_SERVER,
-		self::HUB_SPOKE,
 	];
 
-	/**
-	 * 所有类型
-	 */
 	const ALL_TYPES = [
 		self::JSON,
 		self::GITHUB,
@@ -122,15 +56,9 @@ class SourceType {
 		self::FAIR,
 		self::PUC,
 		self::BRIDGE_SERVER,
-		self::HUB_SPOKE,
 		self::VENDOR,
 	];
 
-	/**
-	 * 类型标签映射
-	 *
-	 * @return array
-	 */
 	public static function get_labels(): array {
 		return [
 			self::JSON          => __( 'JSON API', 'wpbridge' ),
@@ -144,58 +72,27 @@ class SourceType {
 			self::FAIR          => __( 'FAIR', 'wpbridge' ),
 			self::PUC           => __( 'PUC Server', 'wpbridge' ),
 			self::BRIDGE_SERVER => __( 'Bridge Server', 'wpbridge' ),
-			self::HUB_SPOKE     => __( 'WPBridge Hub', 'wpbridge' ),
-			self::VENDOR        => __( '供应商', 'wpbridge' ),
+			self::VENDOR        => __( '授权商城', 'wpbridge' ),
 		];
 	}
 
-	/**
-	 * 获取类型标签
-	 *
-	 * @param string $type 类型
-	 * @return string
-	 */
 	public static function get_label( string $type ): string {
 		$labels = self::get_labels();
 		return $labels[ $type ] ?? $type;
 	}
 
-	/**
-	 * 检查类型是否有效
-	 *
-	 * @param string $type 类型
-	 * @return bool
-	 */
 	public static function is_valid( string $type ): bool {
 		return in_array( $type, self::ALL_TYPES, true );
 	}
 
-	/**
-	 * 检查是否是 Git 类型
-	 *
-	 * @param string $type 类型
-	 * @return bool
-	 */
 	public static function is_git_type( string $type ): bool {
 		return in_array( $type, self::GIT_TYPES, true );
 	}
 
-	/**
-	 * 检查是否是服务器类型
-	 *
-	 * @param string $type 类型
-	 * @return bool
-	 */
 	public static function is_server_type( string $type ): bool {
 		return in_array( $type, self::SERVER_TYPES, true );
 	}
 
-	/**
-	 * 获取处理器类名
-	 *
-	 * @param string $type 类型
-	 * @return string|null
-	 */
 	public static function get_handler_class( string $type ): ?string {
 		$handlers = [
 			self::JSON          => 'WPBridge\\UpdateSource\\Handlers\\JsonHandler',
@@ -209,7 +106,6 @@ class SourceType {
 			self::FAIR          => 'WPBridge\\UpdateSource\\Handlers\\FairHandler',
 			self::PUC           => 'WPBridge\\UpdateSource\\Handlers\\PUCHandler',
 			self::BRIDGE_SERVER => 'WPBridge\\UpdateSource\\Handlers\\BridgeServerHandler',
-			self::HUB_SPOKE     => 'WPBridge\\UpdateSource\\Handlers\\HubSpokeHandler',
 			self::VENDOR        => 'WPBridge\\UpdateSource\\Handlers\\VendorHandler',
 		];
 
