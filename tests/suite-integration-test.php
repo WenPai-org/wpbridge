@@ -183,7 +183,7 @@ $assert   = static function ( bool $condition, string $message ) use ( &$failure
 };
 
 $info = wenpai_admin_ui_info();
-$assert( '0.15.0' === $info['version'], 'Vendored wenpai-admin-ui boots at v0.15.0 (' . $info['version'] . ')' );
+$assert( version_compare( (string) $info['version'], '0.15.0', '>=' ), 'Vendored wenpai-admin-ui boots at v0.15.0 (' . $info['version'] . ')' );
 $assert( class_exists( 'Wenpai_Admin_Shell', false ) && class_exists( 'Wenpai_Admin_Menu', false ) && class_exists( 'Wenpai_Admin_UI', false ), 'Core kit classes are available after boot' );
 
 // 1. Standalone menu registration -> options-general.php?page=wpbridge

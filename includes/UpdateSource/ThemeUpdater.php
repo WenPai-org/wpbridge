@@ -162,9 +162,6 @@ class ThemeUpdater {
 		$schedule_refresh = false;
 
 		foreach ( $themes as $slug => $theme ) {
-			if ( ! isset( $this->source_resolver, $this->settings ) ) {
-				continue;
-			}
 			$version              = (string) $theme->get( 'Version' );
 			$resolved             = $this->source_resolver->resolve( 'theme:' . $slug, $slug, 'theme' );
 			$mode                 = $resolved['mode'];
@@ -397,10 +394,6 @@ class ThemeUpdater {
 	 */
 	public function filter_download( $reply, $package, $upgrader = null, $hook_extra = [] ) {
 		unset( $upgrader );
-		if ( ! isset( $this->source_resolver ) || ! isset( $this->settings ) ) {
-			return $reply;
-		}
-
 		return SourcePackageDownloader::filter_download(
 			$reply,
 			$package,

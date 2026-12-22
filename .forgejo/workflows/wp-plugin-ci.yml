@@ -19,7 +19,7 @@ jobs:
           parallel-lint --exclude vendor --exclude node_modules .
 
       - name: Install locked development gates
-        run: composer install --no-interaction --prefer-source --no-progress
+        run: composer install --no-interaction --prefer-dist --no-progress
 
       - name: PHPCS 发布安全与兼容门
         run: vendor/bin/phpcs --standard=phpcs.release.xml.dist --report=full .
