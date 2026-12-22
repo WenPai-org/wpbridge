@@ -13,6 +13,7 @@ use WPBridge\Admin\SourceAjaxController;
 use WPBridge\Admin\SuiteIntegration;
 use WPBridge\Admin\VendorAdmin;
 use WPBridge\Admin\VendorPackageInstaller;
+use WPBridge\API\Abilities;
 use WPBridge\API\RestController;
 use WPBridge\Commercial\AutoMatcher;
 use WPBridge\Commercial\CommercialManager;
@@ -137,6 +138,7 @@ class Plugin {
 		add_action( 'init', [ $this, 'init_updaters' ] );
 
 		SuiteIntegration::init();
+		Abilities::register_hooks();
 
 		if ( is_admin() ) {
 			$this->init_admin();

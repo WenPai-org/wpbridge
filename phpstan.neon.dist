@@ -4,6 +4,9 @@ includes:
 parameters:
     bootstrapFiles:
         - tests/phpstan/phpstan-bootstrap.php
+    scanDirectories:
+        - lib/wenpai-admin-ui/php
+        - lib/wenpai-admin-ui/core
     scanFiles:
         - tests/phpstan/phpstan-wp-cli-stubs.php
     level: 3
@@ -22,3 +25,7 @@ parameters:
     ignoreErrors: []
     checkUninitializedProperties: true
     checkMissingCallableSignature: true
+
+    tmpDir: /tmp/wpbridge-phpstan
+    parallel:
+        maximumNumberOfProcesses: 1
