@@ -184,8 +184,8 @@ final class SuiteIntegration {
 		$defaults = [
 			'brand'        => __( '文派云桥', 'wpbridge' ),
 			'plugin_name'  => 'WPBridge',
-			'homepage_url' => 'https://wpcy.com/wpbridge',
-			'docs_url'     => 'https://wpcy.com/docs/wpbridge',
+			'homepage_url' => 'https://wpcy.com/bridge',
+			'docs_url'     => 'https://wpcy.com/document',
 			'feedback_url' => 'https://wpcy.com/support',
 			'whitelabel'   => false,
 			'hide_links'   => false,
