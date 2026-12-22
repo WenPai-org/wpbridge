@@ -58,7 +58,7 @@ trap 'rm -rf "$tmp"' EXIT
 
 mkdir -p "$tmp/source" "$tmp/build/$slug" "$output_dir"
 output_dir="$(cd "$output_dir" && pwd)"
-git archive HEAD | tar -x -C "$tmp/source"
+git archive --format=tar HEAD | python3 -c "import sys, tarfile; tarfile.open(fileobj=sys.stdin.buffer, mode='r|').extractall(sys.argv[1])" "$tmp/source"
 
 rsync -a   --exclude=".git"   --exclude=".github"   --exclude=".tushuo"   --exclude=".distignore"   --exclude=".forgejo"   --exclude=".gitignore"   --exclude=".gitleaks.toml"   --exclude=".wp-env.json"   --exclude=".gitattributes"   --exclude=".editorconfig"   --exclude=".env*"   --exclude=".agent"   --exclude=".vscode"   --exclude="node_modules"   --exclude="vendor"   --exclude="tests"   --exclude="docs"   --exclude="examples"   --exclude="backups"   --exclude="deploy.sh"   --exclude="lib/plugin-update-checker"   --exclude="lib/updatepulse-updater"   --exclude="phpunit.xml*"   --exclude="phpcs*.xml*"   --exclude="phpstan.neon*"   --exclude="composer.json"   --exclude="composer.lock"   --exclude="package.json"   --exclude="package-lock.json"   --exclude="Gruntfile.js"   --exclude="webpack.config.js"   --exclude="playwright.config.js"   --exclude="*.md"   --exclude="Makefile"   "$tmp/source/" "$tmp/build/$slug/"
 
