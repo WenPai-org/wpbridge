@@ -20,8 +20,11 @@ $pot          = (string) file_get_contents( $root . '/languages/wpbridge.pot' );
 $package      = json_decode( (string) file_get_contents( $root . '/package.json' ), true );
 $package_lock = json_decode( (string) file_get_contents( $root . '/package-lock.json' ), true );
 
+preg_match( '/^ \* Plugin Name:\s*(.+)$/m', $main, $plugin_name_match );
 preg_match( '/^ \* Version:\s*(\S+)/m', $main, $header_match );
 preg_match( "/define\( 'WPBRIDGE_VERSION', '([^']+)' \)/", $main, $constant_match );
+preg_match( '/^ \* Text Domain:\s*(\S+)/m', $main, $text_domain_match );
+preg_match( '/^ \* Domain Path:\s*(\S+)/m', $main, $domain_path_match );
 preg_match( '/^ \* Requires at least:\s*(\S+)/m', $main, $requires_wp_match );
 preg_match( '/^ \* Tested up to:\s*(\S+)/m', $main, $plugin_tested_match );
 preg_match( '/^ \* Requires PHP:\s*(\S+)/m', $main, $requires_php_match );
@@ -31,15 +34,24 @@ preg_match( '/^Requires at least:\s*(\S+)/m', $readme, $readme_wp_match );
 preg_match( '/^Requires PHP:\s*(\S+)/m', $readme, $readme_php_match );
 preg_match( '/^Tested up to:\s*(\S+)/m', $readme, $tested_match );
 
-$version = $header_match[1] ?? null;
+$plugin_name = trim( (string) ( $plugin_name_match[1] ?? '' ) );
+$version     = $header_match[1] ?? null;
+$assert( '文派云桥' === $plugin_name, 'Plugin header uses pure Chinese Plugin Name 文派云桥' );
 $assert( null !== $version, 'Plugin header version is present' );
+$assert( '1.4.0' === $version && version_compare( $version, '1.3.0', '>' ), 'Plugin candidate version is 1.4.0 and strictly greater than live 1.3.0' );
 $assert( $version === ( $constant_match[1] ?? null ), 'Plugin header and runtime constant versions match' );
 $assert( $version === ( $package['version'] ?? null ), 'Plugin and npm metadata versions match' );
 $assert( $version === ( $package_lock['version'] ?? null ), 'Plugin and npm lockfile versions match' );
 $assert( $version === ( $package_lock['packages']['']['version'] ?? null ), 'Plugin and npm root package lock versions match' );
 $assert( $version === ( $stable_match[1] ?? null ), 'Plugin header and readme stable tag match' );
+$assert( $version === ( $constant_match[1] ?? null ) && $version === ( $stable_match[1] ?? null ), 'Three-way version parity holds across wpbridge.php header, WPBRIDGE_VERSION, and readme.txt Stable tag' );
 $assert( false !== strpos( $readme, '= ' . $version . ' =' ), 'Readme contains a changelog section for the candidate version' );
-$assert( false !== strpos( $pot, 'Project-Id-Version: WPBridge ' . $version ), 'Translation template version matches the candidate' );
+$assert( 'wpbridge' === ( $text_domain_match[1] ?? null ) && '/languages' === ( $domain_path_match[1] ?? null ), 'Plugin header declares Text Domain wpbridge and Domain Path /languages' );
+$assert( false !== strpos( $pot, 'Project-Id-Version: ' . $plugin_name . ' ' . $version ), 'Translation template Project-Id-Version matches Plugin Name and candidate version' );
+$assert( false !== strpos( $pot, 'X-Domain: wpbridge' ), 'Translation template declares X-Domain wpbridge' );
+$pot_msgid_total = preg_match_all( '/^msgid "/m', $pot );
+$pot_entries     = is_int( $pot_msgid_total ) && $pot_msgid_total > 0 ? $pot_msgid_total - 1 : 0;
+$assert( '' !== trim( $pot ) && $pot_entries >= 500, 'Translation template languages/wpbridge.pot is non-empty and covers full codebase (' . $pot_entries . ' msgids)' );
 $assert( 'GPL-2.0-or-later' === ( $package['license'] ?? null ), 'npm metadata uses the plugin GPL license' );
 
 $assert( '5.9' === ( $requires_wp_match[1] ?? null ), 'Plugin minimum WordPress version is 5.9' );
