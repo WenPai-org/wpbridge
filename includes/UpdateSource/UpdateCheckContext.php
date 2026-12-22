@@ -94,7 +94,7 @@ class UpdateCheckContext {
 	 * @return bool
 	 */
 	public static function has_force_check_flag(): bool {
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.NonceVerification.Missing -- 只读路由提示：用于识别核心 update-core.php?force-check=1 显式检查更新请求.
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- 只读路由提示：紧随下方即执行 wp_unslash + sanitize_text_field（保留非 WP 单测兼容）.
 		$raw = $_GET['force-check'] ?? $_POST['force-check'] ?? '';
 		if ( ! is_scalar( $raw ) ) {
 			return false;
@@ -295,6 +295,7 @@ class UpdateCheckContext {
 		if ( is_string( $pagenow ) && '' !== $pagenow ) {
 			return basename( $pagenow );
 		}
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- 紧随下方即执行 wp_unslash + sanitize_text_field + basename（保留非 WP 单测兼容）.
 		$raw_script = $_SERVER['SCRIPT_NAME'] ?? $_SERVER['PHP_SELF'] ?? '';
 		if ( ! is_string( $raw_script ) || '' === $raw_script ) {
 			return '';
@@ -314,7 +315,7 @@ class UpdateCheckContext {
 	 * @return string
 	 */
 	private static function current_request_action(): string {
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.NonceVerification.Missing -- 只读路由提示：仅用于匹配允许同步检查更新的白名单 action 名.
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- 只读路由提示：紧随下方即执行 wp_unslash + sanitize_key（保留非 WP 单测兼容）.
 		$raw = $_GET['action'] ?? $_POST['action'] ?? '';
 		if ( ! is_scalar( $raw ) ) {
 			return '';

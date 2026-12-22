@@ -137,7 +137,7 @@ class PluginUpdater {
 
 		foreach ( $plugins as $plugin_file => $plugin_data ) {
 			// WPBridge 自身的更新只交给 WPBridge_Updater（带签名策略），这里不碰它的 offer 和完整性记录.
-			if ( $this->is_self_plugin( $plugin_file ) || ! isset( $this->source_resolver, $this->settings ) ) {
+			if ( $this->is_self_plugin( $plugin_file ) ) {
 				continue;
 			}
 
@@ -377,10 +377,6 @@ class PluginUpdater {
 		}
 		$path = (string) wp_parse_url( $package, PHP_URL_PATH );
 		if ( preg_match( '#/([a-z0-9][a-z0-9_-]{0,99})(?:/package|(?:-v?\d+\.\d+.*)?\.zip)?/?$#i', $path, $m ) && $this->is_self_plugin( strtolower( $m[1] ) ) ) {
-			return $reply;
-		}
-
-		if ( ! isset( $this->source_resolver ) || ! isset( $this->settings ) ) {
 			return $reply;
 		}
 
