@@ -104,10 +104,11 @@ class Settings {
 	 */
 	public function get_all(): array {
 		if ( null === $this->cached_settings ) {
-			$this->cached_settings = wp_parse_args(
-				get_option( self::OPTION_SETTINGS, [] ),
-				$this->defaults
-			);
+			$raw                   = get_option( self::OPTION_SETTINGS, [] );
+			$local                 = is_array( $raw ) ? $raw : [];
+			$this->cached_settings = class_exists( MultisiteStore::class )
+				? MultisiteStore::resolve_effective_settings( $local )
+				: wp_parse_args( $local, $this->defaults );
 		}
 		return $this->cached_settings;
 	}

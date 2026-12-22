@@ -124,6 +124,9 @@ class AdminPage {
 	}
 
 	public function add_menu(): void {
+		if ( class_exists( '\WPBridge\Core\MultisiteStore' ) && \WPBridge\Core\MultisiteStore::should_hide_menu_for_current_site() ) {
+			return;
+		}
 		$display     = SuiteIntegration::display();
 		$naming_mode = function_exists( 'apply_filters' )
 			? (string) apply_filters( 'wenpai_admin_menu_naming_mode', 'brand' ) // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound

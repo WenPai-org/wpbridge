@@ -45,9 +45,9 @@ final class SuiteIntegration {
 			return;
 		}
 
-		add_filter( 'wenpai_site_diagnostics', [ __CLASS__, 'filter_site_diagnostics' ] );
-		add_filter( 'wenpai_admin_ui_site_diagnostics', [ __CLASS__, 'filter_site_diagnostics' ] );
-		add_filter( 'wpcy_service_status', [ __CLASS__, 'filter_service_status' ], 10, 2 );
+		add_filter( 'wenpai_site_diagnostics', [ __CLASS__, 'filter_site_diagnostics' ], 15 );
+		add_filter( 'wenpai_admin_ui_site_diagnostics', [ __CLASS__, 'filter_site_diagnostics' ], 15 );
+		add_filter( 'wpcy_service_status', [ __CLASS__, 'filter_service_status' ], 15, 2 );
 		add_filter( 'wpbridge_site_summary', [ __CLASS__, 'filter_site_summary' ] );
 
 		self::$initialized = true;
@@ -399,6 +399,7 @@ final class SuiteIntegration {
 		if ( ! is_array( $entries ) ) {
 			$entries = [];
 		}
+		$ms_meta = isset( $entries['wpbridge']['multisite'] ) && is_array( $entries['wpbridge']['multisite'] ) ? $entries['wpbridge']['multisite'] : null;
 
 		$snapshot = self::collect_channel_snapshot();
 		$display  = self::display();
@@ -410,6 +411,9 @@ final class SuiteIntegration {
 			'version'     => $snapshot['version'],
 			'summary'     => $snapshot['summary'],
 		];
+		if ( null !== $ms_meta ) {
+			$entries['wpbridge']['multisite'] = $ms_meta;
+		}
 
 		return $entries;
 	}

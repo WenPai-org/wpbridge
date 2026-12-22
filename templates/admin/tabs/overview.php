@@ -206,6 +206,7 @@ $wpbridge_tier_icons = [
 	// 全站扩展来源分布（纯细线分隔，零卡套卡嵌套，点击任意分桶直达插件筛选）.
 	\Wenpai_Admin_UI::card_open(
 		[
+			'attrs'             => [ 'id' => 'wpbridge-overview-distribution' ],
 			'title'             => __( '全站扩展来源分布', 'wpbridge' ),
 			'icon'              => 'cloud',
 			'tip'               => __( '扫描全站插件与主题的 Update URI 声明、商业商城匹配与自定义绑定，点击任意来源可直接筛选。', 'wpbridge' ),
