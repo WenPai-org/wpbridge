@@ -95,6 +95,9 @@ $assert( false === strpos( $release_workflow, 'DEPLOY_HOST' ) && false === strpo
 $assert( false === strpos( $release_workflow, 'ssh-keyscan' ) && false === strpos( $release_workflow, 'post-release composer repair' ), 'Release workflow cannot perform target-site repair or SSH deployment' );
 
 $updater = (string) file_get_contents( $root . '/includes/class-wenpai-updater.php' );
+foreach ( glob( $root . '/includes/Updater/*.php' ) ?: array() as $updater_trait_file ) {
+	$updater .= "\n" . (string) file_get_contents( $updater_trait_file );
+}
 $assert( false !== strpos( $updater, 'version_compare( $new_version, $this->version' ), 'Self-updater rejects downgrade and same-version responses' );
 $assert( false !== strpos( $updater, 'wp_parse_url( $package, PHP_URL_SCHEME )' ), 'Self-updater rejects non-HTTPS packages' );
 
