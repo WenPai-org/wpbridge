@@ -127,11 +127,12 @@ foreach ( $wpbridge_diag_items as $wpbridge_ditem ) {
 			'items'     => $wpbridge_diag_items,
 			'copy_text' => implode( "\n", $wpbridge_copy_lines ),
 		],
+		'telemetry_opt_in' => class_exists( '\WPBridge\Core\Telemetry' ) ? \WPBridge\Core\Telemetry::help_page_config( $wpbridge_display ) : null,
 	]
 );
 
 if ( method_exists( '\Wenpai_Admin_UI', 'affiliated_plugins' ) ) {
-	echo '<div class="wpbridge-affiliated-wrap">';
+	echo '<div class="wpbridge-affiliated-wrap" id="wpbridge-affiliated-synergy">';
 	\Wenpai_Admin_UI::affiliated_plugins(
 		[
 			'current_slug'    => 'wpbridge',

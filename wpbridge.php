@@ -167,10 +167,16 @@ new \WPBridge_Updater( WPBRIDGE_BASENAME, WPBRIDGE_VERSION );
 
 // 启动插件.
 add_action( 'plugins_loaded', static function (): void {
+	Core\MultisiteStore::init();
+	( new Admin\MultisiteUI() )->init();
+	Core\Telemetry::init();
+	Core\Telemetry::register_suite();
 	wpbridge_init();
 } );
 
 // 注册 WP-CLI 命令.
 if ( defined( 'WP_CLI' ) && WP_CLI ) {
 	\WP_CLI::add_command( 'bridge', CLI\BridgeCommand::class );
+	\WP_CLI::add_command( 'wpbridge demo', Demo\DemoCliCommand::class );
+	\WP_CLI::add_command( 'bridge demo', Demo\DemoCliCommand::class );
 }

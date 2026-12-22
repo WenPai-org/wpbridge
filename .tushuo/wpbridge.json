@@ -1,0 +1,158 @@
+{
+  "name": "wpbridge",
+  "title": "文派云桥（WPBridge）更新源路由与快照回退教程",
+  "plugin": "wpbridge",
+  "preset": "tutorial",
+  "wpAdminPath": "options-general.php?page=wpbridge&tab=overview",
+  "readyWait": 800,
+  "setup": [
+    {
+      "waitFor": ".wenpai-app",
+      "timeout": 10000
+    }
+  ],
+  "shots": [
+    {
+      "name": "overview",
+      "title": "查看全站扩展来源分布与待升级回退快照总览",
+      "caption": "进入文派云桥概览页，直观查看文派开源通道、商业商城与官方库的分布占比，以及待升级队列和本地回退快照。",
+      "do": [
+        {
+          "waitFor": "#wpbridge-overview-distribution",
+          "timeout": 10000
+        }
+      ],
+      "marks": [
+        {
+          "n": 1,
+          "sel": ".wenpai-page-head",
+          "label": "一键清除元数据缓存或立即检查全站扩展更新"
+        },
+        {
+          "n": 2,
+          "sel": "#wpbridge-overview-distribution",
+          "label": "点击任意来源分桶直达扩展筛选列表"
+        },
+        {
+          "n": 3,
+          "sel": ".wenpai-app section.card",
+          "label": "查看升级队列、自动快照回退与四级路由链路"
+        }
+      ]
+    },
+    {
+      "name": "sources",
+      "title": "管理授权商业商城与开源主备路由通道",
+      "caption": "切换至更新源页签，绑定已购商业商城账号同步正版更新，并核验文派开源核心通道与 FAIR 联邦备用源状态。",
+      "wpAdminPath": "options-general.php?page=wpbridge&tab=sources",
+      "do": [
+        {
+          "waitFor": "#wpbridge-commercial-malls",
+          "timeout": 10000
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "marks": [
+        {
+          "n": 1,
+          "sel": "#wpbridge-commercial-malls",
+          "label": "连接已购插件与主题的授权商业商城"
+        },
+        {
+          "n": 2,
+          "sel": "#wpbridge-open-sources",
+          "label": "核验文派开源核心主通道与 FAIR 联邦源连通性"
+        },
+        {
+          "n": 3,
+          "sel": "#wpbridge-src-sw-fair",
+          "label": "联动文派叶子后按需启用 FAIR 联邦备用源"
+        }
+      ],
+      "masks": [
+        {
+          "sel": "input[type=\"password\"]",
+          "style": "blur"
+        },
+        {
+          "sel": "input[type=\"email\"]",
+          "style": "blur"
+        },
+        {
+          "sel": "#wpbridge-source-auth-token",
+          "style": "blur"
+        },
+        {
+          "sel": "#wpbridge-source-api-url",
+          "style": "blur"
+        }
+      ]
+    },
+    {
+      "name": "projects",
+      "title": "按扩展分流更新来源、锁定版本与一键回退",
+      "caption": "进入插件与主题页签，支持按来源快速筛选、多选批量切换更新源，或对关键扩展固定当前版本。",
+      "wpAdminPath": "options-general.php?page=wpbridge&tab=projects",
+      "do": [
+        {
+          "waitFor": "#wpbridge-ext-filter-sel",
+          "timeout": 10000
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "marks": [
+        {
+          "n": 1,
+          "sel": "#wpbridge-ext-filter-sel",
+          "label": "按更新通道、版本锁定或暂停状态筛选扩展"
+        },
+        {
+          "n": 2,
+          "sel": "#wpbridge-ext-search",
+          "label": "按扩展名称、目录或来源关键字实时检索"
+        },
+        {
+          "n": 3,
+          "sel": ".wenpai-app .wenpai-stack",
+          "label": "单行或批量指定更新来源并管理升级前快照"
+        }
+      ]
+    },
+    {
+      "name": "help-and-privacy",
+      "title": "环境诊断、匿名统计开关与文派生态协同",
+      "caption": "在帮助与支持页签，匿名使用情况统计默认关闭且绝不上传任何商城授权凭据；可一键复制脱敏诊断摘要。",
+      "wpAdminPath": "options-general.php?page=wpbridge&tab=help",
+      "do": [
+        {
+          "waitFor": "[data-wenpai-telemetry-card=\"1\"]",
+          "timeout": 10000
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "marks": [
+        {
+          "n": 1,
+          "sel": "[data-wenpai-telemetry-card=\"1\"]",
+          "label": "按需开启或保持关闭匿名统计（默认关闭、零凭据与个人数据）"
+        },
+        {
+          "n": 2,
+          "sel": "#wpbridge-affiliated-synergy",
+          "label": "查看与文派叶子及文派小蜜蜂的生态协同状态"
+        },
+        {
+          "n": 3,
+          "sel": ".wenpai-footer a[href*=\"wpcy.com\"], footer a[href*=\"wpcy.com\"]",
+          "label": "访问文派官方文档与技术支持"
+        }
+      ]
+    }
+  ]
+}

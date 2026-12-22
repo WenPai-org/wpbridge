@@ -22,6 +22,7 @@ FORBIDDEN_PREFIXES = (
     "scripts/",
     ".forgejo/",
     ".github/",
+    ".tushuo/",
     "node_modules/",
     "vendor/",
 )

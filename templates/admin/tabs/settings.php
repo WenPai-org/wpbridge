@@ -63,6 +63,9 @@ if ( ! in_array( $wpbridge_section, [ 'general', 'backup', 'diagnostics' ], true
 
 	<?php if ( 'general' === $wpbridge_section ) : ?>
 		<?php
+		if ( class_exists( '\WPBridge\Admin\MultisiteUI' ) ) {
+			\WPBridge\Admin\MultisiteUI::render_scope_banner( false );
+		}
 		\Wenpai_Admin_UI::card_open(
 			[
 				'title' => __( '更新与安全策略', 'wpbridge' ),
@@ -86,7 +89,7 @@ if ( ! in_array( $wpbridge_section, [ 'general', 'backup', 'diagnostics' ], true
 			\Wenpai_Admin_UI::row(
 				[
 					'icon'         => 'shield-check',
-					'title'        => __( '安装包签名校验', 'wpbridge' ),
+					'title_html'   => esc_html__( '安装包签名校验', 'wpbridge' ) . ( class_exists( '\\WPBridge\\Admin\\MultisiteUI' ) ? \WPBridge\Admin\MultisiteUI::provenance_badge_html( 'signature_verification' ) : '' ),
 					'title_id'     => 'wpbridge-lbl-sig',
 					'tip'          => __( '安装前校验远端发布的数字签名与文件完整性，防止下载包被篡改。', 'wpbridge' ),
 					'control_html' => \Wenpai_Admin_Settings::switch_html(

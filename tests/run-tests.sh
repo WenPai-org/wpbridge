@@ -50,6 +50,7 @@ run "WenPai Admin UI 4.0 & ecosystem suite integration" "$PHP_BIN" "$SODIUM_PREP
 run "WenPai Admin UI v0.15.0 redesign & decoupled mall contracts" "$PHP_BIN" "$SODIUM_PREPEND" tests/admin-ui-v015-redesign-test.php
 run "Wave C5 routine admin_init zero-sync-HTTP & non-Cron zero-retry contracts" "$PHP_BIN" "$SODIUM_PREPEND" tests/wave-c5-async-updater-test.php
 run "WP 6.9+ Core Abilities and EcoServiceGuard contracts" "$PHP_BIN" "$SODIUM_PREPEND" tests/abilities-status-test.php
+run "Golden Template v0.16.2 Multisite, Telemetry, Demo & Tushuo contracts" "$PHP_BIN" "$SODIUM_PREPEND" tests/unit-golden-template-v0162.php
 
 if (( failures > 0 )); then
   echo "Test groups failed: ${failures}"

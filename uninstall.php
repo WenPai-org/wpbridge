@@ -29,6 +29,10 @@ function wpbridge_uninstall_site(): void {
 	wp_clear_scheduled_hook( 'wpbridge_automatch_scan' );
 	wp_clear_scheduled_hook( 'wpbridge_async_check_updates' );
 	wp_clear_scheduled_hook( 'wpbridge_async_check_theme_updates' );
+	wp_clear_scheduled_hook( 'wenpai_core_usage_beacon_wpbridge' );
+	foreach ( [ 'wenpai_eco_services_wpbridge', '_wpbridge_demo_backup', '_wpbridge_demo_state', '_wpbridge_demo_seeded_at' ] as $extra_key ) {
+		delete_option( $extra_key );
+	}
 }
 
 if ( is_multisite() ) {
@@ -51,6 +55,8 @@ if ( is_multisite() ) {
 			)
 		);
 	}
+	delete_site_option( 'wenpai_eco_services_wpbridge' );
+	delete_site_option( 'wenpai_core_hide_subsite_menu_wpbridge' );
 } else {
 	wpbridge_uninstall_site();
 }

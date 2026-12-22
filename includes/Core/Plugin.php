@@ -464,7 +464,7 @@ class Plugin {
 
 	public static function deactivate(): void {
 		self::clear_all_cache();
-		foreach ( [ 'wpbridge_update_sources', 'wpbridge_automatch_scan', 'wpbridge_async_check_updates', 'wpbridge_async_check_theme_updates' ] as $hook ) {
+		foreach ( [ 'wpbridge_update_sources', 'wpbridge_automatch_scan', 'wpbridge_async_check_updates', 'wpbridge_async_check_theme_updates', 'wenpai_core_usage_beacon_wpbridge' ] as $hook ) {
 			wp_clear_scheduled_hook( $hook );
 		}
 	}
