@@ -39,7 +39,10 @@ $markdown = $method->invoke( $updater, '[safe](https://example.com) [bad](javasc
 $assert( false !== strpos( $markdown, 'https://example.com' ), 'HTTPS changelog links remain available' );
 $assert( false === stripos( $markdown, 'href="javascript:' ), 'Unsafe changelog link protocols are removed' );
 
-$source = file_get_contents( dirname( __DIR__ ) . '/includes/class-wenpai-updater.php' );
+$source = (string) file_get_contents( dirname( __DIR__ ) . '/includes/class-wenpai-updater.php' );
+foreach ( glob( dirname( __DIR__ ) . '/includes/Updater/*.php' ) ?: array() as $trait_file ) {
+	$source .= "\n" . (string) file_get_contents( $trait_file );
+}
 $assert( false === strpos( $source, 'str_starts_with(' ), 'Updater does not call PHP 8-only str_starts_with' );
 $assert( false !== strpos( $source, "\$plugin_data['Version']" ) && false !== strpos( $source, '$disk_version !== $this->version' ), 'Updater rejects stale in-memory version transitions before network access' );
 $assert( false !== strpos( $source, 'class_exists( \'\\\\WPBridge\\\\Security\\\\SafeHttpClient\' )' ), 'Updater fails closed when its transition-time HTTP dependency is unavailable' );
