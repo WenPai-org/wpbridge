@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "slug": "wpbridge",
+  "name_zh": "文派云桥",
+  "name_en": "WPBridge",
+  "tagline_zh": "统一管理 WordPress 开源更新源与商业商城授权更新，支持按扩展分流与升级前快照回退。",
+  "tier": "A",
+  "brand_style": "wenpai",
+  "channel": "wenpai",
+  "multisite_profile": "M1",
+  "lifecycle": "active",
+  "version": "1.4.0",
+  "requires_wp": "5.9",
+  "tested_wp": "7.2",
+  "requires_php": "7.4",
+  "urls": {
+    "home": "https://wpcy.com/bridge",
+    "docs": "https://wpcy.com/document",
+    "support": "https://meta.cyberforums.com/new-topic?category_id=2&tags=wpbridge"
+  },
+  "affiliated_plugins": [
+    "wp-china-yes",
+    "wpmind",
+    "wpslug"
+  ],
+  "include_paths": [
+    "wpbridge.php",
+    "uninstall.php",
+    "readme.txt",
+    "LICENSE",
+    "assets",
+    "includes",
+    "languages",
+    "lib",
+    "templates"
+  ]
+}
