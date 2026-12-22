@@ -321,7 +321,7 @@ final class MultisiteUI {
 				'icon'  => 'layers',
 			]
 		);
-		echo \Wenpai_Admin_UI::row_html( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped inside Wenpai_Admin_UI::row_html().
+		$enable_row = \Wenpai_Admin_UI::row_html(
 			[
 				'icon'         => 'shield-check',
 				'icon_style'   => 'bare',
@@ -331,6 +331,7 @@ final class MultisiteUI {
 					. '<input type="checkbox" id="wpbridge_network_enabled" name="wpbridge_network_enabled" value="1"' . checked( $net_enabled, true, false ) . ' />',
 			]
 		);
+		echo $enable_row; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped inside Wenpai_Admin_UI::row_html().
 		if ( method_exists( '\Wenpai_Admin_UI', 'network_hide_subsite_menu_row' ) ) {
 			\Wenpai_Admin_UI::network_hide_subsite_menu_row(
 				[
@@ -352,7 +353,7 @@ final class MultisiteUI {
 			'fallback_enabled'       => [ __( '通道故障自动回退', 'wpbridge' ), defined( 'WPBRIDGE_FALLBACK_ENABLED' ) ],
 			'debug_mode'             => [ __( '调试日志记录', 'wpbridge' ), defined( 'WPBRIDGE_DEBUG_MODE' ) ],
 		] as $field_key => $meta ) {
-			echo \Wenpai_Admin_UI::row_html( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped inside Wenpai_Admin_UI::row_html().
+			$policy_row = \Wenpai_Admin_UI::row_html(
 				[
 					'title'        => $meta[0],
 					'control_html' => '<input type="hidden" name="wpbridge_net[' . esc_attr( $field_key ) . ']" value="0" />'
@@ -360,14 +361,16 @@ final class MultisiteUI {
 						. self::network_lock_toggle_html( $field_key, (bool) $meta[1] ),
 				]
 			);
+			echo $policy_row; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped inside Wenpai_Admin_UI::row_html().
 		}
-		echo \Wenpai_Admin_UI::row_html( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped inside Wenpai_Admin_UI::row_html().
+		$timeout_row = \Wenpai_Admin_UI::row_html(
 			[
 				'title'        => __( '远端请求超时阈值（秒）', 'wpbridge' ),
 				'control_html' => '<input type="number" name="wpbridge_net[request_timeout]" min="5" max="60" value="' . esc_attr( (string) (int) $net['request_timeout'] ) . '" class="small-text" /> '
 					. self::network_lock_toggle_html( 'request_timeout', defined( 'WPBRIDGE_REQUEST_TIMEOUT' ) ),
 			]
 		);
+		echo $timeout_row; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped inside Wenpai_Admin_UI::row_html().
 		\Wenpai_Admin_UI::card_close();
 
 		\Wenpai_Admin_UI::savebar(
