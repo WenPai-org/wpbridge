@@ -54,7 +54,7 @@ $pot_entries     = is_int( $pot_msgid_total ) && $pot_msgid_total > 0 ? $pot_msg
 $assert( '' !== trim( $pot ) && $pot_entries >= 500, 'Translation template languages/wpbridge.pot is non-empty and covers full codebase (' . $pot_entries . ' msgids)' );
 $assert( 'GPL-2.0-or-later' === ( $package['license'] ?? null ), 'npm metadata uses the plugin GPL license' );
 
-$assert( '5.9' === ( $requires_wp_match[1] ?? null ), 'Plugin minimum WordPress version is 5.9' );
+$assert( '6.2' === ( $requires_wp_match[1] ?? null ), 'Plugin minimum WordPress version is 6.2' );
 $assert( ( $requires_wp_match[1] ?? null ) === ( $readme_wp_match[1] ?? null ), 'Plugin and readme minimum WordPress versions match' );
 $assert( '7.4' === ( $requires_php_match[1] ?? null ), 'Plugin minimum PHP version is 7.4' );
 $assert( ( $requires_php_match[1] ?? null ) === ( $readme_php_match[1] ?? null ), 'Plugin and readme minimum PHP versions match' );
@@ -71,7 +71,7 @@ $assert( false !== strpos( $uninstall, "wp_clear_scheduled_hook( 'wpbridge_updat
 $phpcs         = (string) file_get_contents( $root . '/phpcs.xml.dist' );
 $release_phpcs = (string) file_get_contents( $root . '/phpcs.release.xml.dist' );
 $assert( false !== strpos( $phpcs, 'name="testVersion" value="7.4-"' ), 'Full PHPCS compatibility target matches Requires PHP 7.4' );
-$assert( false !== strpos( $phpcs, 'name="minimum_wp_version" value="5.9"' ), 'Full PHPCS WordPress target matches Requires at least 5.9' );
+$assert( false !== strpos( $phpcs, 'name="minimum_wp_version" value="6.2"' ), 'Full PHPCS WordPress target matches Requires at least 6.2' );
 $assert( false !== strpos( $release_phpcs, 'WordPress.Security.ValidatedSanitizedInput' ), 'Release PHPCS profile blocks input-boundary violations' );
 $assert( false !== strpos( $release_phpcs, 'WordPress.DB.PreparedSQL' ), 'Release PHPCS profile blocks unprepared SQL' );
 $assert( false !== strpos( $release_phpcs, 'PHPCompatibilityWP' ) && false !== strpos( $release_phpcs, 'value="7.4-"' ), 'Release PHPCS profile blocks PHP 7.4 incompatibility' );
@@ -129,12 +129,9 @@ $bridge_client = (string) file_get_contents( $root . '/includes/Commercial/Bridg
 $assert( false !== strpos( $bridge_client, "'/api/v1/capabilities'" ) && false !== strpos( $bridge_client, "'legacy'      => true" ), 'Bridge client discovers capabilities and preserves a legacy route profile' );
 $assert( false !== strpos( $bridge_client, 'Authorization' ) && false !== strpos( $bridge_client, 'Bearer ' ), 'Bridge client can attach short-lived bearer grants to protected metadata and package requests' );
 
-// T4: admin template accessibility contracts (label association, external link rel).
-// First-party hosts keep the referrer (rel="noopener" only) so source statistics survive; every other
-// target="_blank" link, including dynamic PHP-built hrefs, uses rel="noopener noreferrer".
-// Allowlist decided by the WPBridge lead bot on 2026-10-19. "*.example.com" matches subdomains only.
-const WPBRIDGE_T4_FIRST_PARTY_HOSTS = array( 'wpcy.com', 'mall.weixiaoduo.com', '*.weixiaoduo.com', '*.wenpai.net' );
-const T4_PHP_MARKER                 = '__WPBRIDGE_PHP__';
+// T4: admin template accessibility contracts (label association, external link rel per HOST-SURFACES-STD-2026-24 S8).
+// Every target="_blank" anchor must carry rel="noopener noreferrer".
+const T4_PHP_MARKER = '__WPBRIDGE_PHP__';
 $t4_strip_php = static function ( string $source ): string {
 	// Replace PHP blocks with a marker plus their newlines, so tag regexes see plain HTML, dynamic attributes stay detectable and line numbers stay stable.
 	return (string) preg_replace_callback(
@@ -157,25 +154,10 @@ foreach ( $t4_iterator as $t4_file ) {
 }
 ksort( $t4_templates );
 
-// T4-1: target="_blank" anchors (single- or multi-line) carry the rel tokens required by the link policy.
-$t4_blank_total   = 0;
-$t4_no_opener     = array();
-$t4_need_noref    = array();
-$t4_first_noref   = array();
-$t4_is_first_host = static function ( string $host ): bool {
-	$host = strtolower( $host );
-	foreach ( WPBRIDGE_T4_FIRST_PARTY_HOSTS as $t4_allowed ) {
-		if ( 0 === strpos( $t4_allowed, '*.' ) ) {
-			$t4_suffix = substr( $t4_allowed, 1 );
-			if ( strlen( $host ) > strlen( $t4_suffix ) && substr( $host, -strlen( $t4_suffix ) ) === $t4_suffix ) {
-				return true;
-			}
-		} elseif ( $host === $t4_allowed ) {
-			return true;
-		}
-	}
-	return false;
-};
+// T4-1: every target="_blank" anchor carries rel="noopener noreferrer".
+$t4_blank_total = 0;
+$t4_no_opener   = array();
+$t4_no_noref    = array();
 foreach ( $t4_templates as $t4_rel_path => $t4_html ) {
 	preg_match_all( '/<a\b[^>]*>/is', $t4_html, $t4_anchors, PREG_OFFSET_CAPTURE );
 	foreach ( $t4_anchors[0] as $t4_anchor ) {
@@ -186,24 +168,17 @@ foreach ( $t4_templates as $t4_rel_path => $t4_html ) {
 		$t4_where   = $t4_rel_path . ':' . $t4_line( $t4_html, $t4_anchor[1] );
 		$t4_has_rel = preg_match( '/\brel\s*=\s*["\']([^"\']*)["\']/i', $t4_anchor[0], $t4_rel_match );
 		$t4_tokens  = $t4_has_rel ? preg_split( '/\s+/', strtolower( trim( $t4_rel_match[1] ) ) ) : array();
-		$t4_href    = preg_match( '/\bhref\s*=\s*"([^"]*)"/i', $t4_anchor[0], $t4_href_match ) ? $t4_href_match[1] : '';
-		$t4_dynamic = '' === $t4_href || false !== strpos( $t4_href, T4_PHP_MARKER );
-		$t4_host    = $t4_dynamic ? '' : (string) parse_url( $t4_href, PHP_URL_HOST ); // phpcs:ignore WordPress.WP.AlternativeFunctions.parse_url_parse_url -- plain CLI test, WordPress is not loaded.
-		$t4_first   = ! $t4_dynamic && '' !== $t4_host && $t4_is_first_host( $t4_host );
 		if ( ! in_array( 'noopener', $t4_tokens, true ) ) {
 			$t4_no_opener[] = $t4_where;
 		}
-		if ( $t4_first && in_array( 'noreferrer', $t4_tokens, true ) ) {
-			$t4_first_noref[] = $t4_where . ' (' . $t4_host . ')';
-		} elseif ( ! $t4_first && ! in_array( 'noreferrer', $t4_tokens, true ) ) {
-			$t4_need_noref[] = $t4_where . ' (' . ( $t4_dynamic ? 'dynamic href' : $t4_host ) . ')';
+		if ( ! in_array( 'noreferrer', $t4_tokens, true ) ) {
+			$t4_no_noref[] = $t4_where;
 		}
 	}
 }
 $assert( $t4_blank_total > 0, 'T4-1 template scan finds target="_blank" anchors (' . $t4_blank_total . ' found)' );
 $assert( array() === $t4_no_opener, 'T4-1a every target="_blank" anchor has rel noopener' . ( $t4_no_opener ? ' (missing ' . count( $t4_no_opener ) . ': ' . implode( ', ', $t4_no_opener ) . ')' : '' ) );
-$assert( array() === $t4_need_noref, 'T4-1b third-party and dynamic-href target="_blank" anchors have rel noreferrer' . ( $t4_need_noref ? ' (missing ' . count( $t4_need_noref ) . ': ' . implode( ', ', $t4_need_noref ) . ')' : '' ) );
-$assert( array() === $t4_first_noref, 'T4-1b first-party allowlisted anchors keep the referrer (no noreferrer)' . ( $t4_first_noref ? ' (unexpected ' . count( $t4_first_noref ) . ': ' . implode( ', ', $t4_first_noref ) . ')' : '' ) );
+$assert( array() === $t4_no_noref, 'T4-1b every target="_blank" anchor has rel noreferrer' . ( $t4_no_noref ? ' (missing ' . count( $t4_no_noref ) . ': ' . implode( ', ', $t4_no_noref ) . ')' : '' ) );
 
 // T4-2: every .wpbridge-form-label in the source editor is associated with a control or names a role=group.
 $t4_editor_path = 'admin/source-editor.php';

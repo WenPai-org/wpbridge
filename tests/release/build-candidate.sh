@@ -39,7 +39,7 @@ for pair in "header:$header_version" "runtime:$runtime_version" "readme:$readme_
     exit 3
   fi
 done
-if [[ "$requires_wp" != "5.9" || "$requires_php" != "7.4" ]]; then
+if [[ "$requires_wp" != "6.2" || "$requires_php" != "7.4" ]]; then
   echo "Minimum runtime mismatch: WP=$requires_wp PHP=$requires_php" >&2
   exit 3
 fi

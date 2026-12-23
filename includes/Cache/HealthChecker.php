@@ -43,10 +43,88 @@ class HealthChecker {
 	const FAILED_COOLDOWN = 1800;
 
 	/**
+	 * 健康状态子代次版本号选项名
+	 *
+	 * @var string
+	 */
+	const HEALTH_GEN_OPTION = 'wpbridge_health_cache_gen';
+
+	/**
+	 * 对象缓存内的健康状态子代次键名
+	 *
+	 * @var string
+	 */
+	const HEALTH_GEN_CACHE_KEY = 'health_cache_gen';
+
+	/**
 	 * 构造函数
 	 */
 	public function __construct() {
 		$this->cache = new CacheManager();
+	}
+
+	/**
+	 * 获取健康缓存子代次版本号（>= 1）
+	 *
+	 * @return int
+	 */
+	public static function get_health_generation(): int {
+		if ( wp_using_ext_object_cache() ) {
+			$cached = wp_cache_get( self::HEALTH_GEN_CACHE_KEY, CacheManager::CACHE_GROUP );
+			if ( false !== $cached && is_numeric( $cached ) && (int) $cached >= 1 ) {
+				return (int) $cached;
+			}
+		}
+
+		$gen = function_exists( 'get_option' ) ? (int) get_option( self::HEALTH_GEN_OPTION, 1 ) : 1;
+		if ( $gen < 1 ) {
+			$gen = 1;
+		}
+
+		if ( wp_using_ext_object_cache() ) {
+			wp_cache_set( self::HEALTH_GEN_CACHE_KEY, $gen, CacheManager::CACHE_GROUP, 0 );
+		}
+
+		return $gen;
+	}
+
+	/**
+	 * 递增健康缓存子代次版本号，使 clear_all() 在 Redis / Memcached 下 O(1) 失效全部健康与冷却状态
+	 *
+	 * @return int
+	 */
+	public static function bump_health_generation(): int {
+		$next = self::get_health_generation() + 1;
+
+		if ( function_exists( 'update_option' ) ) {
+			update_option( self::HEALTH_GEN_OPTION, $next, false );
+		}
+
+		if ( wp_using_ext_object_cache() ) {
+			wp_cache_set( self::HEALTH_GEN_CACHE_KEY, $next, CacheManager::CACHE_GROUP, 0 );
+		}
+
+		return $next;
+	}
+
+	/**
+	 * 构造带健康代次的健康状态键名
+	 *
+	 * @param string $source_id 源 ID
+	 * @return string
+	 */
+	private function health_cache_key( string $source_id ): string {
+		return 'health_h' . self::get_health_generation() . '_' . $source_id;
+	}
+
+	/**
+	 * 构造带健康代次的冷却状态键名
+	 *
+	 * @param string $source_id 源 ID
+	 * @return string
+	 */
+	private function cooldown_cache_key( string $source_id ): string {
+		return 'cooldown_h' . self::get_health_generation() . '_' . $source_id;
 	}
 
 	/**
@@ -57,7 +135,7 @@ class HealthChecker {
 	 * @return HealthStatus
 	 */
 	public function check( SourceModel $source, bool $force = false ): HealthStatus {
-		$cache_key = 'health_' . $source->id;
+		$cache_key = $this->health_cache_key( $source->id );
 
 		// 检查缓存
 		if ( ! $force ) {
@@ -125,7 +203,7 @@ class HealthChecker {
 	 * @return HealthStatus|null
 	 */
 	public function get_status( string $source_id ): ?HealthStatus {
-		$cached = $this->cache->get( 'health_' . $source_id );
+		$cached = $this->cache->get( $this->health_cache_key( $source_id ) );
 
 		if ( false !== $cached && $cached instanceof HealthStatus ) {
 			return $cached;
@@ -141,7 +219,7 @@ class HealthChecker {
 	 * @return bool
 	 */
 	public function is_in_cooldown( string $source_id ): bool {
-		$cooldown = $this->cache->get( 'cooldown_' . $source_id );
+		$cooldown = $this->cache->get( $this->cooldown_cache_key( $source_id ) );
 		return false !== $cooldown;
 	}
 
@@ -152,12 +230,12 @@ class HealthChecker {
 	 * @param string $reason    触发熔断的错误原因
 	 */
 	public function set_cooldown( string $source_id, string $reason = '' ): void {
-		$this->cache->set( 'cooldown_' . $source_id, time(), self::FAILED_COOLDOWN );
+		$this->cache->set( $this->cooldown_cache_key( $source_id ), time(), self::FAILED_COOLDOWN );
 
 		$existing = $this->get_status( $source_id );
 		if ( null === $existing || $existing->is_available() ) {
 			$failed = HealthStatus::failed( '' !== $reason ? $reason : __( '源请求失败，进入冷却期', 'wpbridge' ) );
-			$this->cache->set( 'health_' . $source_id, $failed, self::FAILED_COOLDOWN );
+			$this->cache->set( $this->health_cache_key( $source_id ), $failed, self::FAILED_COOLDOWN );
 		}
 
 		Logger::info(
@@ -176,27 +254,39 @@ class HealthChecker {
 	 * @param string $source_id 源 ID
 	 */
 	public function clear_cooldown( string $source_id ): void {
-		$this->cache->delete( 'cooldown_' . $source_id );
-		$this->cache->delete( 'health_' . $source_id );
+		$this->cache->delete( $this->cooldown_cache_key( $source_id ) );
+		$this->cache->delete( $this->health_cache_key( $source_id ) );
 	}
 
 	/**
-	 * 清除所有健康状态缓存
+	 * 清除所有健康状态缓存（对象缓存环境下递增子代次 O(1) 失效，非对象缓存下保留 SQL 清理）
 	 */
 	public function clear_all(): void {
+		self::bump_health_generation();
+
+		if ( wp_using_ext_object_cache() ) {
+			return;
+		}
+
 		global $wpdb;
 
-		$wpdb->query(
-			$wpdb->prepare(
-				"DELETE FROM {$wpdb->options} WHERE option_name LIKE %s",
-				$wpdb->esc_like( '_transient_wpbridge_health_' ) . '%'
-			)
-		);
-		$wpdb->query(
-			$wpdb->prepare(
-				"DELETE FROM {$wpdb->options} WHERE option_name LIKE %s",
-				$wpdb->esc_like( '_transient_wpbridge_cooldown_' ) . '%'
-			)
-		);
+		if ( isset( $wpdb ) && is_object( $wpdb ) && isset( $wpdb->options ) && method_exists( $wpdb, 'query' ) && method_exists( $wpdb, 'prepare' ) && method_exists( $wpdb, 'esc_like' ) ) {
+			foreach ( [ 'health_', 'cooldown_' ] as $segment ) {
+				$wpdb->query(
+					$wpdb->prepare(
+						"DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s",
+						$wpdb->esc_like( '_transient_wpbridge_' ) . '%' . $wpdb->esc_like( '_' . $segment ) . '%',
+						$wpdb->esc_like( '_transient_wpbridge_' . $segment ) . '%'
+					)
+				);
+				$wpdb->query(
+					$wpdb->prepare(
+						"DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s",
+						$wpdb->esc_like( '_transient_timeout_wpbridge_' ) . '%' . $wpdb->esc_like( '_' . $segment ) . '%',
+						$wpdb->esc_like( '_transient_timeout_wpbridge_' . $segment ) . '%'
+					)
+				);
+			}
+		}
 	}
 }
