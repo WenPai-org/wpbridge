@@ -470,28 +470,12 @@ class Plugin {
 	}
 
 	public static function clear_all_cache(): void {
-		global $wpdb;
+		( new \WPBridge\Cache\CacheManager() )->flush();
+		\WPBridge\Cache\HealthChecker::bump_health_generation();
 
-		if ( isset( $wpdb ) && is_object( $wpdb ) && isset( $wpdb->options ) && method_exists( $wpdb, 'query' ) && method_exists( $wpdb, 'prepare' ) && method_exists( $wpdb, 'esc_like' ) ) {
-			$wpdb->query(
-				$wpdb->prepare(
-					"DELETE FROM {$wpdb->options} WHERE option_name LIKE %s",
-					$wpdb->esc_like( '_transient_wpbridge_' ) . '%'
-				)
-			);
-			$wpdb->query(
-				$wpdb->prepare(
-					"DELETE FROM {$wpdb->options} WHERE option_name LIKE %s",
-					$wpdb->esc_like( '_transient_timeout_wpbridge_' ) . '%'
-				)
-			);
-		}
-
-		if ( wp_using_ext_object_cache() ) {
-			if ( function_exists( 'wp_cache_flush_group' ) ) {
-				call_user_func( 'wp_cache_flush_group', 'wpbridge' );
-			} else {
-				wp_cache_delete( 'wpbridge', 'wpbridge' );
+		if ( function_exists( 'delete_transient' ) ) {
+			foreach ( [ 'wpbridge_remote_config', 'wpbridge_remote_config_failed', 'wpbridge_automatch_last' ] as $transient_key ) {
+				delete_transient( $transient_key );
 			}
 		}
 	}

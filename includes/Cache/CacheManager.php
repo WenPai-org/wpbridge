@@ -25,11 +25,89 @@ class CacheManager {
 	const CACHE_GROUP = 'wpbridge';
 
 	/**
+	 * 缓存代次版本号选项名（持久化于选项表，autoload=false）
+	 *
+	 * @var string
+	 */
+	const CACHE_GEN_OPTION = 'wpbridge_cache_gen';
+
+	/**
+	 * 对象缓存内的代次版本号键名
+	 *
+	 * @var string
+	 */
+	const CACHE_GEN_CACHE_KEY = 'cache_gen';
+
+	/**
 	 * 默认 TTL（12 小时）
 	 *
 	 * @var int
 	 */
 	const DEFAULT_TTL = 43200;
+
+	/**
+	 * 读取当前缓存代次版本号（>= 1）
+	 *
+	 * @return int
+	 */
+	public static function get_generation(): int {
+		if ( wp_using_ext_object_cache() ) {
+			$cached = wp_cache_get( self::CACHE_GEN_CACHE_KEY, self::CACHE_GROUP );
+			if ( false !== $cached && is_numeric( $cached ) && (int) $cached >= 1 ) {
+				return (int) $cached;
+			}
+		}
+
+		$gen = function_exists( 'get_option' ) ? (int) get_option( self::CACHE_GEN_OPTION, 1 ) : 1;
+		if ( $gen < 1 ) {
+			$gen = 1;
+		}
+
+		if ( wp_using_ext_object_cache() ) {
+			wp_cache_set( self::CACHE_GEN_CACHE_KEY, $gen, self::CACHE_GROUP, 0 );
+		}
+
+		return $gen;
+	}
+
+	/**
+	 * 递增缓存代次版本号，使 Redis / Memcached 持久对象缓存实现 O(1) 瞬时全量失效
+	 *
+	 * @return int 递增后的新代次版本号
+	 */
+	public static function bump_generation(): int {
+		$next = self::get_generation() + 1;
+
+		if ( function_exists( 'update_option' ) ) {
+			update_option( self::CACHE_GEN_OPTION, $next, false );
+		}
+
+		if ( wp_using_ext_object_cache() ) {
+			wp_cache_set( self::CACHE_GEN_CACHE_KEY, $next, self::CACHE_GROUP, 0 );
+		}
+
+		return $next;
+	}
+
+	/**
+	 * 构造嵌入代次版本号的对象缓存键名
+	 *
+	 * @param string $key 业务缓存键
+	 * @return string
+	 */
+	public function build_object_cache_key( string $key ): string {
+		return 'g' . self::get_generation() . ':' . $key;
+	}
+
+	/**
+	 * 构造嵌入代次版本号的 transient 键名
+	 *
+	 * @param string $key 业务缓存键
+	 * @return string
+	 */
+	public function build_transient_key( string $key ): string {
+		return 'wpbridge_g' . self::get_generation() . '_' . $key;
+	}
 
 	/**
 	 * 获取缓存
@@ -38,16 +116,16 @@ class CacheManager {
 	 * @return mixed|false
 	 */
 	public function get( string $key ) {
-		// 优先使用对象缓存
+		// 优先使用带代次版本号的对象缓存
 		if ( wp_using_ext_object_cache() ) {
-			$value = wp_cache_get( $key, self::CACHE_GROUP );
+			$value = wp_cache_get( $this->build_object_cache_key( $key ), self::CACHE_GROUP );
 			if ( false !== $value ) {
 				return $value;
 			}
 		}
 
-		// 降级到 transient
-		return get_transient( 'wpbridge_' . $key );
+		// 降级到嵌入代次版本号的 transient
+		return get_transient( $this->build_transient_key( $key ) );
 	}
 
 	/**
@@ -59,13 +137,13 @@ class CacheManager {
 	 * @return bool
 	 */
 	public function set( string $key, $value, int $ttl = self::DEFAULT_TTL ): bool {
-		// 使用对象缓存
+		// 使用带代次版本号的对象缓存
 		if ( wp_using_ext_object_cache() ) {
-			wp_cache_set( $key, $value, self::CACHE_GROUP, $ttl );
+			wp_cache_set( $this->build_object_cache_key( $key ), $value, self::CACHE_GROUP, $ttl );
 		}
 
-		// 同时存储到 transient
-		return set_transient( 'wpbridge_' . $key, $value, $ttl );
+		// 同时存储到嵌入代次版本号的 transient
+		return set_transient( $this->build_transient_key( $key ), $value, $ttl );
 	}
 
 	/**
@@ -76,10 +154,10 @@ class CacheManager {
 	 */
 	public function delete( string $key ): bool {
 		if ( wp_using_ext_object_cache() ) {
-			wp_cache_delete( $key, self::CACHE_GROUP );
+			wp_cache_delete( $this->build_object_cache_key( $key ), self::CACHE_GROUP );
 		}
 
-		return delete_transient( 'wpbridge_' . $key );
+		return delete_transient( $this->build_transient_key( $key ) );
 	}
 
 	/**
@@ -126,28 +204,34 @@ class CacheManager {
 	}
 
 	/**
-	 * 清除所有缓存
+	 * 清除所有缓存（对象缓存环境下 O(1) 递增代次版本号瞬时失效，非对象缓存下保留 SQL 清理）
 	 */
 	public function flush(): void {
+		$next_gen = self::bump_generation();
+
+		if ( wp_using_ext_object_cache() ) {
+			if ( function_exists( 'wp_cache_flush_group' ) && ( ! function_exists( 'wp_cache_supports' ) || wp_cache_supports( 'flush_group' ) ) ) {
+				call_user_func( 'wp_cache_flush_group', self::CACHE_GROUP );
+			}
+			wp_cache_set( self::CACHE_GEN_CACHE_KEY, $next_gen, self::CACHE_GROUP, 0 );
+			return;
+		}
+
 		global $wpdb;
 
-		// 清除 transient（使用 prepare 防止 SQL 注入）
-		$wpdb->query(
-			$wpdb->prepare(
-				"DELETE FROM {$wpdb->options} WHERE option_name LIKE %s",
-				$wpdb->esc_like( '_transient_wpbridge_' ) . '%'
-			)
-		);
-		$wpdb->query(
-			$wpdb->prepare(
-				"DELETE FROM {$wpdb->options} WHERE option_name LIKE %s",
-				$wpdb->esc_like( '_transient_timeout_wpbridge_' ) . '%'
-			)
-		);
-
-		// 清除对象缓存组（不使用 flush 避免影响其他插件）
-		if ( wp_using_ext_object_cache() ) {
-			wp_cache_delete( 'wpbridge', 'wpbridge' );
+		if ( isset( $wpdb ) && is_object( $wpdb ) && isset( $wpdb->options ) && method_exists( $wpdb, 'query' ) && method_exists( $wpdb, 'prepare' ) && method_exists( $wpdb, 'esc_like' ) ) {
+			$wpdb->query(
+				$wpdb->prepare(
+					"DELETE FROM {$wpdb->options} WHERE option_name LIKE %s",
+					$wpdb->esc_like( '_transient_wpbridge_' ) . '%'
+				)
+			);
+			$wpdb->query(
+				$wpdb->prepare(
+					"DELETE FROM {$wpdb->options} WHERE option_name LIKE %s",
+					$wpdb->esc_like( '_transient_timeout_wpbridge_' ) . '%'
+				)
+			);
 		}
 	}
 
@@ -159,15 +243,21 @@ class CacheManager {
 	public function get_stats(): array {
 		global $wpdb;
 
-		$count = $wpdb->get_var(
-			$wpdb->prepare(
-				"SELECT COUNT(*) FROM {$wpdb->options} WHERE option_name LIKE %s",
-				$wpdb->esc_like( '_transient_wpbridge_' ) . '%'
-			)
-		);
+		$gen   = self::get_generation();
+		$count = 0;
+
+		if ( ! wp_using_ext_object_cache() && isset( $wpdb ) && is_object( $wpdb ) && isset( $wpdb->options ) && method_exists( $wpdb, 'get_var' ) && method_exists( $wpdb, 'prepare' ) && method_exists( $wpdb, 'esc_like' ) ) {
+			$count = (int) $wpdb->get_var(
+				$wpdb->prepare(
+					"SELECT COUNT(*) FROM {$wpdb->options} WHERE option_name LIKE %s",
+					$wpdb->esc_like( '_transient_wpbridge_g' . $gen . '_' ) . '%'
+				)
+			);
+		}
 
 		return [
-			'transient_count'   => (int) $count,
+			'transient_count'   => $count,
+			'cache_generation'  => $gen,
 			'object_cache'      => wp_using_ext_object_cache(),
 			'object_cache_type' => $this->get_object_cache_type(),
 		];

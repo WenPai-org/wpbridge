@@ -1,7 +1,7 @@
 === WPBridge ===
 Contributors: wenpai
 Tags: updates, mirror, plugin updates, theme updates, bridge
-Requires at least: 5.9
+Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
 Stable tag: 1.4.0

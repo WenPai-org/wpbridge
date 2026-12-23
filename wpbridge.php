@@ -10,7 +10,7 @@
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain: wpbridge
  * Domain Path: /languages
- * Requires at least: 5.9
+ * Requires at least: 6.2
  * Tested up to: 7.2
  * Requires PHP: 7.4
  * Update URI: https://updates.wenpai.net

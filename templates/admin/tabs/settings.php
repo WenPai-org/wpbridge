@@ -173,7 +173,7 @@ if ( ! in_array( $wpbridge_section, [ 'general', 'backup', 'diagnostics' ], true
 
 			ob_start();
 			?>
-			<span class="meta"><?php esc_html_e( '凭据本地加密保存 · ', 'wpbridge' ); ?><a href="https://wpcy.com/document" target="_blank" rel="noopener"><?php esc_html_e( '协议文档', 'wpbridge' ); ?></a></span>
+			<span class="meta"><?php esc_html_e( '凭据本地加密保存 · ', 'wpbridge' ); ?><a href="https://wpcy.com/document" target="_blank" rel="noopener noreferrer"><?php esc_html_e( '协议文档', 'wpbridge' ); ?></a></span>
 			<?php
 			$wpbridge_foot_meta = trim( (string) ob_get_clean() );
 

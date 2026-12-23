@@ -215,11 +215,11 @@ assert_true( false !== strpos( $plugin_header, 'Plugin Name: 文派云桥' ), 'w
 assert_true( false !== strpos( $plugin_header, 'Update URI: https://updates.wenpai.net' ), 'wpbridge.php preserves Update URI' );
 assert_true( false !== strpos( $plugin_header, 'Text Domain: wpbridge' ), 'wpbridge.php preserves Text Domain' );
 assert_true( false !== strpos( $plugin_header, 'Tested up to: 7.2' ), 'wpbridge.php declares Tested up to: 7.2' );
-assert_true( false !== strpos( $plugin_header, 'Requires at least: 5.9' ), 'wpbridge.php declares Requires at least: 5.9' );
+assert_true( false !== strpos( $plugin_header, 'Requires at least: 6.2' ), 'wpbridge.php declares Requires at least: 6.2' );
 assert_true( false !== strpos( $plugin_header, 'Requires PHP: 7.4' ), 'wpbridge.php declares Requires PHP: 7.4' );
 
 assert_true( false !== strpos( $readme_text, 'Tested up to: 7.2' ), 'readme.txt declares Tested up to: 7.2' );
-assert_true( false !== strpos( $readme_text, 'Requires at least: 5.9' ), 'readme.txt declares Requires at least: 5.9' );
+assert_true( false !== strpos( $readme_text, 'Requires at least: 6.2' ), 'readme.txt declares Requires at least: 6.2' );
 assert_true( false !== strpos( $readme_text, 'Requires PHP: 7.4' ), 'readme.txt declares Requires PHP: 7.4' );
 
 if ( $failures > 0 ) {
