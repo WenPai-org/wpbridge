@@ -38,6 +38,10 @@
 	line-height: 1.2;
 }
 
+.wenpai-app .wpbridge-statbar__num.is-zero {
+	color: var(--wenpai-ink-3);
+}
+
 .wenpai-app .wpbridge-statbar__pct {
 	color: var(--wenpai-ink-3);
 	font-size: var(--wenpai-text-caption);

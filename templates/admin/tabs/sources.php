@@ -25,6 +25,8 @@ $wpbridge_vendors        = $wpbridge_settings->get( 'vendors', [] );
 $wpbridge_vendors        = is_array( $wpbridge_vendors ) ? $wpbridge_vendors : [];
 $wpbridge_mall_presets   = PresetRegistry::get_presets();
 $wpbridge_wpcy_active    = SuiteIntegration::is_wpcy_active();
+$wpbridge_display        = SuiteIntegration::display();
+$wpbridge_wl             = ! empty( $wpbridge_display['whitelabel'] );
 
 $wpbridge_installed_slugs = [];
 $wpbridge_installed_data  = ViewData::installed_items( $wpbridge_settings, $wpbridge_source_manager );
@@ -281,7 +283,7 @@ $wpbridge_mall_panels = [];
 
 	if ( $wpbridge_wpcy_active ) {
 		$wpbridge_fair_ctl = '<span class="wenpai-row wenpai-row--tight">'
-			. '<span class="wpbridge-row-meta">' . esc_html( __( '已联动文派叶子', 'wpbridge' ) . ' · ' . $wpbridge_fair_meta ) . '</span>'
+			. '<span class="wpbridge-row-meta">' . esc_html( $wpbridge_fair_meta ) . '</span>'
 			. \Wenpai_Admin_UI::button_html(
 				[
 					'label'   => __( '测试连接', 'wpbridge' ),
@@ -295,9 +297,7 @@ $wpbridge_mall_panels = [];
 			)
 			. $wpbridge_fair_sw . '</span>';
 	} else {
-		$wpbridge_fair_ctl = '<span class="wenpai-row wenpai-row--tight">'
-			. '<span class="wpbridge-row-meta">' . esc_html__( '需启用文派叶子后开启', 'wpbridge' ) . '</span>'
-			. $wpbridge_fair_sw . '</span>';
+		$wpbridge_fair_ctl = '<span class="wenpai-row wenpai-row--tight">' . $wpbridge_fair_sw . '</span>';
 	}
 
 	\Wenpai_Admin_UI::row(
@@ -306,6 +306,25 @@ $wpbridge_mall_panels = [];
 			'title'        => __( 'FAIR 联邦源（含 AspireCloud）', 'wpbridge' ),
 			'tip'          => __( '开源社区联邦包管理网络（含 FAIR 与 AspireCloud 镜像）。为避免裸站直连海外联邦源与官方路由冲突，需安装并启用文派叶子后方可开启。', 'wpbridge' ),
 			'control_html' => $wpbridge_fair_ctl,
+		]
+	);
+
+	\Wenpai_Admin_UI::unlock_gate(
+		[
+			'requires_plugin'     => 'wp-china-yes',
+			'active'              => $wpbridge_wpcy_active,
+			'whitelabel'          => $wpbridge_wl,
+			'inline'              => true,
+			'feature_title'       => __( 'FAIR 联邦源生态协同', 'wpbridge' ),
+			'feature_desc'        => $wpbridge_wpcy_active
+				? sprintf(
+					/* translators: %s: FAIR source host or health summary */
+					__( '已联动文派叶子（%s），可安全启停 FAIR 与 AspireCloud 联邦更新通道。', 'wpbridge' ),
+					$wpbridge_fair_meta
+				)
+				: __( '为避免裸站直连海外联邦节点与官方路由冲突，安装并启用文派叶子后解锁 FAIR 与 AspireCloud 联邦源。', 'wpbridge' ),
+			'active_status_label' => __( '已联动', 'wpbridge' ),
+			'manage_label'        => __( '管理文派叶子', 'wpbridge' ),
 		]
 	);
 

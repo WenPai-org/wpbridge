@@ -58,10 +58,19 @@ final class SuiteIntegration {
 	 * FAIR 联邦源接管 WordPress.org 官方源链路，需与文派叶子联动后才允许开启。
 	 */
 	public static function is_wpcy_active(): bool {
-		$active = defined( 'WPCY_VERSION' )
+		$detected = defined( 'WPCY_VERSION' )
 			|| defined( 'CHINA_YES_VERSION' )
 			|| class_exists( 'WenPai\\ChinaYes\\Plugin', false )
 			|| class_exists( 'WP_China_Yes', false );
+
+		if ( class_exists( '\\Wenpai_Admin_UI', false ) && method_exists( '\\Wenpai_Admin_UI', 'is_required_plugin_active' ) ) {
+			$kit_active     = \Wenpai_Admin_UI::is_required_plugin_active( 'wp-china-yes' );
+			$has_kit_filter = function_exists( 'has_filter' )
+				&& ( false !== has_filter( 'wenpai_is_wp-china-yes_active' ) || false !== has_filter( 'wenpai_is_wp_china_yes_active' ) );
+			$active         = $has_kit_filter ? $kit_active : ( $detected || $kit_active );
+		} else {
+			$active = $detected;
+		}
 
 		return function_exists( 'apply_filters' )
 			? (bool) apply_filters( 'wpbridge_is_wpcy_active', $active )

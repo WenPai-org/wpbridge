@@ -226,7 +226,8 @@ $wpbridge_tier_icons = [
 			<a class="wpbridge-statbar__cell" href="<?php echo esc_url( $wpbridge_bk_item['href'] ); ?>" role="listitem">
 				<span class="wpbridge-statbar__label"><?php echo esc_html( $wpbridge_bk_item['label'] ); ?></span>
 				<span class="wpbridge-statbar__val">
-					<span class="wpbridge-statbar__num"><?php echo esc_html( (string) $wpbridge_bk_item['count'] ); ?></span>
+					<?php $wpbridge_bk_count = (int) $wpbridge_bk_item['count']; ?>
+				<span class="wpbridge-statbar__num<?php echo 0 === $wpbridge_bk_count ? ' is-zero' : ''; ?>"><?php echo esc_html( (string) $wpbridge_bk_count ); ?></span>
 					<span class="wpbridge-statbar__pct"><?php echo esc_html( $wpbridge_pct( (int) $wpbridge_bk_item['count'] ) ); ?></span>
 				</span>
 			</a>

@@ -52,6 +52,7 @@ run "Wave C5 routine admin_init zero-sync-HTTP & non-Cron zero-retry contracts" 
 run "WP 6.9+ Core Abilities and EcoServiceGuard contracts" "$PHP_BIN" "$SODIUM_PREPEND" tests/abilities-status-test.php
 run "Golden Template v0.16.2 Multisite, Telemetry, Demo & Tushuo contracts" "$PHP_BIN" "$SODIUM_PREPEND" tests/unit-golden-template-v0162.php
 run "Wave 4A Redis/Memcached cache generation O(1) invalidation & DB SQL fallback" "$PHP_BIN" "$SODIUM_PREPEND" tests/cache-generation-redis-test.php
+run "Wave 7 S2 native unlock gate and KPI zero-muting" "$PHP_BIN" "$SODIUM_PREPEND" tests/wave7-s2-unlock-gate-and-kpi-test.php
 
 if (( failures > 0 )); then
   echo "Test groups failed: ${failures}"

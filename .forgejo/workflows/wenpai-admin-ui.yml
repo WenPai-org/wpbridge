@@ -18,4 +18,4 @@ jobs:
       run_phpcs: false
       run_phpstan: false
       runs_on: linux-arm64
-      test_command: "bash scripts/gate.sh test && bash scripts/gate.sh package"
+      test_command: "(php -m | grep -qi sodium || composer install --no-interaction --no-progress --prefer-dist) && bash scripts/gate.sh test && bash scripts/gate.sh package"
