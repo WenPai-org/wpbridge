@@ -25,9 +25,13 @@ The plugin uses an external Update URI and is distributed through WenPai infrast
 == Changelog ==
 
 = 1.4.0 =
-* Adopt wenpai-admin-ui v0.15.0 unified 4-tab + Help admin architecture and pure design tokens.
+* Adopt `wenpai-admin-ui` v0.18.4 and `wenpai-plugin-core` v0.4.2 dual-kernel architecture with a unified 4-tab + Help admin layout, pure design tokens, and a native WPCY unlock gate for FAIR sources.
 * Merge authorized mall sources and open/custom update sources into a unified Sources tab while preserving WooCommerce API Manager (WC AM) and AutoMatcher compatibility.
 * Remove legacy in-site Hub-Spoke package distribution, Bridge API key tab, and subscription tier gates so all local update management capabilities remain free and unrestricted.
+* Register WordPress 6.9+ `wpbridge/status` Ability, `EcoServiceGuard` protection, Multisite M1 option storage, `SuiteRegistrar` telemetry hooks, demo fixtures, and contextual WPBee integration slots.
+* Make rollback transitions atomic and symlink-safe, remediate auth/download/Zip Slip/circuit-breaker audit findings, and update `paragonie/sodium_compat` to resolve GHSA-w8p5-4444-rwh5.
+* Defer routine `admin_init` update HTTP checks to async cron and use O(1) Redis/Memcached-safe cache generation keys for invalidation.
+* Modularize `WPBridge_Updater` and `WooCommerceVendor` into focused traits, refresh `languages/wpbridge.pot`, align WordPress 6.2 to 7.2 compatibility, and fix release packaging.
 
 = 1.3.0 =
 * Promote the hub-spoke credential/authorization architecture, protected update grants, and artifact Ed25519 signing/keyring verification to a minor release (previously staged under 1.2.4).

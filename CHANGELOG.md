@@ -10,10 +10,21 @@ word for word; when releasing, update both files in the same commit.
 Entries before 1.2.3 were reconstructed from the git history and release tags,
 because `readme.txt` did not carry a changelog at the time.
 
-## [Unreleased]
+## [1.4.0] - 2026-12-25
 
-_Nothing merged to `main` since 1.3.0 yet. The 1.3.1 rollback-safety fix is
-in review._
+### Changed
+- Adopt `wenpai-admin-ui` v0.18.4 and `wenpai-plugin-core` v0.4.2 dual-kernel architecture with a unified 4-tab + Help admin layout, pure design tokens, and a native WPCY unlock gate for FAIR sources.
+- Merge authorized mall sources and open/custom update sources into a unified Sources tab while preserving WooCommerce API Manager (WC AM) and AutoMatcher compatibility.
+- Remove legacy in-site Hub-Spoke package distribution, Bridge API key tab, and subscription tier gates so all local update management capabilities remain free and unrestricted.
+- Modularize `WPBridge_Updater` and `WooCommerceVendor` into focused traits, refresh `languages/wpbridge.pot`, and align WordPress 6.2 to 7.2 compatibility.
+
+### Added
+- Register WordPress 6.9+ `wpbridge/status` Ability, `EcoServiceGuard` protection, Multisite M1 option storage, `SuiteRegistrar` telemetry hooks, demo fixtures, and contextual WPBee integration slots.
+
+### Fixed
+- Make rollback transitions atomic and symlink-safe, remediate auth/download/Zip Slip/circuit-breaker audit findings, and update `paragonie/sodium_compat` to resolve GHSA-w8p5-4444-rwh5.
+- Defer routine `admin_init` update HTTP checks to async cron and use O(1) Redis/Memcached-safe cache generation keys for invalidation.
+- Bundle `readme.txt`, `uninstall.php`, and clean `lib/wenpai-admin-ui` assets without dev scripts in release packages.
 
 ## [1.3.0] - 2026-08-15
 
