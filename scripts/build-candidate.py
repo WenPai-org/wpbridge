@@ -49,6 +49,7 @@ FORBIDDEN_PREFIXES = (
 )
 REQUIRED_RUNTIME_PATHS = (
     'wpbridge.php',
+    'assets/icons/wpbridge-rounded.svg',
     'readme.txt',
     'uninstall.php',
     'LICENSE',

@@ -62,12 +62,13 @@ class AdminPage {
 	}
 
 	/**
-	 * 返回已批准原型中的文派云桥单色线框桥拱品牌标 SVG
+	 * 返回随包分发的文派云桥圆角品牌标 SVG（经套件 SVG 白名单清洗并带按请求缓存）。
 	 */
 	public static function brand_mark_svg(): string {
-		return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
-			. '<path d="M4 17a8 8 0 0 1 16 0"/><path d="M2 17h20"/><path d="M8 17v-5"/><path d="M16 17v-5"/><path d="M12 17V9"/>'
-			. '</svg>';
+		if ( ! class_exists( __NAMESPACE__ . '\\BrandMark', false ) && is_readable( __DIR__ . '/BrandMark.php' ) ) {
+			require_once __DIR__ . '/BrandMark.php';
+		}
+		return BrandMark::svg();
 	}
 
 	/**
