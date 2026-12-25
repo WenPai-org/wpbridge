@@ -13,7 +13,7 @@ because `readme.txt` did not carry a changelog at the time.
 ## [1.4.0] - 2026-12-25
 
 ### Changed
-- Adopt `wenpai-admin-ui` v0.18.5 and `wenpai-plugin-core` v0.4.3 dual-kernel architecture with a unified 4-tab + Help admin layout, pure design tokens, and a native WPCY unlock gate for FAIR sources.
+- Adopt `wenpai-admin-ui` v0.18.6 and `wenpai-plugin-core` v0.4.4 dual-kernel architecture with a unified 4-tab + Help admin layout, pure design tokens, and a native WPCY unlock gate for FAIR sources.
 - Merge authorized mall sources and open/custom update sources into a unified Sources tab while preserving WooCommerce API Manager (WC AM) and AutoMatcher compatibility.
 - Remove legacy in-site Hub-Spoke package distribution, Bridge API key tab, and subscription tier gates so all local update management capabilities remain free and unrestricted.
 - Modularize `WPBridge_Updater` and `WooCommerceVendor` into focused traits, refresh `languages/wpbridge.pot`, and align WordPress 6.2 to 7.2 compatibility.
