@@ -46,36 +46,46 @@ foreach ( $wpbridge_diag_items as $wpbridge_ditem ) {
 
 \Wenpai_Admin_Shell::page_head( __( '帮助与支持', 'wpbridge' ) );
 
+$wpbridge_wl          = ! empty( $wpbridge_display['whitelabel'] );
+$wpbridge_quick_links = [];
+if ( '' !== $wpbridge_display['docs_url'] ) {
+	$wpbridge_quick_links[] = [
+		'icon'     => 'info',
+		'title'    => __( '使用文档', 'wpbridge' ),
+		'desc'     => __( '查看更新源协议、商城授权与命令行指南。', 'wpbridge' ),
+		'href'     => $wpbridge_display['docs_url'],
+		'target'   => '_blank',
+		'official' => ! $wpbridge_wl,
+	];
+}
+if ( '' !== $wpbridge_display['feedback_url'] ) {
+	$wpbridge_quick_links[] = [
+		'icon'     => 'feedback',
+		'title'    => __( '问题反馈', 'wpbridge' ),
+		'desc'     => __( '提交更新链路兼容报告或功能建议。', 'wpbridge' ),
+		'href'     => $wpbridge_display['feedback_url'],
+		'target'   => '_blank',
+		'official' => ! $wpbridge_wl,
+	];
+}
+if ( '' !== $wpbridge_display['homepage_url'] ) {
+	$wpbridge_quick_links[] = [
+		'icon'     => 'external',
+		'title'    => __( '项目主页', 'wpbridge' ),
+		'desc'     => $wpbridge_wl
+			? __( '了解当前插件更新说明与版本动态。', 'wpbridge' )
+			: __( '了解文派云桥更新说明与版本动态。', 'wpbridge' ),
+		'href'     => $wpbridge_display['homepage_url'],
+		'target'   => '_blank',
+		'official' => ! $wpbridge_wl,
+	];
+}
+
 \Wenpai_Admin_UI::help_page(
 	[
 		'slug'        => 'wpbridge',
-		'whitelabel'  => ! empty( $wpbridge_display['whitelabel'] ),
-		'quick_links' => [
-			[
-				'icon'     => 'info',
-				'title'    => __( '使用文档', 'wpbridge' ),
-				'desc'     => __( '查看更新源协议、商城授权与命令行指南。', 'wpbridge' ),
-				'href'     => $wpbridge_display['docs_url'],
-				'target'   => '_blank',
-				'official' => true,
-			],
-			[
-				'icon'     => 'feedback',
-				'title'    => __( '问题反馈', 'wpbridge' ),
-				'desc'     => __( '提交更新链路兼容报告或功能建议。', 'wpbridge' ),
-				'href'     => $wpbridge_display['feedback_url'],
-				'target'   => '_blank',
-				'official' => true,
-			],
-			[
-				'icon'     => 'external',
-				'title'    => __( '项目主页', 'wpbridge' ),
-				'desc'     => __( '了解文派云桥更新说明与版本动态。', 'wpbridge' ),
-				'href'     => $wpbridge_display['homepage_url'],
-				'target'   => '_blank',
-				'official' => true,
-			],
-		],
+		'whitelabel'  => $wpbridge_wl,
+		'quick_links' => $wpbridge_quick_links,
 		'faq_title'   => __( '常见问题', 'wpbridge' ),
 		'groups'      => [
 			[

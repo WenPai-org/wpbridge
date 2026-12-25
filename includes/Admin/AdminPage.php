@@ -71,6 +71,27 @@ class AdminPage {
 	}
 
 	/**
+	 * 按白标设置解析顶栏品牌标 HTML（支持 hide_logo / logo_url / icon_style=font）。
+	 *
+	 * @param array<string, mixed> $display SuiteIntegration::display() 返回数组。
+	 */
+	public static function resolve_mark_html( array $display ): string {
+		$wl = ! empty( $display['whitelabel'] );
+		if ( $wl && ! empty( $display['hide_logo'] ) ) {
+			return '';
+		}
+		$logo_url = isset( $display['logo_url'] ) && is_string( $display['logo_url'] ) ? trim( $display['logo_url'] ) : '';
+		if ( $wl && '' !== $logo_url ) {
+			$brand = isset( $display['brand'] ) && is_string( $display['brand'] ) ? $display['brand'] : '';
+			return '<img src="' . esc_url( $logo_url ) . '" alt="' . esc_attr( $brand ) . '" width="22" height="22">';
+		}
+		if ( 'font' === (string) ( $display['icon_style'] ?? 'brand' ) ) {
+			return class_exists( '\\Wenpai_Admin_Icons', false ) ? \Wenpai_Admin_Icons::svg( 'cloud' ) : '';
+		}
+		return self::brand_mark_svg();
+	}
+
+	/**
 	 * 构建 wenpai-admin-ui v0.15.0 后台壳配置（4 主标签 + 帮助/反馈 + D-53 极简页脚）
 	 *
 	 * @return array<string, mixed>
@@ -78,6 +99,7 @@ class AdminPage {
 	public static function shell_args( string $current_tab ): array {
 		$display = SuiteIntegration::display();
 		$ico     = static fn( string $name ): string => class_exists( '\\Wenpai_Admin_Icons', false ) ? \Wenpai_Admin_Icons::svg( $name ) : '';
+		$wl      = ! empty( $display['whitelabel'] );
 
 		$tabs = [
 			[ 'id' => 'overview', 'label' => __( '概览', 'wpbridge' ), 'url' => self::page_url( [ 'tab' => 'overview' ] ), 'icon_html' => $ico( 'overview' ) ],
@@ -86,22 +108,25 @@ class AdminPage {
 			[ 'id' => 'settings', 'label' => __( '设置', 'wpbridge' ), 'url' => self::page_url( [ 'tab' => 'settings' ] ), 'icon_html' => $ico( 'settings' ) ],
 		];
 
+		$help_url       = '' !== $display['help_url'] ? $display['help_url'] : self::page_url( [ 'tab' => 'help' ] );
+		$footer_version = ( $wl ? $display['brand'] : $display['plugin_name'] ) . ' ' . WPBRIDGE_VERSION;
+
 		return [
 			'slug'               => 'wpbridge',
 			'name'               => $display['brand'],
-			'mark_html'          => self::brand_mark_svg(),
+			'mark_html'          => self::resolve_mark_html( $display ),
 			'home_url'           => self::page_url( [ 'tab' => 'overview' ] ),
 			'current'            => $current_tab,
 			'tabs'               => $tabs,
 			'row_icon_style'     => 'bare',
-			'help_url'           => self::page_url( [ 'tab' => 'help' ] ),
+			'help_url'           => $help_url,
 			'help_label'         => __( '帮助', 'wpbridge' ),
 			'help_icon_html'     => $ico( 'help' ),
 			'feedback_url'       => $display['feedback_url'],
 			'feedback_label'     => __( '反馈', 'wpbridge' ),
 			'feedback_icon_html' => $ico( 'feedback' ),
-			'whitelabel'         => $display['whitelabel'],
-			'version'            => $display['plugin_name'] . ' ' . WPBRIDGE_VERSION,
+			'whitelabel'         => $wl,
+			'version'            => $footer_version,
 			'doc_url'            => $display['docs_url'],
 			'doc_label'          => __( '使用文档', 'wpbridge' ),
 		];
@@ -131,7 +156,13 @@ class AdminPage {
 		$naming_mode = function_exists( 'apply_filters' )
 			? (string) apply_filters( 'wenpai_admin_menu_naming_mode', 'brand' ) // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
 			: 'brand';
-		$menu_label  = 'functional' === $naming_mode ? __( '更新', 'wpbridge' ) : __( '云桥', 'wpbridge' );
+		if ( '' !== $display['menu_label'] ) {
+			$menu_label = $display['menu_label'];
+		} elseif ( ! empty( $display['whitelabel'] ) || 'functional' === $naming_mode ) {
+			$menu_label = __( '更新', 'wpbridge' );
+		} else {
+			$menu_label = __( '云桥', 'wpbridge' );
+		}
 
 		if ( class_exists( '\\Wenpai_Admin_Menu', false ) ) {
 			\Wenpai_Admin_Menu::register(

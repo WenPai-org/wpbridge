@@ -40,12 +40,15 @@ final class MultisiteUI {
 	 * Register Network Admin Settings submenu.
 	 */
 	public function register_network_menu(): void {
-		$display = SuiteIntegration::display();
+		$display    = SuiteIntegration::display();
+		$menu_label = '' !== $display['menu_label']
+			? $display['menu_label']
+			: ( ! empty( $display['whitelabel'] ) ? __( '更新', 'wpbridge' ) : __( '云桥', 'wpbridge' ) );
 		if ( function_exists( 'add_submenu_page' ) ) {
 			add_submenu_page(
 				'settings.php',
 				$display['brand'],
-				__( '云桥', 'wpbridge' ),
+				$menu_label,
 				'manage_network_options',
 				self::NETWORK_SLUG,
 				[ $this, 'render_network_page' ]
@@ -270,14 +273,16 @@ final class MultisiteUI {
 			? network_admin_url( 'edit.php?action=' . self::SAVE_ACTION )
 			: 'edit.php?action=' . self::SAVE_ACTION;
 
+		$wl    = ! empty( $display['whitelabel'] );
+		$ver   = defined( 'WPBRIDGE_VERSION' ) ? WPBRIDGE_VERSION : '1.4.0';
 		$shell = [
 			'slug'           => 'wpbridge',
-			'name'           => $display['brand'] . ' · ' . __( '文派多站点', 'wpbridge' ),
-			'mark_html'      => AdminPage::brand_mark_svg(),
+			'name'           => $display['brand'] . ' · ' . ( $wl ? __( '多站点', 'wpbridge' ) : __( '文派多站点', 'wpbridge' ) ),
+			'mark_html'      => AdminPage::resolve_mark_html( $display ),
 			'row_icon_style' => 'bare',
 			'current'        => 'network',
-			'version'        => $display['plugin_name'] . ' ' . ( defined( 'WPBRIDGE_VERSION' ) ? WPBRIDGE_VERSION : '1.4.0' ),
-			'whitelabel'     => ! empty( $display['whitelabel'] ),
+			'version'        => ( $wl ? $display['brand'] : $display['plugin_name'] ) . ' ' . $ver,
+			'whitelabel'     => $wl,
 			'doc_url'        => $display['docs_url'],
 			'doc_label'      => __( '使用文档', 'wpbridge' ),
 			'feedback_url'   => $display['feedback_url'],
@@ -290,6 +295,11 @@ final class MultisiteUI {
 				],
 			],
 		];
+
+		if ( '' !== $display['help_url'] ) {
+			$shell['help_url']   = $display['help_url'];
+			$shell['help_label'] = __( '帮助', 'wpbridge' );
+		}
 
 		\Wenpai_Admin_Shell::open( $shell );
 		\Wenpai_Admin_Shell::page_head(

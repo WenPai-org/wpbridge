@@ -82,6 +82,10 @@ trait WooCommerceApiManagerTrait {
 	 * @return string
 	 */
 	protected function get_or_create_instance(): string {
+		if ( ! empty( $this->config['instance'] ) && is_string( $this->config['instance'] ) ) {
+			return $this->config['instance'];
+		}
+
 		$option_key = 'wpbridge_instance_' . $this->vendor_id;
 		$instance   = get_option( $option_key );
 

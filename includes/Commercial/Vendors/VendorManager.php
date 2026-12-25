@@ -60,7 +60,60 @@ class VendorManager {
 			}
 		}
 
+		$this->load_inherited_preset_vendors();
+
 		do_action( 'wpbridge_register_vendors', $this );
+	}
+
+	/**
+	 * 只读继承文派叶子等套件已连接的预设商城凭据（本地已配置时始终以本地配置优先）。
+	 */
+	private function load_inherited_preset_vendors(): void {
+		if ( ! function_exists( 'apply_filters' ) ) {
+			return;
+		}
+
+		foreach ( PresetRegistry::get_presets() as $preset_id => $preset ) {
+			$vendor_id = (string) $preset_id;
+			if ( isset( $this->vendors[ $vendor_id ] ) || ! is_array( $preset ) ) {
+				continue;
+			}
+			if ( 'available' !== (string) ( $preset['status'] ?? '' ) ) {
+				continue;
+			}
+
+			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- 套件级商业商城凭据继承契约。
+			$creds = apply_filters( 'wpcy_provider_credentials', null, $vendor_id );
+			if ( ! is_array( $creds ) ) {
+				continue;
+			}
+
+			$license_key = isset( $creds['license_key'] ) && is_string( $creds['license_key'] ) ? trim( $creds['license_key'] ) : '';
+			$api_url     = isset( $creds['api_url'] ) && is_string( $creds['api_url'] ) && '' !== trim( $creds['api_url'] )
+				? trim( $creds['api_url'] )
+				: (string) ( $preset['api_url'] ?? '' );
+			if ( '' === $license_key || '' === $api_url ) {
+				continue;
+			}
+
+			$vendor = $this->create_vendor(
+				$vendor_id,
+				[
+					'enabled'     => true,
+					'name'        => (string) ( $preset['name'] ?? $vendor_id ),
+					'type'        => (string) ( $preset['type'] ?? 'wc_am' ),
+					'auth_mode'   => (string) ( $preset['auth_mode'] ?? 'wc_am' ),
+					'api_url'     => $api_url,
+					'license_key' => $license_key,
+					'instance'    => isset( $creds['instance'] ) && is_string( $creds['instance'] ) ? trim( $creds['instance'] ) : '',
+					'email'       => isset( $creds['email_masked'] ) && is_string( $creds['email_masked'] ) ? trim( $creds['email_masked'] ) : '',
+					'inherited'   => true,
+				]
+			);
+			if ( null !== $vendor ) {
+				$this->vendors[ $vendor_id ] = $vendor;
+			}
+		}
 	}
 
 	private function create_vendor( string $vendor_id, array $config ): ?VendorInterface {

@@ -53,6 +53,10 @@ function add_action( string $tag, $callback, int $priority = 10, int $accepted_a
 	return add_filter( $tag, $callback, $priority, $accepted_args );
 }
 
+function do_action( string $tag, ...$args ): void {
+	unset( $tag, $args );
+}
+
 function apply_filters( string $tag, $value, ...$args ) {
 	if ( empty( $GLOBALS['wpbridge_suite_filters'][ $tag ] ) ) {
 		return $value;
@@ -266,6 +270,96 @@ require $repo_root . '/templates/admin/tabs/help.php';
 $help_html = (string) ob_get_clean();
 $assert( false !== strpos( $help_html, 'wenpai-help-page' ) && false !== strpos( $help_html, '文派联属插件' ), 'Help tab renders Wenpai_Admin_UI::help_page() and affiliated_plugins()' );
 $assert( false === strpos( $help_html, 'secret_token_should_never_leak_999' ), 'Help page diagnostics never leaks secrets' );
+
+// 6. Track 1 White-Label alignment: DB WL flags, brand override, footer version, menu_label, icon_style, help_url.
+$GLOBALS['wpbridge_suite_filters']['wenpai_plugin_display'][20][] = [
+	'cb'   => static function ( array $defaults, string $slug ): array {
+		if ( 'wpbridge' !== $slug ) {
+			return $defaults;
+		}
+		$defaults['brand']        = '星云更新';
+		$defaults['menu_label']   = '';
+		$defaults['whitelabel']   = true;
+		$defaults['hide_links']   = true;
+		$defaults['help_url']     = 'https://agency.example.com/help';
+		$defaults['icon_style']   = 'font';
+		$defaults['logo_url']     = 'https://agency.example.com/logo.png';
+		$defaults['hide_logo']    = false;
+		return $defaults;
+	},
+	'args' => 2,
+];
+
+$wl_display = \WPBridge\Admin\SuiteIntegration::display();
+$assert( true === $wl_display['whitelabel'] && true === $wl_display['hide_links'], 'White-label propagates whitelabel and hide_links flags' );
+$assert( '' === $wl_display['homepage_url'] && '' === $wl_display['docs_url'] && '' === $wl_display['feedback_url'], 'White-label with hide_links=true clears default wpcy.com URLs' );
+$assert( 'https://agency.example.com/help' === $wl_display['help_url'] && 'font' === $wl_display['icon_style'], 'White-label propagates custom help_url and icon_style' );
+
+$wl_shell = \WPBridge\Admin\AdminPage::shell_args( 'overview' );
+$assert( '星云更新 ' . WPBRIDGE_VERSION === ( $wl_shell['version'] ?? '' ), 'Footer version uses white-label brand instead of hardcoded WPBridge' );
+$assert( 'https://agency.example.com/help' === ( $wl_shell['help_url'] ?? '' ), 'Topbar help_url honors custom agency help_url' );
+$assert( false !== strpos( (string) ( $wl_shell['mark_html'] ?? '' ), 'https://agency.example.com/logo.png' ), 'Topbar mark_html renders custom white-label logo_url' );
+
+\Wenpai_Admin_Menu::reset_for_tests();
+$GLOBALS['wpbridge_suite_menus'] = [];
+$admin->add_menu();
+$assert( '更新' === ( $GLOBALS['wpbridge_suite_menus'][0]['label'] ?? '' ), 'White-label menu falls back to functional label 更新 instead of 云桥' );
+
+$GLOBALS['wpbridge_suite_filters']['wenpai_plugin_display'] = [];
+$GLOBALS['wpbridge_suite_filters']['wenpai_plugin_display'][20][] = [
+	'cb'   => static function ( array $defaults, string $slug ): array {
+		if ( 'wpbridge' !== $slug ) {
+			return $defaults;
+		}
+		$defaults['whitelabel'] = true;
+		$defaults['hide_links'] = false;
+		$defaults['menu_label'] = '自定义更新';
+		$defaults['hide_logo']  = true;
+		return $defaults;
+	},
+	'args' => 2,
+];
+$wl_nolink = \WPBridge\Admin\SuiteIntegration::display();
+$assert( true === $wl_nolink['whitelabel'] && false === $wl_nolink['hide_links'], 'Explicit hide_links=false is honored under white-label' );
+$assert( '' === \WPBridge\Admin\AdminPage::resolve_mark_html( $wl_nolink ), 'hide_logo=true clears topbar mark_html' );
+
+\Wenpai_Admin_Menu::reset_for_tests();
+$GLOBALS['wpbridge_suite_menus'] = [];
+$admin->add_menu();
+$assert( '自定义更新' === ( $GLOBALS['wpbridge_suite_menus'][0]['label'] ?? '' ), 'Custom menu_label is honored in add_menu()' );
+$GLOBALS['wpbridge_suite_filters']['wenpai_plugin_display'] = [];
+
+// 7. Track 2: wenpai-marketplace preset availability + wpcy_provider_credentials read-only fallback.
+$market_preset = \WPBridge\Commercial\Vendors\PresetRegistry::get_preset( 'wenpai-marketplace' );
+$assert(
+	is_array( $market_preset )
+	&& 'available' === ( $market_preset['status'] ?? '' )
+	&& 'https://wenpai.net' === ( $market_preset['api_url'] ?? '' ),
+	'PresetRegistry exposes wenpai-marketplace as available at https://wenpai.net'
+);
+
+$GLOBALS['wpbridge_suite_options'][ 'wpbridge_settings' ] = [ 'vendors' => [] ];
+$GLOBALS['wpbridge_suite_filters']['wpcy_provider_credentials'][10][] = [
+	'cb'   => static function ( $creds, string $id ) {
+		if ( 'weixiaoduo-mall' !== $id ) {
+			return $creds;
+		}
+		return [
+			'source'       => 'wp-china-yes',
+			'id'           => 'weixiaoduo-mall',
+			'api_url'      => 'https://mall.weixiaoduo.com',
+			'email_masked' => 'u***@example.com',
+			'license_key'  => 'wc_am_inherited_key_123',
+			'instance'     => 'inst-uuid-from-wpcy',
+		];
+	},
+	'args' => 2,
+];
+$vm_inherited    = new \WPBridge\Commercial\Vendors\VendorManager( new \WPBridge\Core\Settings() );
+$inherited_wxd   = $vm_inherited->get_vendor( 'weixiaoduo-mall' );
+$assert( null !== $inherited_wxd && 'https://mall.weixiaoduo.com' === ( $inherited_wxd->get_info()['url'] ?? '' ), 'VendorManager inherits wpcy_provider_credentials read-only when local vendor is unset' );
+$assert( empty( ( new \WPBridge\Core\Settings() )->get( 'vendors', [] ) ), 'Inherited vendor credentials are read-only and never persisted into wpbridge_settings' );
+$GLOBALS['wpbridge_suite_filters']['wpcy_provider_credentials'] = [];
 
 echo sprintf( "Suite integration assertions: %d failed.\n", $failures );
 exit( $failures > 0 ? 1 : 0 );

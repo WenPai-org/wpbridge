@@ -179,76 +179,59 @@ final class SuiteIntegration {
 	/**
 	 * 读取白标后的品牌与链接元信息（遵循 `wenpai_plugin_display` 契约）。
 	 *
-	 * @return array{
-	 *     brand: string,
-	 *     plugin_name: string,
-	 *     homepage_url: string,
-	 *     docs_url: string,
-	 *     feedback_url: string,
-	 *     whitelabel: bool,
-	 *     hide_links: bool
-	 * }
+	 * @return array<string, mixed>
 	 */
 	public static function display(): array {
 		$defaults = [
 			'brand'        => __( '文派云桥', 'wpbridge' ),
 			'plugin_name'  => 'WPBridge',
+			'menu_label'   => '',
 			'homepage_url' => 'https://wpcy.com/bridge',
+			'help_url'     => '',
 			'docs_url'     => 'https://wpcy.com/document',
 			'feedback_url' => 'https://wpcy.com/support',
+			'icon_style'   => 'brand',
+			'logo_url'     => '',
+			'hide_logo'    => false,
 			'whitelabel'   => false,
-			'hide_links'   => false,
+			'hide_links'   => null,
 		];
-
 		$filtered = function_exists( 'apply_filters' )
 			? apply_filters( 'wenpai_plugin_display', $defaults, 'wpbridge' ) // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- 套件级白标显示契约。
 			: $defaults;
+		$filtered = is_array( $filtered ) ? $filtered : $defaults;
 
-		if ( ! is_array( $filtered ) ) {
-			$filtered = $defaults;
-		}
+		$str = static fn( string $k, string $fb = '' ): string => isset( $filtered[ $k ] ) && is_string( $filtered[ $k ] ) ? trim( $filtered[ $k ] ) : $fb;
+		$brand       = '' !== $str( 'brand' ) ? $str( 'brand' ) : $defaults['brand'];
+		$plugin_name = '' !== $str( 'plugin_name' ) ? $str( 'plugin_name' ) : $defaults['plugin_name'];
+		$const_wl    = defined( 'WPCY_WHITELABEL' ) && (bool) constant( 'WPCY_WHITELABEL' );
+		$const_hide  = defined( 'WPCY_WHITELABEL_HIDE_LINKS' ) && (bool) constant( 'WPCY_WHITELABEL_HIDE_LINKS' );
+		$whitelabel  = ! empty( $filtered['whitelabel'] ) || $const_wl || $brand !== $defaults['brand'] || ! empty( $filtered['hide_links'] ) || $const_hide;
+		$hide_links  = ( array_key_exists( 'hide_links', $filtered ) && null !== $filtered['hide_links'] )
+			? ( (bool) $filtered['hide_links'] || $const_hide )
+			: ( $whitelabel || $const_hide );
 
-		$hide_links = ! empty( $filtered['hide_links'] )
-			|| ! empty( $filtered['whitelabel'] )
-			|| ( defined( 'WPCY_WHITELABEL_HIDE_LINKS' ) && (bool) constant( 'WPCY_WHITELABEL_HIDE_LINKS' ) );
-
-		$brand = isset( $filtered['brand'] ) && is_string( $filtered['brand'] ) && '' !== trim( $filtered['brand'] )
-			? trim( $filtered['brand'] )
-			: $defaults['brand'];
-
-		$plugin_name = isset( $filtered['plugin_name'] ) && is_string( $filtered['plugin_name'] ) && '' !== trim( $filtered['plugin_name'] )
-			? trim( $filtered['plugin_name'] )
-			: $defaults['plugin_name'];
-
-		$homepage_url = isset( $filtered['homepage_url'] ) && is_string( $filtered['homepage_url'] )
-			? trim( $filtered['homepage_url'] )
-			: $defaults['homepage_url'];
-		$docs_url     = isset( $filtered['docs_url'] ) && is_string( $filtered['docs_url'] )
-			? trim( $filtered['docs_url'] )
-			: $defaults['docs_url'];
-		$feedback_url = isset( $filtered['feedback_url'] ) && is_string( $filtered['feedback_url'] )
-			? trim( $filtered['feedback_url'] )
-			: $defaults['feedback_url'];
-
-		if ( $hide_links ) {
-			if ( $homepage_url === $defaults['homepage_url'] ) {
-				$homepage_url = '';
-			}
-			if ( $docs_url === $defaults['docs_url'] ) {
-				$docs_url = '';
-			}
-			if ( $feedback_url === $defaults['feedback_url'] ) {
-				$feedback_url = '';
-			}
+		$homepage_url = $str( 'homepage_url', $defaults['homepage_url'] );
+		$docs_url     = $str( 'docs_url', $defaults['docs_url'] );
+		$feedback_url = $str( 'feedback_url', $defaults['feedback_url'] );
+		if ( $whitelabel && $hide_links ) {
+			$homepage_url = $homepage_url === $defaults['homepage_url'] ? '' : $homepage_url;
+			$docs_url     = $docs_url === $defaults['docs_url'] ? '' : $docs_url;
+			$feedback_url = $feedback_url === $defaults['feedback_url'] ? '' : $feedback_url;
 		}
 
 		return [
 			'brand'        => $brand,
 			'plugin_name'  => $plugin_name,
+			'menu_label'   => $str( 'menu_label' ),
 			'homepage_url' => $homepage_url,
+			'help_url'     => $str( 'help_url' ),
 			'docs_url'     => $docs_url,
 			'feedback_url' => $feedback_url,
-			'whitelabel'   => $hide_links,
+			'icon_style'   => 'font' === strtolower( $str( 'icon_style', 'brand' ) ) ? 'font' : 'brand',
+			'logo_url'     => $str( 'logo_url' ),
+			'hide_logo'    => ! empty( $filtered['hide_logo'] ) || ( defined( 'WPCY_WHITELABEL_HIDE_LOGO' ) && (bool) constant( 'WPCY_WHITELABEL_HIDE_LOGO' ) ),
+			'whitelabel'   => $whitelabel,
 			'hide_links'   => $hide_links,
 		];
 	}
@@ -416,7 +399,7 @@ final class SuiteIntegration {
 		$entries['wpbridge'] = [
 			'slug'        => 'wpbridge',
 			'label'       => $display['brand'],
-			'plugin_name' => $display['plugin_name'],
+			'plugin_name' => ! empty( $display['whitelabel'] ) ? $display['brand'] : $display['plugin_name'],
 			'version'     => $snapshot['version'],
 			'summary'     => $snapshot['summary'],
 		];
