@@ -33,5 +33,10 @@
     "languages",
     "lib",
     "templates"
-  ]
+  ],
+  "visual": {
+    "store_assets_dir": ".wordpress-org",
+    "accent": "#4A8CE8",
+    "archetype": "mirror-bridge-pipeline"
+  }
 }
