@@ -45,3 +45,7 @@ lib/wenpai-admin-ui/tokens
 lib/wenpai-admin-ui/tools
 lib/wenpai-admin-ui/phpcs.xml.dist
 lib/wenpai-admin-ui/VENDOR_MANIFEST.sha256
+
+# WordPress.org & repository visual assets (never ship in plugin ZIP)
+.wordpress-org
+.wordpress-org/

@@ -29,6 +29,7 @@ sudo rsync -av --delete \
     --exclude='.git' \
     --exclude='.github' \
     --exclude='.forgejo' \
+    --exclude='.wordpress-org' \
     --exclude='deploy.sh' \
     --exclude='*.log' \
     --exclude='*.md' \
