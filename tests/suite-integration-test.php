@@ -323,6 +323,15 @@ $wl_nolink = \WPBridge\Admin\SuiteIntegration::display();
 $assert( true === $wl_nolink['whitelabel'] && false === $wl_nolink['hide_links'], 'Explicit hide_links=false is honored under white-label' );
 $assert( '' === \WPBridge\Admin\AdminPage::resolve_mark_html( $wl_nolink ), 'hide_logo=true clears topbar mark_html' );
 
+$default_mark = \WPBridge\Admin\AdminPage::resolve_mark_html( [ 'icon_style' => 'brand' ] );
+$assert( false !== strpos( $default_mark, 'wpbridge-brand-mark-svg' ), 'default topbar resolve_mark_html renders bundled wpbridge-rounded.svg with brand class' );
+$assert( false !== strpos( $default_mark, 'aria-hidden="true"' ) && false !== strpos( $default_mark, 'focusable="false"' ), 'default topbar brand mark SVG includes a11y attributes' );
+$assert( false !== strpos( $default_mark, '#00A8E8' ) && false !== strpos( $default_mark, 'viewBox="0 0 64 64"' ), 'default topbar brand mark SVG contains WPBridge rounded vector artwork' );
+$font_mark = \WPBridge\Admin\AdminPage::resolve_mark_html( [ 'icon_style' => 'font' ] );
+$assert( \Wenpai_Admin_Icons::svg( 'cloud' ) === $font_mark && false === strpos( $font_mark, 'wpbridge-brand-mark-svg' ), 'icon_style=font keeps monochrome kit cloud icon' );
+$logo_mark = \WPBridge\Admin\AdminPage::resolve_mark_html( [ 'whitelabel' => true, 'logo_url' => 'https://agency.example.com/logo.svg', 'brand' => '代理商云桥' ] );
+$assert( false !== strpos( $logo_mark, 'https://agency.example.com/logo.svg' ), 'white-label logo_url renders custom img tag' );
+
 \Wenpai_Admin_Menu::reset_for_tests();
 $GLOBALS['wpbridge_suite_menus'] = [];
 $admin->add_menu();

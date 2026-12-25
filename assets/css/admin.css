@@ -1,5 +1,22 @@
 /* WPBridge 1.4.0 Admin Stylesheet (minimal product glue on top of wenpai-admin-ui v0.15.0) */
 
+/* 顶栏文派云桥圆角品牌标（无外层双蓝框） */
+.wenpai-app[data-wenpai-product="wpbridge"] .wenpai-mark:has(.wpbridge-brand-mark-svg) {
+	background: transparent;
+	border: 0;
+	padding: 0;
+	overflow: hidden;
+}
+
+.wenpai-app[data-wenpai-product="wpbridge"] .wenpai-mark .wpbridge-brand-mark-svg {
+	display: block;
+	flex: none;
+	width: var(--wenpai-size-mark);
+	height: var(--wenpai-size-mark);
+	max-width: none;
+	max-height: none;
+}
+
 .wenpai-app .wpbridge-toast-slot:not(:empty) { margin-bottom: var(--wenpai-space-4); }
 
 /* 概览首卡：纯细线五格来源分布条（零卡套卡，零彩色 0） */
@@ -202,6 +219,8 @@
 
 .wenpai-app .wpbridge-app-ico svg { width: 17px; height: 17px; }
 .wenpai-app .wpbridge-app-ico--brand { background: var(--wenpai-accent-soft); border-color: var(--wenpai-accent-soft); color: var(--wenpai-accent); }
+.wenpai-app .wpbridge-app-ico--brand:has(.wpbridge-brand-mark-svg) { background: transparent; border: 0; padding: 0; }
+.wenpai-app .wpbridge-app-ico--brand .wpbridge-brand-mark-svg { display: block; width: 100%; height: 100%; }
 .wenpai-app .wpbridge-app-ico--mono { font-size: var(--wenpai-text-caption); color: var(--wenpai-ink-3); }
 .wenpai-app .wpbridge-app-ico--thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .wenpai-app .wpbridge-filter-empty { margin: var(--wenpai-space-4) 0; text-align: center; color: var(--wenpai-ink-3); font-size: var(--wenpai-text-meta); }
