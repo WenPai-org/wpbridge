@@ -100,6 +100,17 @@ class RemoteConfig {
 			return;
 		}
 
+		// 后台页面首屏渲染不做同步阻塞 HTTP，直接降级内置配置；仅在显式 refresh() / Cron / 离线调用时拉取远程配置
+		if (
+			function_exists( 'is_admin' )
+			&& is_admin()
+			&& ! ( function_exists( 'wp_doing_ajax' ) && wp_doing_ajax() )
+			&& ! ( function_exists( 'wp_doing_cron' ) && wp_doing_cron() )
+		) {
+			$this->config = $this->get_builtin_config();
+			return;
+		}
+
 		// 尝试从远程获取
 		$remote = $this->fetch_remote_config();
 		if ( $remote !== null ) {
@@ -141,14 +152,23 @@ class RemoteConfig {
 			return null;
 		}
 
-		$code = wp_remote_retrieve_response_code( $response );
-		if ( $code !== 200 ) {
-			Logger::warning(
-				'远程配置响应异常',
-				array(
-					'code' => $code,
-				)
-			);
+		$code = (int) wp_remote_retrieve_response_code( $response );
+		if ( 200 !== $code ) {
+			if ( 404 === $code ) {
+				Logger::debug(
+					'远程配置端点暂未提供（404），降级内置配置并启用负缓存',
+					array(
+						'code' => $code,
+					)
+				);
+			} else {
+				Logger::warning(
+					'远程配置响应异常',
+					array(
+						'code' => $code,
+					)
+				);
+			}
 			return null;
 		}
 

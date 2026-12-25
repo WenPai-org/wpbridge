@@ -386,7 +386,7 @@ class RestController {
 			);
 		}
 
-		$api_url  = 'https://git.wenpai.org/api/v1/repos/' . $repo . '/releases';
+		$api_url  = 'https://feicode.com/api/v1/repos/' . $repo . '/releases';
 		$response = SafeHttpClient::request(
 			$api_url,
 			[

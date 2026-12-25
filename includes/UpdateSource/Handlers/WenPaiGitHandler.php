@@ -24,7 +24,7 @@ class WenPaiGitHandler extends AbstractHandler {
 	 *
 	 * @var string
 	 */
-	const API_BASE = 'https://git.wenpai.org/api/v1';
+	const API_BASE = 'https://feicode.com/api/v1';
 
 	/**
 	 * 获取能力列表
