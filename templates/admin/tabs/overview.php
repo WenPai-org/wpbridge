@@ -264,7 +264,7 @@ $wpbridge_tier_icons = [
 		<?php if ( empty( $wpbridge_active_buckets ) ) : ?>
 			<p class="wpbridge-dist__empty"><?php esc_html_e( '尚未扫描到已安装的插件或主题。', 'wpbridge' ); ?></p>
 		<?php else : ?>
-			<svg class="wpbridge-dist__bar" viewBox="0 0 1000 8" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+			<svg class="wpbridge-dist__bar" data-wenpai-art="1" viewBox="0 0 1000 8" preserveAspectRatio="none" aria-hidden="true" focusable="false">
 				<defs>
 					<clipPath id="wpbridge-dist-clip">
 						<rect x="0" y="0" width="1000" height="8" rx="4" ry="4" />
