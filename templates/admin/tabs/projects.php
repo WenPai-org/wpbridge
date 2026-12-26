@@ -299,7 +299,7 @@ $wpbridge_render_table = static function (
 				'meta'    => __( '已联动文派小蜜蜂 · 多站远程批量升级将自动跳过本站已锁定版本', 'wpbridge' ),
 				'actions' => [
 					[
-						'label'   => __( '前往小蜜蜂', 'wpbridge' ),
+						'label'   => __( '打开小蜜蜂', 'wpbridge' ),
 						'href'    => SuiteIntegration::wpbee_settings_url(),
 						'variant' => 'ghost',
 					],

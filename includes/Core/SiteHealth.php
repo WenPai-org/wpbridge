@@ -312,7 +312,7 @@ class SiteHealth {
 			'actions'     => sprintf(
 				'<a href="%s">%s</a>',
 				esc_url( $plugins_url ),
-				esc_html__( '前往插件页面', 'wpbridge' )
+				esc_html__( '打开插件页', 'wpbridge' )
 			),
 			'test'        => 'wpbridge_updater_version',
 		];

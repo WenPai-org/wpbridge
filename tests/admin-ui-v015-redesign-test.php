@@ -289,7 +289,7 @@ remove_all_filters( 'wpbridge_is_wpbee_active' );
 $assert(
 	false !== strpos( $overview_with_wpbee, '打开小蜜蜂' )
 	&& false !== strpos( $overview_with_wpbee, '已联动' )
-	&& false !== strpos( $projects_with_wpbee, '前往小蜜蜂' )
+	&& false !== strpos( $projects_with_wpbee, '打开小蜜蜂' )
 	&& false === strpos( $overview_with_wpbee, 'https://wpbee.com' ),
 	'Overview & Projects WPBee slots switch cleanly to live linkage state when WPBee is active'
 );

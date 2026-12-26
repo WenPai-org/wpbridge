@@ -421,7 +421,7 @@ $wpbridge_tier_icons = [
 			\Wenpai_Admin_UI::row(
 				[
 					'icon'         => 'server',
-					'title'        => __( '文派小蜜蜂（WPBee）', 'wpbridge' ),
+					'title'        => __( '文派小蜜蜂', 'wpbridge' ),
 					'desc'         => sprintf(
 						/* translators: 1: extensions, 2: locked, 3: backups */
 						__( '已同步只读更新摘要（%1$d 款扩展 · %2$d 项版本锁定 · %3$d 份回退快照），远程批量升级自动跳过本站已锁定版本。', 'wpbridge' ),
@@ -446,7 +446,7 @@ $wpbridge_tier_icons = [
 				[
 					'icon'         => 'server',
 					'title'        => __( '同时管理多台 WordPress 站点？', 'wpbridge' ),
-					'desc'         => __( '安装文派小蜜蜂（WPBee）后，可在一个面板集中巡检多站更新队列、安全批量升级，并自动尊重云桥设置的版本锁定与回退快照。', 'wpbridge' ),
+					'desc'         => __( '安装文派小蜜蜂后，可在一个面板集中巡检多站更新队列、安全批量升级，并自动尊重云桥设置的版本锁定与回退快照。', 'wpbridge' ),
 					'control_html' => \Wenpai_Admin_UI::button_html(
 						[
 							'label'   => __( '了解并安装小蜜蜂', 'wpbridge' ),
