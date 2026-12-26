@@ -321,7 +321,8 @@ namespace {
 		$health                = ( new ReflectionClass( \WPBridge\Core\SiteHealth::class ) )->newInstanceWithoutConstructor();
 		$tests                 = $health->add_tests( [] );
 		$status                = method_exists( $health, 'test_selfupdate_signature' ) ? $health->test_selfupdate_signature() : [];
-		$status['registered']  = isset( $tests['direct']['wpbridge_selfupdate_signature'] );
+		$status['registered']  = 2 === count( $tests['direct'] ?? [] ) && isset( $tests['direct']['wpbridge_config'] );
+		$status['config']      = method_exists( $health, 'test_config' ) ? $health->test_config() : [];
 		return $status;
 	};
 	$warned_with = static function ( string $needle ): bool {
@@ -437,7 +438,15 @@ namespace {
 		$plant( $sign_record( 'wpbridge', $secret_key ), [ 'release-2026q3' => [ 'public_key' => $public_key, 'status' => 'active' ] ] );
 		$assert( is_wp_error( $download( $package, $body ) ), 'E3 dedicated constant without a valid key: install is refused even with a planted valid record' );
 		$status = $health_status();
-		$assert( 'recommended' === ( $status['status'] ?? '' ) && false !== strpos( (string) ( $status['description'] ?? '' ) . (string) ( $status['label'] ?? '' ), '配置错误：WPBRIDGE_SELF_UPDATE_PUBLIC_KEYS 无有效公钥，自更新已暂停' ), 'E4 Site Health reports the configuration error as recommended' );
+		$all_tx = (string) ( $status['description'] ?? '' ) . (string) ( $status['label'] ?? '' );
+		$assert(
+			$status['registered']
+			&& 'recommended' === ( $status['status'] ?? '' )
+			&& 'recommended' === ( $status['config']['status'] ?? '' )
+			&& false !== strpos( $all_tx, '签名公钥配置无效' )
+			&& false === strpos( $all_tx, 'WPBRIDGE_SELF_UPDATE_PUBLIC_KEYS' ),
+			'E4 Site Health reports invalid signature key error as recommended without leaking PHP constant names'
+		);
 	} elseif ( 'dedicated' === $mode ) {
 		// Shared constant holds a DIFFERENT key under the same kid: D1 only passes if the dedicated ring is used.
 		$result = $check( $signed_item );
@@ -477,8 +486,16 @@ namespace {
 		$assert( $offered( $result ), 'D9 a repeated identical check is still offered (set_site_transient returns false when unchanged)' );
 
 		$status = $health_status();
-		$assert( $status['registered'] && 'good' === ( $status['status'] ?? '' ) && false !== strpos( (string) ( $status['description'] ?? '' ), 'WPBRIDGE_SELF_UPDATE_PUBLIC_KEYS' ), 'D10 Site Health is good and names the strict-mode constant' );
-		$assert( false !== strpos( (string) ( $status['description'] ?? '' ), '（1 个公钥）' ), 'D10 Site Health counts only valid keys (1 valid + 1 broken entry => 1)' );
+		$all_tx = (string) ( $status['description'] ?? '' ) . (string) ( $status['label'] ?? '' );
+		$assert(
+			$status['registered']
+			&& 'good' === ( $status['status'] ?? '' )
+			&& false !== strpos( $all_tx, '严格验签已启用' )
+			&& false === strpos( $all_tx, 'WPBRIDGE_SELF_UPDATE_PUBLIC_KEYS' )
+			&& false === strpos( $all_tx, 'WPBridge:' ),
+			'D10 Site Health is good in strict mode and hides internal PHP constants and English WPBridge prefix'
+		);
+		$assert( false !== strpos( (string) ( $status['description'] ?? '' ), '1 个有效签名公钥' ), 'D10 Site Health counts only valid keys (1 valid + 1 broken entry => 1)' );
 
 		// D11 (review B1/P1): a record written by another path (PluginUpdater / preset source), signed by a key
 		// that is only in the SHARED ring and carrying that ring, must not install in strict mode.
@@ -807,7 +824,15 @@ namespace {
 		$GLOBALS['wpb_download_body'] = $body;
 
 		$status = $health_status();
-		$assert( $status['registered'] && 'good' === ( $status['status'] ?? '' ) && false !== strpos( (string) ( $status['description'] ?? '' ), 'WPBRIDGE_SELF_UPDATE_PUBLIC_KEYS' ), 'S8 Site Health is good (not recommended) and explains WPBRIDGE_SELF_UPDATE_PUBLIC_KEYS' );
+		$all_tx = (string) ( $status['description'] ?? '' ) . (string) ( $status['label'] ?? '' );
+		$assert(
+			$status['registered']
+			&& 'good' === ( $status['status'] ?? '' )
+			&& false !== strpos( $all_tx, '严格验签' )
+			&& false === strpos( $all_tx, 'WPBRIDGE_SELF_UPDATE_PUBLIC_KEYS' )
+			&& false === strpos( $all_tx, 'WPBRIDGE_ARTIFACT_PUBLIC_KEYS' ),
+			'S8 Site Health is good (not recommended) and explains strict verification without leaking internal constants'
+		);
 	} else {
 		$result = $check( $base_item );
 		$assert( $offered( $result ) && false === $result->signature_required, 'N1 unsigned response is offered when no key is configured' );
@@ -886,7 +911,15 @@ namespace {
 		$assert( 1 === $warnings_total() - $before, 'N12 the unsigned-offer warning is logged once per plugin+version+event per day (review N3)' );
 
 		$status = $health_status();
-		$assert( $status['registered'] && 'good' === ( $status['status'] ?? '' ) && false !== strpos( (string) ( $status['description'] ?? '' ), 'WPBRIDGE_SELF_UPDATE_PUBLIC_KEYS' ), 'N8 Site Health is good (not recommended) and explains WPBRIDGE_SELF_UPDATE_PUBLIC_KEYS' );
+		$all_tx = (string) ( $status['description'] ?? '' ) . (string) ( $status['label'] ?? '' );
+		$assert(
+			$status['registered']
+			&& 'good' === ( $status['status'] ?? '' )
+			&& false !== strpos( $all_tx, '严格验签' )
+			&& false === strpos( $all_tx, 'WPBRIDGE_SELF_UPDATE_PUBLIC_KEYS' )
+			&& false === strpos( $all_tx, 'WPBRIDGE_ARTIFACT_PUBLIC_KEYS' ),
+			'N8 Site Health is good (not recommended) and explains strict verification without leaking internal constants'
+		);
 		$assert( 0 === SafeHttpClient::$calls, 'N8 Site Health signature check makes no network calls' );
 	}
 

@@ -21,6 +21,8 @@ $wpbridge_registry       = new SourceRegistry();
 $wpbridge_source_manager = new SourceManager( $wpbridge_settings );
 $wpbridge_installed      = ViewData::installed_items( $wpbridge_settings, $wpbridge_source_manager );
 $wpbridge_source_choices = ViewData::source_choices( $wpbridge_settings, $wpbridge_registry, $wpbridge_source_manager );
+$wpbridge_proj_display   = SuiteIntegration::display();
+$wpbridge_proj_wl        = ! empty( $wpbridge_proj_display['whitelabel'] );
 
 // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only filter tab query parameter.
 $wpbridge_init_filter = isset( $_GET['filter'] ) ? sanitize_key( (string) wp_unslash( $_GET['filter'] ) ) : 'all';
@@ -69,9 +71,11 @@ $wpbridge_render_table = static function (
 					$locked     = ! empty( $it['locked'] );
 					$lock_info  = is_array( $it['lock_info'] ) ? $it['lock_info'] : [];
 					$lock_type  = (string) ( $lock_info['type'] ?? 'current' );
-					$lock_ver   = (string) ( $lock_info['version'] ?? $it['version'] );
-					$search_hay = strtolower( (string) $it['title'] . ' ' . (string) $it['slug'] . ' ' . (string) $it['source_label'] );
-					$state_tags = $bucket . ( $locked ? ' locked' : '' ) . ( (int) $it['backup_count'] > 0 ? ' backup' : '' );
+					$lock_ver       = (string) ( $lock_info['version'] ?? $it['version'] );
+					$base_search    = strtolower( (string) $it['title'] . ' ' . (string) $it['slug'] );
+					$search_hay     = strtolower( $base_search . ' ' . (string) $it['source_label'] );
+					$default_bucket = (string) ( $it['default_bucket'] ?? 'wporg' );
+					$state_tags     = $bucket . ( $locked ? ' locked' : '' ) . ( (int) $it['backup_count'] > 0 ? ' backup' : '' );
 
 					$choices = $wpbridge_source_choices;
 					if ( 'default' === $current ) {
@@ -88,6 +92,8 @@ $wpbridge_render_table = static function (
 					<tr
 						data-wpbridge-ext-row
 						data-wpbridge-buckets="<?php echo esc_attr( $state_tags ); ?>"
+						data-wpbridge-default-bucket="<?php echo esc_attr( $default_bucket ); ?>"
+						data-wpbridge-base-search="<?php echo esc_attr( $base_search ); ?>"
 						data-wpbridge-search="<?php echo esc_attr( $search_hay ); ?>"
 						data-wpbridge-item-key="<?php echo esc_attr( $item_key ); ?>"
 					>
@@ -115,7 +121,7 @@ $wpbridge_render_table = static function (
 							<span class="wenpai-row wenpai-row--tight">
 								<span><?php echo esc_html( (string) $it['version'] ); ?></span>
 								<?php if ( ! empty( $it['has_update'] ) ) : ?>
-									<?php echo wp_kses_post( \Wenpai_Admin_UI::pill_html( [ 'text' => '-> ' . (string) $it['new_version'], 'state' => 'ok' ] ) ); ?>
+									<?php echo wp_kses_post( \Wenpai_Admin_UI::pill_html( [ 'text' => '→ ' . (string) $it['new_version'], 'state' => 'ok' ] ) ); ?>
 								<?php elseif ( $locked ) : ?>
 									<?php echo wp_kses_post( \Wenpai_Admin_UI::pill_html( [ 'text' => __( '已锁定', 'wpbridge' ), 'state' => 'warn' ] ) ); ?>
 								<?php endif; ?>
@@ -240,8 +246,8 @@ $wpbridge_render_table = static function (
 				<?php
 				$wpbridge_flt_opts = [
 					'all'    => __( '全部来源', 'wpbridge' ),
-					'wenpai' => __( '文派开源通道', 'wpbridge' ),
-					'vendor' => __( '授权商业商城', 'wpbridge' ),
+					'wenpai' => $wpbridge_proj_wl ? __( '核心更新源', 'wpbridge' ) : __( '文派开源更新源', 'wpbridge' ),
+					'vendor' => __( '商业商城', 'wpbridge' ),
 					'custom' => __( '第三方声明源', 'wpbridge' ),
 					'wporg'  => 'WordPress.org',
 					'locked' => __( '已锁定版本', 'wpbridge' ),
@@ -249,7 +255,7 @@ $wpbridge_render_table = static function (
 				];
 				foreach ( $wpbridge_flt_opts as $wpbridge_fk => $wpbridge_fl ) :
 					?>
-					<option value="<?php echo esc_attr( $wpbridge_fk ); ?>"<?php selected( $wpbridge_init_filter, $wpbridge_fk ); ?>><?php echo esc_html( $wpbridge_fl ); ?></option>
+					<option value="<?php echo esc_attr( $wpbridge_fk ); ?>" data-wpbridge-filter-label="<?php echo esc_attr( $wpbridge_fl ); ?>"<?php selected( $wpbridge_init_filter, $wpbridge_fk ); ?>><?php echo esc_html( $wpbridge_fl ); ?></option>
 				<?php endforeach; ?>
 			</select>
 		</div>
@@ -289,11 +295,10 @@ $wpbridge_render_table = static function (
 			?>
 		</div>
 	</div>
-	<p class="wpbridge-filter-empty" id="wpbridge-ext-empty-hint" hidden><?php esc_html_e( '当前筛选条件下没有匹配的扩展。', 'wpbridge' ); ?></p>
+	<p class="wpbridge-filter-none" id="wpbridge-ext-empty-hint" hidden><?php esc_html_e( '当前筛选条件下没有匹配的扩展。', 'wpbridge' ); ?></p>
 	<?php
-	$wpbridge_proj_display      = SuiteIntegration::display();
 	$wpbridge_proj_wpbee_active = SuiteIntegration::is_wpbee_active();
-	if ( $wpbridge_proj_wpbee_active ) {
+	if ( ! $wpbridge_proj_wl && $wpbridge_proj_wpbee_active ) {
 		\Wenpai_Admin_UI::card_foot(
 			[
 				'meta'    => __( '已联动文派小蜜蜂 · 多站远程批量升级将自动跳过本站已锁定版本', 'wpbridge' ),
@@ -307,14 +312,14 @@ $wpbridge_render_table = static function (
 				'start'   => true,
 			]
 		);
-	} elseif ( empty( $wpbridge_proj_display['whitelabel'] ) ) {
+	} elseif ( ! $wpbridge_proj_wl ) {
 		\Wenpai_Admin_UI::card_foot(
 			[
 				'meta'    => __( '多站点统一巡检、批量升级与跨站版本锁定可配合文派小蜜蜂使用', 'wpbridge' ),
 				'actions' => [
 					[
-						'label'   => __( '安装文派小蜜蜂', 'wpbridge' ),
-						'href'    => \Wenpai_Admin_UI::outbound_url( 'https://wpbee.com', 'wpbridge', 'projects_wpbee', [ 'whitelabel' => ! empty( $wpbridge_proj_display['whitelabel'] ) ] ),
+						'label'   => __( '了解文派小蜜蜂 ↗', 'wpbridge' ),
+						'href'    => \Wenpai_Admin_UI::outbound_url( 'https://wpbee.com', 'wpbridge', 'projects_wpbee', [ 'whitelabel' => $wpbridge_proj_wl ] ),
 						'target'  => '_blank',
 						'variant' => 'ghost',
 					],

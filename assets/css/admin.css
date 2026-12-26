@@ -258,7 +258,7 @@
 .wenpai-app .wpbridge-app-ico--brand .wpbridge-brand-mark-svg { display: block; width: 100%; height: 100%; }
 .wenpai-app .wpbridge-app-ico--mono { font-size: var(--wenpai-text-caption); color: var(--wenpai-ink-3); }
 .wenpai-app .wpbridge-app-ico--thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.wenpai-app .wpbridge-filter-empty { margin: var(--wenpai-space-4) 0; text-align: center; color: var(--wenpai-ink-3); font-size: var(--wenpai-text-meta); }
+.wenpai-app .wpbridge-filter-none { margin: var(--wenpai-space-4) 0; text-align: center; color: var(--wenpai-ink-3); font-size: var(--wenpai-text-meta); }
 .wenpai-app .wpbridge-affiliated-wrap { margin-top: var(--wenpai-space-5); }
 
 .wenpai-app .wpbridge-diag-out:not(:empty) {

@@ -19,6 +19,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 $wpbridge_settings       = new Settings();
 $wpbridge_source_manager = new SourceManager( $wpbridge_settings );
+$wpbridge_set_display    = SuiteIntegration::display();
+$wpbridge_set_wl         = ! empty( $wpbridge_set_display['whitelabel'] );
 $wpbridge_sig_verify     = (bool) $wpbridge_settings->get( 'signature_verification', true );
 $wpbridge_auto_backup    = (bool) $wpbridge_settings->get( 'backup_enabled', true );
 $wpbridge_cache_ttl      = (int) $wpbridge_settings->get( 'cache_ttl', 43200 );
@@ -80,9 +82,11 @@ if ( ! in_array( $wpbridge_section, [ 'general', 'backup', 'diagnostics' ], true
 			<?php
 			\Wenpai_Admin_UI::row(
 				[
-					'icon'         => 'wpcy',
-					'title'        => __( '文派核心更新通道', 'wpbridge' ),
-					'tip'          => __( '为文派生态插件提供稳定的国内更新源与数字签名校验，作为基础设施核心通道默认开启。', 'wpbridge' ),
+					'icon'         => $wpbridge_set_wl ? 'cloud' : 'wpcy',
+					'title'        => $wpbridge_set_wl ? __( '核心更新源', 'wpbridge' ) : __( '文派开源更新源', 'wpbridge' ),
+					'tip'          => $wpbridge_set_wl
+						? __( '作为系统基础设施核心通道默认开启，提供稳定更新与数字签名校验。', 'wpbridge' )
+						: __( '为文派生态插件提供稳定的国内更新源与数字签名校验，作为基础设施核心通道默认开启。', 'wpbridge' ),
 					'control_html' => \Wenpai_Admin_UI::pill_html( [ 'text' => __( '核心必选', 'wpbridge' ), 'state' => 'ok' ] ),
 				]
 			);
@@ -193,9 +197,7 @@ if ( ! in_array( $wpbridge_section, [ 'general', 'backup', 'diagnostics' ], true
 				]
 			);
 
-			$wpbridge_set_display = SuiteIntegration::display();
-			$wpbridge_set_wl      = ! empty( $wpbridge_set_display['whitelabel'] );
-			$wpbridge_docs_url    = (string) ( $wpbridge_set_display['docs_url'] ?? '' );
+			$wpbridge_docs_url = (string) ( $wpbridge_set_display['docs_url'] ?? '' );
 			ob_start();
 			?>
 			<span class="meta"><?php esc_html_e( '凭据本地加密保存', 'wpbridge' ); ?><?php if ( '' !== $wpbridge_docs_url ) : ?> · <a href="<?php echo esc_url( \Wenpai_Admin_UI::outbound_url( $wpbridge_docs_url, 'wpbridge', 'settings_docs', [ 'whitelabel' => $wpbridge_set_wl ] ) ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( '协议文档', 'wpbridge' ); ?> <span aria-hidden="true">↗</span></a><?php endif; ?></span>
@@ -253,9 +255,13 @@ if ( ! in_array( $wpbridge_section, [ 'general', 'backup', 'diagnostics' ], true
 								'variant' => 'ghost',
 								'size'    => 'sm',
 								'attrs'   => [
-									'data-wpbridge-action'    => 'rollback-backup',
-									'data-wpbridge-item-key'  => (string) $wpbridge_sn['item_key'],
-									'data-wpbridge-backup-id' => (string) $wpbridge_sn['backup_id'],
+									'data-wpbridge-action'       => 'rollback-backup',
+									'data-wpbridge-item-key'     => (string) $wpbridge_sn['item_key'],
+									'data-wpbridge-backup-id'    => (string) $wpbridge_sn['backup_id'],
+									'data-wenpai-confirm'        => __( '确定回退到该历史快照吗？当前目录文件将被旧版本覆盖。', 'wpbridge' ),
+									'data-wenpai-confirm-title'  => __( '回退快照', 'wpbridge' ),
+									'data-wenpai-confirm-ok'     => __( '确认回退', 'wpbridge' ),
+									'data-wenpai-confirm-danger' => '1',
 								],
 							]
 						),
@@ -283,6 +289,7 @@ if ( ! in_array( $wpbridge_section, [ 'general', 'backup', 'diagnostics' ], true
 					'actions' => [
 						[
 							'label'   => __( '导出设置', 'wpbridge' ),
+							'type'    => 'button',
 							'variant' => 'secondary',
 							'attrs'   => [ 'data-wpbridge-action' => 'export-config' ],
 						],
@@ -298,7 +305,7 @@ if ( ! in_array( $wpbridge_section, [ 'general', 'backup', 'diagnostics' ], true
 		\Wenpai_Admin_UI::card_open(
 			[
 				'title' => __( '导入设置', 'wpbridge' ),
-				'sub'   => __( '用之前导出的文件恢复设置。密钥保持不变。', 'wpbridge' ),
+				'sub'   => __( '从导出的配置文件合并恢复设置，已保存密钥保持不变。', 'wpbridge' ),
 				'icon'  => 'cloud',
 				'class' => 'wenpai-tool-card wenpai-tool-card--import',
 				'attrs' => [ 'id' => 'wpbridge-tools-import' ],
@@ -316,7 +323,7 @@ if ( ! in_array( $wpbridge_section, [ 'general', 'backup', 'diagnostics' ], true
 			$wpbridge_gate = \Wenpai_Admin_UI::gate_html(
 				[
 					'name'    => 'wpbridge_import_confirm',
-					'label'   => __( '我已确认用这份文件覆盖当前设置', 'wpbridge' ),
+					'label'   => __( '我已确认导入此文件并合并到当前设置', 'wpbridge' ),
 					'text_id' => 'wpbridge-import-gate-text',
 				]
 			);
@@ -328,6 +335,7 @@ if ( ! in_array( $wpbridge_section, [ 'general', 'backup', 'diagnostics' ], true
 					'actions' => [
 						[
 							'label'      => __( '导入设置', 'wpbridge' ),
+							'type'       => 'button',
 							'variant'    => 'primary',
 							'need_apply' => true,
 							'attrs'      => [
@@ -344,7 +352,7 @@ if ( ! in_array( $wpbridge_section, [ 'general', 'backup', 'diagnostics' ], true
 
 	<?php else : ?>
 		<?php
-		$wpbridge_logs      = array_reverse( Logger::get_logs( 30 ) );
+		$wpbridge_logs      = array_slice( Logger::get_logs(), 0, 30 );
 		$wpbridge_log_lines = [];
 		foreach ( $wpbridge_logs as $wpbridge_entry ) {
 			$wpbridge_log_lines[] = sprintf(
@@ -375,7 +383,13 @@ if ( ! in_array( $wpbridge_section, [ 'general', 'backup', 'diagnostics' ], true
 							'label'   => __( '清空日志', 'wpbridge' ),
 							'variant' => 'ghost',
 							'size'    => 'sm',
-							'attrs'   => [ 'data-wpbridge-action' => 'clear-logs' ],
+							'attrs'   => [
+								'data-wpbridge-action'       => 'clear-logs',
+								'data-wenpai-confirm'        => __( '确定清空当前调试日志吗？', 'wpbridge' ),
+								'data-wenpai-confirm-title'  => __( '清空日志', 'wpbridge' ),
+								'data-wenpai-confirm-ok'     => __( '确认清空', 'wpbridge' ),
+								'data-wenpai-confirm-danger' => '1',
+							],
 						]
 					) . '</span>',
 			]

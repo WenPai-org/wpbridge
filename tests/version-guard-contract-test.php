@@ -189,19 +189,26 @@ namespace {
 	$updater->plugin_info( false, 'plugin_information', (object) [ 'slug' => 'other-plugin' ] );
 	$assert( 1 === \WPBridge\Security\SafeHttpClient::$calls, 'plugin_info ignores other plugin slugs' );
 
-	// Site Health.
+	// Site Health (consolidated into 2 concise localized tests: wpbridge_sources + wpbridge_config).
 	$health = ( new ReflectionClass( \WPBridge\Core\SiteHealth::class ) )->newInstanceWithoutConstructor();
 	$tests  = $health->add_tests( [] );
-	$assert( isset( $tests['direct']['wpbridge_updater_version'] ) && [ $health, 'test_updater_version' ] === $tests['direct']['wpbridge_updater_version']['test'], 'Site Health registers the direct wpbridge_updater_version test' );
+	$assert(
+		2 === count( $tests['direct'] ?? [] )
+		&& isset( $tests['direct']['wpbridge_sources'], $tests['direct']['wpbridge_config'] )
+		&& [ $health, 'test_config' ] === $tests['direct']['wpbridge_config']['test']
+		&& false === strpos( (string) ( $tests['direct']['wpbridge_config']['label'] ?? '' ), 'WPBridge:' ),
+		'Site Health consolidates into 2 localized direct tests (wpbridge_sources + wpbridge_config)'
+	);
 
 	$reset();
 	$GLOBALS['wpbridge_test_header'] = [ 'Version' => WPBRIDGE_VERSION ];
 	$status = $health->test_updater_version();
-	$assert( 'good' === $status['status'] && 'wpbridge_updater_version' === $status['test'], 'Site Health version test is good when header and WPBRIDGE_VERSION match' );
+	$assert( 'good' === $status['status'] && 'wpbridge_config' === $status['test'] && false === strpos( (string) $status['label'], 'WPBridge:' ), 'Site Health version test is good when header and WPBRIDGE_VERSION match' );
 
 	$GLOBALS['wpbridge_test_header'] = [ 'Version' => '1.3.0' ];
 	$status = $health->test_updater_version();
-	$assert( 'recommended' === $status['status'] && false !== strpos( $status['description'], '1.3.0' ) && false !== strpos( $status['description'], WPBRIDGE_VERSION ), 'Site Health version test is recommended on mismatch and names both versions' );
+	$cfg_status = $health->test_config();
+	$assert( 'recommended' === $status['status'] && 'recommended' === $cfg_status['status'] && false !== strpos( $status['description'], '1.3.0' ) && false !== strpos( $status['description'], WPBRIDGE_VERSION ), 'Site Health version mismatch surfaces in both helper and consolidated wpbridge_config test' );
 
 	$GLOBALS['wpbridge_test_header'] = [ 'Version' => '' ];
 	$status = $health->test_updater_version();

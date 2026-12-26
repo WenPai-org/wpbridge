@@ -7,6 +7,7 @@
  */
 
 use WPBridge\Admin\AdminPage;
+use WPBridge\Admin\SuiteIntegration;
 use WPBridge\UpdateSource\PresetSources;
 use WPBridge\UpdateSource\SourceModel;
 use WPBridge\UpdateSource\SourceType;
@@ -19,6 +20,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 /** @var array<string, string> $types */
 $wpbridge_edit_source = ( isset( $source ) && $source instanceof SourceModel ) ? $source : new SourceModel();
 $wpbridge_type_map    = ( isset( $types ) && is_array( $types ) ) ? $types : SourceType::get_labels();
+$wpbridge_editor_wl   = ! empty( SuiteIntegration::display()['whitelabel'] );
+if ( $wpbridge_editor_wl && isset( $wpbridge_type_map[ SourceType::WENPAI_GIT ] ) ) {
+	$wpbridge_type_map[ SourceType::WENPAI_GIT ] = __( '私有 Git 仓库', 'wpbridge' );
+}
 $wpbridge_is_core     = 'wenpai-open' === $wpbridge_edit_source->id;
 $wpbridge_is_preset   = '' !== $wpbridge_edit_source->id && PresetSources::is_preset_id( $wpbridge_edit_source->id );
 
@@ -75,7 +80,7 @@ settings_errors( 'wpbridge' );
 
 		<div class="wpbridge-field wpbridge-field--full">
 			<label class="wpbridge-form-label" for="wpbridge-source-api-url"><?php esc_html_e( '源地址', 'wpbridge' ); ?></label>
-			<input type="url" id="wpbridge-source-api-url" name="api_url" class="large-text" value="<?php echo esc_attr( (string) $wpbridge_edit_source->api_url ); ?>" placeholder="https://updates.wenpai.net" required />
+			<input type="url" id="wpbridge-source-api-url" name="api_url" class="large-text" value="<?php echo esc_attr( (string) $wpbridge_edit_source->api_url ); ?>" placeholder="<?php echo esc_attr( $wpbridge_editor_wl ? __( '输入更新源完整地址（HTTPS）', 'wpbridge' ) : 'https://updates.wenpai.net' ); ?>" required />
 		</div>
 
 		<div class="wpbridge-field">

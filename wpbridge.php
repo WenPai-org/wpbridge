@@ -35,9 +35,12 @@ define( 'WPBRIDGE_BASENAME', plugin_basename( __FILE__ ) );
 // 加载自动加载器.
 require_once WPBRIDGE_PATH . 'includes/Core/Loader.php';
 
-// 顶层注册文派后台 UI 套件（必须在 plugins_loaded 优先级 1 之前加载）.
+// 顶层注册文派后台 UI 套件与共享内核（必须在 plugins_loaded 优先级 1 之前加载）.
 if ( is_readable( WPBRIDGE_PATH . 'lib/wenpai-admin-ui/php/load.php' ) ) {
 	require_once WPBRIDGE_PATH . 'lib/wenpai-admin-ui/php/load.php';
+}
+if ( is_readable( WPBRIDGE_PATH . 'lib/wenpai-admin-ui/core/load.php' ) ) {
+	require_once WPBRIDGE_PATH . 'lib/wenpai-admin-ui/core/load.php';
 }
 
 /**

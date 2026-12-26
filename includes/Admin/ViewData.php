@@ -186,22 +186,26 @@ class ViewData {
 			}
 		}
 
+		$display = SuiteIntegration::display();
+		$wl      = ! empty( $display['whitelabel'] );
+
 		$core_health   = null;
 		$core_cooldown = false;
 		if ( function_exists( 'wp_using_ext_object_cache' ) ) {
 			$core_health   = $health->get_status( 'wenpai-open' );
 			$core_cooldown = $health->is_in_cooldown( 'wenpai-open' );
 		}
+		$core_host = $wl ? __( '核心主更新节点', 'wpbridge' ) : 'updates.wenpai.net';
 		if ( $core_cooldown ) {
 			$core_pill = [ 'text' => __( '冷却熔断中', 'wpbridge' ), 'state' => 'bad' ];
 			$core_meta = __( '30 分钟后自动重试', 'wpbridge' );
 		} elseif ( null !== $core_health && $core_health->is_healthy() ) {
 			$ms        = (int) round( (float) $core_health->response_time * 1000 );
 			$core_pill = [ 'text' => __( '正常', 'wpbridge' ), 'state' => 'ok' ];
-			$core_meta = $ms > 0 ? sprintf( 'updates.wenpai.net · %d ms', $ms ) : 'updates.wenpai.net';
+			$core_meta = $ms > 0 ? sprintf( '%s · %d ms', $core_host, $ms ) : $core_host;
 		} else {
 			$core_pill = [ 'text' => __( '核心必选', 'wpbridge' ), 'state' => 'ok' ];
-			$core_meta = 'updates.wenpai.net';
+			$core_meta = $core_host;
 		}
 
 		$wpcy_active = SuiteIntegration::is_wpcy_active();
@@ -210,10 +214,10 @@ class ViewData {
 		return [
 			[
 				'step'  => '01',
-				'title' => __( '已授权商业商城', 'wpbridge' ),
+				'title' => __( '商业商城', 'wpbridge' ),
 				'desc'  => $mall_active > 0
-					? sprintf( /* translators: 1: malls, 2: products */ __( '已连 %1$d 个商城，同步 %2$d 款授权产品', 'wpbridge' ), $mall_active, $mall_prods )
-					: ( ! empty( SuiteIntegration::display()['whitelabel'] )
+					? sprintf( /* translators: 1: malls, 2: products */ __( '已连 %1$d 个商业商城，同步 %2$d 款授权产品', 'wpbridge' ), $mall_active, $mall_prods )
+					: ( $wl
 						? __( '连接已授权商业商城后自动匹配已购插件与主题更新', 'wpbridge' )
 						: __( '连接薇晓朵商城或文派集市后自动匹配已购扩展更新', 'wpbridge' ) ),
 				'pill'  => $mall_active > 0
@@ -222,7 +226,7 @@ class ViewData {
 			],
 			[
 				'step'  => '02',
-				'title' => __( '文派开源核心通道', 'wpbridge' ),
+				'title' => $wl ? __( '核心更新源', 'wpbridge' ) : __( '文派开源更新源', 'wpbridge' ),
 				'desc'  => $core_meta,
 				'pill'  => $core_pill,
 			],
@@ -230,10 +234,14 @@ class ViewData {
 				'step'  => '03',
 				'title' => __( '联邦备用与官方回退', 'wpbridge' ),
 				'desc'  => $fair_active
-					? __( '已联动文派叶子启用 FAIR 联邦源，异常自动回退 WordPress.org', 'wpbridge' )
+					? ( $wl
+						? __( '已启用 FAIR 联邦备用源，异常自动回退 WordPress.org', 'wpbridge' )
+						: __( '已联动文派叶子启用 FAIR 联邦源，异常自动回退 WordPress.org', 'wpbridge' ) )
 					: ( $wpcy_active
 						? __( '默认直连 WordPress.org，可在更新源页按需开启 FAIR 联邦源', 'wpbridge' )
-						: __( '默认直连 WordPress.org，启用文派叶子后可开启 FAIR 联邦备用源', 'wpbridge' ) ),
+						: ( $wl
+							? __( '默认直连 WordPress.org 作为官方备用回退通道', 'wpbridge' )
+							: __( '默认直连 WordPress.org，启用文派叶子后可开启 FAIR 联邦备用源', 'wpbridge' ) ) ),
 				'pill'  => $fair_active
 					? [ 'text' => __( 'FAIR 已启用', 'wpbridge' ), 'state' => 'ok' ]
 					: [ 'text' => __( '官方回退', 'wpbridge' ), 'state' => 'mute' ],
@@ -250,10 +258,11 @@ class ViewData {
 		if ( ! function_exists( 'get_transient' ) ) {
 			return [];
 		}
-		$vendors  = $settings->get( 'vendors', [] );
-		$vendors  = is_array( $vendors ) ? $vendors : [];
-		$presets  = PresetRegistry::get_presets();
-		$catalog  = [];
+		$vendors = $settings->get( 'vendors', [] );
+		$vendors = is_array( $vendors ) ? $vendors : [];
+		$presets = PresetRegistry::get_presets();
+		$wl      = ! empty( SuiteIntegration::display()['whitelabel'] );
+		$catalog = [];
 
 		foreach ( $vendors as $vid => $vcfg ) {
 			if ( ! is_array( $vcfg ) || empty( $vcfg['enabled'] ) ) {
@@ -263,12 +272,9 @@ class ViewData {
 			if ( ! is_array( $cached ) ) {
 				continue;
 			}
-			$vname = (string) ( $vcfg['name'] ?? ( $presets[ $vid ]['name'] ?? $vid ) );
+			$vname = ( $wl && isset( $presets[ $vid ] ) ) ? __( '已连接商业商城', 'wpbridge' ) : (string) ( $vcfg['name'] ?? ( $presets[ $vid ]['name'] ?? $vid ) );
 			foreach ( $cached as $prod ) {
-				if ( ! is_array( $prod ) ) {
-					continue;
-				}
-				$slug = (string) ( $prod['slug'] ?? '' );
+				$slug = is_array( $prod ) ? (string) ( $prod['slug'] ?? '' ) : '';
 				if ( '' === $slug ) {
 					continue;
 				}
@@ -298,13 +304,14 @@ class ViewData {
 		}
 
 		$slug = strtolower( (string) ( $item['slug'] ?? '' ) );
-		if ( 'wpbridge' === $slug ) {
+		$wl   = ! empty( SuiteIntegration::display()['whitelabel'] );
+		if ( ! $wl && 'wpbridge' === $slug ) {
 			return '<span class="wpbridge-app-ico wpbridge-app-ico--brand">' . AdminPage::brand_mark_svg() . '</span>';
 		}
 
 		$icon_map = [
-			'wp-china-yes' => 'wpcy', 'bisheng' => 'bisheng', 'bisheng-dev-audit' => 'bisheng',
-			'wpmind' => 'wpmind', 'wpbee' => 'server', 'wpsss' => 'cloud', 'wpfonts' => 'feather',
+			'wp-china-yes' => $wl ? 'cloud' : 'wpcy', 'bisheng' => $wl ? 'layout' : 'bisheng', 'bisheng-dev-audit' => $wl ? 'layout' : 'bisheng',
+			'wpmind' => $wl ? 'sparkle' : 'wpmind', 'wpbee' => 'server', 'wpsss' => 'cloud', 'wpfonts' => 'feather',
 			'wpphoto' => 'image', 'wpicp' => 'shield-check', 'wpslug' => 'link',
 			'wp-chinese-converter' => 'refresh', 'wpavatar' => 'user', 'wpcomments' => 'feedback',
 			'wpdate' => 'overview', 'wpmaps' => 'map', 'wpdocs' => 'layout', 'wpcaptcha' => 'shield-check',
@@ -354,31 +361,31 @@ class ViewData {
 		return '' !== $fallback_host ? $fallback_host : __( '待配置地址', 'wpbridge' );
 	}
 
-	/**
-	 * @return array<string, string>
-	 */
+	/** @return array<string, string> */
 	private static function source_name_map( Settings $settings, SourceRegistry $registry, SourceManager $source_manager ): array {
+		$wl          = ! empty( SuiteIntegration::display()['whitelabel'] );
+		$preset_vids = array_keys( PresetRegistry::get_presets() );
+		$label       = static fn( string $k, string $n ): string => ! $wl
+			? $n
+			: ( in_array( $k, [ 'wenpai-open', 'wenpai-mirror' ], true )
+				? __( '核心更新源', 'wpbridge' )
+				: ( 0 === strpos( $k, 'vendor_' ) && in_array( substr( $k, 7 ), $preset_vids, true ) ? __( '已连接商业商城', 'wpbridge' ) : $n ) );
+
 		$map = [];
 		foreach ( $registry->get_enabled() as $reg ) {
 			$k = (string) ( $reg['source_key'] ?? '' );
 			if ( '' !== $k ) {
-				$map[ $k ] = (string) ( $reg['name'] ?? $k );
+				$map[ $k ] = $label( $k, (string) ( $reg['name'] ?? $k ) );
 			}
 		}
 		foreach ( $source_manager->get_enabled_sorted() as $src ) {
-			if ( ! isset( $map[ $src->id ] ) ) {
-				$map[ $src->id ] = $src->name;
-			}
+			$map[ $src->id ] = $map[ $src->id ] ?? $label( $src->id, $src->name );
 		}
 		$vendors = $settings->get( 'vendors', [] );
-		if ( is_array( $vendors ) ) {
-			foreach ( $vendors as $vid => $vcfg ) {
-				if ( is_array( $vcfg ) && ! empty( $vcfg['enabled'] ) ) {
-					$vk = 'vendor_' . (string) $vid;
-					if ( ! isset( $map[ $vk ] ) ) {
-						$map[ $vk ] = (string) ( $vcfg['name'] ?? $vid );
-					}
-				}
+		foreach ( is_array( $vendors ) ? $vendors : [] as $vid => $vcfg ) {
+			if ( is_array( $vcfg ) && ! empty( $vcfg['enabled'] ) ) {
+				$vk         = 'vendor_' . (string) $vid;
+				$map[ $vk ] = $map[ $vk ] ?? $label( $vk, (string) ( $vcfg['name'] ?? $vid ) );
 			}
 		}
 		return $map;
@@ -431,19 +438,22 @@ class ViewData {
 		$backups   = isset( $all_backups[ $item_key ] ) && is_array( $all_backups[ $item_key ] ) ? $all_backups[ $item_key ] : [];
 
 		// 解析真实更新来源标签与归属桶.
-		$uri_host = '' !== $update_uri ? strtolower( (string) wp_parse_url( $update_uri, PHP_URL_HOST ) ) : '';
+		$wl             = ! empty( SuiteIntegration::display()['whitelabel'] );
+		$uri_host       = '' !== $update_uri ? strtolower( (string) wp_parse_url( $update_uri, PHP_URL_HOST ) ) : '';
+		$is_wenpai_uri  = '' !== $uri_host && ( false !== strpos( $uri_host, 'wenpai.net' ) || false !== strpos( $uri_host, 'wenpai.org' ) || false !== strpos( $uri_host, 'wpcy.com' ) );
+		$default_bucket = $is_wenpai_uri ? 'wenpai' : ( '' !== $uri_host && false === strpos( $uri_host, 'wordpress.org' ) ? 'custom' : 'wporg' );
 		if ( 'disabled' === $current ) {
 			$bucket = 'paused';
 			$label  = __( '已暂停检查', 'wpbridge' );
 		} elseif ( 0 === strpos( $current, 'vendor_' ) ) {
 			$bucket = 'vendor';
-			$label  = $source_names[ $current ] ?? __( '已授权商城', 'wpbridge' );
+			$label  = $source_names[ $current ] ?? __( '商业商城', 'wpbridge' );
 		} elseif ( 'default' !== $current ) {
-			$bucket = 'wenpai-open' === $current ? 'wenpai' : 'custom';
+			$bucket = in_array( $current, [ 'wenpai-open', 'wenpai-mirror' ], true ) ? 'wenpai' : 'custom';
 			$label  = $source_names[ $current ] ?? $current;
-		} elseif ( '' !== $uri_host && ( false !== strpos( $uri_host, 'wenpai.net' ) || false !== strpos( $uri_host, 'wenpai.org' ) || false !== strpos( $uri_host, 'wpcy.com' ) ) ) {
+		} elseif ( $is_wenpai_uri ) {
 			$bucket = 'wenpai';
-			$label  = __( '文派开源（声明源）', 'wpbridge' );
+			$label  = $wl ? __( '核心更新源（声明源）', 'wpbridge' ) : __( '文派开源更新源（声明源）', 'wpbridge' );
 		} elseif ( '' !== $uri_host && false === strpos( $uri_host, 'wordpress.org' ) ) {
 			$bucket = 'custom';
 			$label  = sprintf( /* translators: %s: host */ __( '%s（声明源）', 'wpbridge' ), $uri_host );
@@ -453,21 +463,22 @@ class ViewData {
 		}
 
 		return [
-			'item_key'     => $item_key,
-			'type'         => $type,
-			'title'        => $title,
-			'slug'         => $slug,
-			'version'      => $version,
-			'update_uri'   => $update_uri,
-			'mode'         => $mode,
-			'current'      => $current,
-			'bucket'       => $bucket,
-			'source_label' => $label,
-			'locked'       => $locked,
-			'lock_info'    => $lock_info,
-			'backup_count' => count( $backups ),
-			'new_version'  => $new_version,
-			'has_update'   => '' !== $new_version,
+			'item_key'       => $item_key,
+			'type'           => $type,
+			'title'          => $title,
+			'slug'           => $slug,
+			'version'        => $version,
+			'update_uri'     => $update_uri,
+			'mode'           => $mode,
+			'current'        => $current,
+			'bucket'         => $bucket,
+			'default_bucket' => $default_bucket,
+			'source_label'   => $label,
+			'locked'         => $locked,
+			'lock_info'      => $lock_info,
+			'backup_count'   => count( $backups ),
+			'new_version'    => $new_version,
+			'has_update'     => '' !== $new_version,
 		];
 	}
 }

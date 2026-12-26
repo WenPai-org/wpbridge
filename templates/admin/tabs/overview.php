@@ -24,7 +24,7 @@ $wpbridge_all_items      = $wpbridge_installed['all'];
 $wpbridge_dist           = ViewData::distribution( $wpbridge_all_items );
 $wpbridge_backups        = ViewData::recent_backups( $wpbridge_all_items, 8 );
 $wpbridge_pipeline       = ViewData::route_pipeline( $wpbridge_settings, $wpbridge_source_manager );
-$wpbridge_logs           = array_reverse( Logger::get_logs( 10 ) );
+$wpbridge_logs           = array_slice( Logger::get_logs(), 0, 10 );
 
 $wpbridge_pending_items = array_values(
 	array_filter( $wpbridge_all_items, static fn( array $it ): bool => ! empty( $it['has_update'] ) )
@@ -36,6 +36,7 @@ $wpbridge_protected = (int) $wpbridge_dist['locked'] + (int) $wpbridge_dist['pau
 $wpbridge_sig_on       = (bool) $wpbridge_settings->get( 'signature_verification', true );
 $wpbridge_backup_on    = (bool) $wpbridge_settings->get( 'backup_enabled', true );
 $wpbridge_display      = SuiteIntegration::display();
+$wpbridge_wl           = ! empty( $wpbridge_display['whitelabel'] );
 $wpbridge_wpbee_active = SuiteIntegration::is_wpbee_active();
 $wpbridge_wpbee_url    = SuiteIntegration::wpbee_settings_url();
 
@@ -43,14 +44,14 @@ $wpbridge_source_buckets = [
 	[
 		'key'   => 'wenpai',
 		'tone'  => 'accent',
-		'label' => __( '文派开源通道', 'wpbridge' ),
+		'label' => $wpbridge_wl ? __( '核心更新源', 'wpbridge' ) : __( '文派开源更新源', 'wpbridge' ),
 		'count' => (int) $wpbridge_dist['wenpai'],
 		'href'  => AdminPage::page_url( [ 'tab' => 'projects', 'filter' => 'wenpai' ] ),
 	],
 	[
 		'key'   => 'vendor',
 		'tone'  => 'ok',
-		'label' => __( '授权商业商城', 'wpbridge' ),
+		'label' => __( '商业商城', 'wpbridge' ),
 		'count' => (int) $wpbridge_dist['vendor'],
 		'href'  => AdminPage::page_url( [ 'tab' => 'projects', 'filter' => 'vendor' ] ),
 	],
@@ -97,32 +98,25 @@ if ( $wpbridge_total_ext > 0 && ! empty( $wpbridge_active_buckets ) ) {
 if ( empty( $wpbridge_pending_items ) ) {
 	$wpbridge_updates_pane = \Wenpai_Admin_UI::empty_state_html(
 		[
-			'icon'        => 'check',
-			'text'        => sprintf(
+			'icon' => 'check',
+			'text' => sprintf(
 				/* translators: 1: plugins count, 2: themes count */
-				__( '已扫描 %1$d 款插件与 %2$d 款主题，当前全部处于最新状态。', 'wpbridge' ),
+				__( '已扫描 %1$d 款插件与 %2$d 款主题，当前全部处于最新状态，可点击右上角随时复查。', 'wpbridge' ),
 				count( $wpbridge_installed['plugins'] ),
 				count( $wpbridge_installed['themes'] )
-			),
-			'action_html' => \Wenpai_Admin_UI::button_html(
-				[
-					'label'   => __( '检查更新', 'wpbridge' ),
-					'variant' => 'secondary',
-					'size'    => 'sm',
-					'attrs'   => [ 'data-wpbridge-action' => 'check-updates' ],
-				]
 			),
 		]
 	);
 } else {
 	$wpbridge_updates_pane = '';
 	foreach ( array_slice( $wpbridge_pending_items, 0, 8 ) as $wpbridge_up ) {
+		$wpbridge_up_icon       = 'theme' === $wpbridge_up['type'] ? 'sparkle' : 'plug';
 		$wpbridge_updates_pane .= \Wenpai_Admin_UI::row_html(
 			[
-				'icon'  => 'theme' === $wpbridge_up['type'] ? 'palette' : 'plug',
+				'icon'  => $wpbridge_up_icon,
 				'title' => (string) $wpbridge_up['title'],
 				'desc'  => sprintf(
-					'%s -> %s · %s',
+					'%s → %s · %s',
 					(string) $wpbridge_up['version'],
 					(string) $wpbridge_up['new_version'],
 					(string) $wpbridge_up['source_label']
@@ -159,9 +153,13 @@ if ( empty( $wpbridge_backups ) ) {
 						'variant' => 'ghost',
 						'size'    => 'sm',
 						'attrs'   => [
-							'data-wpbridge-action'    => 'rollback-backup',
-							'data-wpbridge-item-key'  => (string) $wpbridge_bk['item_key'],
-							'data-wpbridge-backup-id' => (string) $wpbridge_bk['backup_id'],
+							'data-wpbridge-action'       => 'rollback-backup',
+							'data-wpbridge-item-key'     => (string) $wpbridge_bk['item_key'],
+							'data-wpbridge-backup-id'    => (string) $wpbridge_bk['backup_id'],
+							'data-wenpai-confirm'        => __( '确定回退到该历史快照吗？当前目录文件将被旧版本覆盖。', 'wpbridge' ),
+							'data-wenpai-confirm-title'  => __( '回退快照', 'wpbridge' ),
+							'data-wenpai-confirm-ok'     => __( '确认回退', 'wpbridge' ),
+							'data-wenpai-confirm-danger' => '1',
 						],
 					]
 				),
@@ -179,11 +177,17 @@ if ( empty( $wpbridge_logs ) ) {
 		]
 	);
 } else {
-	$wpbridge_feed_rows = [];
+	$wpbridge_feed_rows  = [];
+	$wpbridge_lvl_labels = [
+		'ERROR'   => __( '异常', 'wpbridge' ),
+		'WARNING' => __( '提醒', 'wpbridge' ),
+		'INFO'    => __( '信息', 'wpbridge' ),
+		'DEBUG'   => __( '调试', 'wpbridge' ),
+	];
 	foreach ( $wpbridge_logs as $wpbridge_entry ) {
 		$wpbridge_lvl         = strtoupper( (string) ( $wpbridge_entry['level'] ?? 'INFO' ) );
 		$wpbridge_feed_rows[] = [
-			'tag'  => $wpbridge_lvl,
+			'tag'  => $wpbridge_lvl_labels[ $wpbridge_lvl ] ?? __( '信息', 'wpbridge' ),
 			'tone' => 'ERROR' === $wpbridge_lvl ? 'bad' : ( 'WARNING' === $wpbridge_lvl ? 'warn' : 'mute' ),
 			'text' => (string) ( $wpbridge_entry['message'] ?? '' ),
 			'time' => (string) ( $wpbridge_entry['time'] ?? '' ),
@@ -194,7 +198,7 @@ if ( empty( $wpbridge_logs ) ) {
 
 $wpbridge_tier_icons = [
 	'01' => 'server',
-	'02' => 'wpcy',
+	'02' => $wpbridge_wl ? 'cloud' : 'wpcy',
 	'03' => 'cloud',
 ];
 ?>
@@ -414,8 +418,9 @@ $wpbridge_tier_icons = [
 				'requires_plugin'     => 'wpbee',
 				'caller_slug'         => 'wpbridge',
 				'active'              => $wpbridge_wpbee_active,
-				'whitelabel'          => ! empty( $wpbridge_display['whitelabel'] ),
-				'feature_title'       => __( '文派小蜜蜂', 'wpbridge' ),
+				'whitelabel'          => $wpbridge_wl,
+				'hide_on_whitelabel'  => true,
+				'feature_title'       => $wpbridge_wl ? __( '多站运维联动', 'wpbridge' ) : __( '文派小蜜蜂', 'wpbridge' ),
 				'feature_desc'        => __( '集中巡检多站更新队列并尊重版本锁定。', 'wpbridge' ),
 				'active_desc'         => sprintf(
 					/* translators: 1: extensions, 2: locked */
@@ -425,8 +430,8 @@ $wpbridge_tier_icons = [
 				),
 				'active_status_label' => __( '已联动', 'wpbridge' ),
 				'manage_url'          => $wpbridge_wpbee_url,
-				'manage_label'        => __( '打开小蜜蜂', 'wpbridge' ),
-				'cta_label'           => __( '了解文派小蜜蜂', 'wpbridge' ),
+				'manage_label'        => $wpbridge_wl ? __( '打开运维控制台', 'wpbridge' ) : __( '打开小蜜蜂', 'wpbridge' ),
+				'cta_label'           => __( '了解文派小蜜蜂 ↗', 'wpbridge' ),
 				'cta_url'             => 'https://wpbee.com',
 				'cta_variant'         => 'ghost',
 			],
@@ -434,7 +439,7 @@ $wpbridge_tier_icons = [
 		[
 			'title'       => __( '生态联动', 'wpbridge' ),
 			'caller_slug' => 'wpbridge',
-			'whitelabel'  => ! empty( $wpbridge_display['whitelabel'] ),
+			'whitelabel'  => $wpbridge_wl,
 			'attrs'       => [ 'id' => 'wpbridge-wpbee-slot' ],
 		]
 	);

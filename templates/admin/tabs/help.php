@@ -14,11 +14,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-$wpbridge_display  = SuiteIntegration::display();
-$wpbridge_settings = new Settings();
-$wpbridge_sources  = ( new SourceManager( $wpbridge_settings ) )->get_enabled_sorted();
-$wpbridge_vendors  = $wpbridge_settings->get( 'vendors', [] );
-$wpbridge_vendors  = is_array( $wpbridge_vendors ) ? $wpbridge_vendors : [];
+$wpbridge_display         = SuiteIntegration::display();
+$wpbridge_settings        = new Settings();
+$wpbridge_sources         = ( new SourceManager( $wpbridge_settings ) )->get_enabled_sorted();
+$wpbridge_vendors         = $wpbridge_settings->get( 'vendors', [] );
+$wpbridge_vendors         = is_array( $wpbridge_vendors ) ? $wpbridge_vendors : [];
+$wpbridge_enabled_vendors = array_filter(
+	$wpbridge_vendors,
+	static fn( $vendor ): bool => is_array( $vendor ) && ! empty( $vendor['enabled'] )
+);
 
 $wpbridge_diag_items = [
 	[
@@ -31,7 +35,7 @@ $wpbridge_diag_items = [
 	],
 	[
 		'label' => __( '活跃更新源', 'wpbridge' ),
-		'value' => (string) max( 1, count( $wpbridge_sources ) + count( $wpbridge_vendors ) ),
+		'value' => (string) max( 1, count( $wpbridge_sources ) + count( $wpbridge_enabled_vendors ) ),
 	],
 	[
 		'label' => __( '签名校验', 'wpbridge' ),
@@ -89,13 +93,13 @@ if ( '' !== $wpbridge_display['homepage_url'] ) {
 		'faq_title'   => __( '常见问题', 'wpbridge' ),
 		'groups'      => [
 			[
-				'title' => __( '如何连接授权商城并获取商业扩展更新？', 'wpbridge' ),
+				'title' => __( '如何连接商业商城并获取商业扩展更新？', 'wpbridge' ),
 				'icon'  => 'server',
 				'open'  => true,
 				'steps' => [
 					[
 						'title' => __( '填写购买邮箱与授权密钥', 'wpbridge' ),
-						'body'  => __( '进入「更新源」页的「授权商城源」，展开对应商城并填写下单邮箱与授权密钥，验证后会自动拉取已购插件与主题目录。', 'wpbridge' ),
+						'body'  => __( '进入「更新源」页的「授权商业商城」，展开对应商城并填写下单邮箱与授权密钥，验证后会自动拉取已购插件与主题目录。', 'wpbridge' ),
 					],
 					[
 						'title' => __( '自动匹配已安装商业插件与主题', 'wpbridge' ),
@@ -109,12 +113,20 @@ if ( '' !== $wpbridge_display['homepage_url'] ) {
 				'open'  => false,
 				'steps' => [
 					[
-						'title' => __( '文派开源更新源为核心主通道', 'wpbridge' ),
-						'body'  => __( '安装云桥后默认接入 updates.wenpai.net，自动为文派生态插件提供国内加速更新与数字签名校验。', 'wpbridge' ),
+						'title' => $wpbridge_wl
+							? __( '核心更新源为主通道', 'wpbridge' )
+							: __( '文派开源更新源为核心主通道', 'wpbridge' ),
+						'body'  => $wpbridge_wl
+							? __( '安装后默认接入核心更新通道，自动为已支持插件提供稳定更新与数字签名校验。', 'wpbridge' )
+							: __( '安装后默认接入 updates.wenpai.net，自动为文派生态插件提供国内加速更新与数字签名校验。', 'wpbridge' ),
 					],
 					[
-						'title' => __( '启用文派叶子后解锁 FAIR 联邦源', 'wpbridge' ),
-						'body'  => __( 'FAIR 联邦源（含 AspireCloud）接管官方库备用路由，为避免裸站直连海外节点造成冲突，需安装并启用文派叶子后方可开启。', 'wpbridge' ),
+						'title' => $wpbridge_wl
+							? __( '按需启用 FAIR 联邦源', 'wpbridge' )
+							: __( '启用文派叶子后解锁 FAIR 联邦源', 'wpbridge' ),
+						'body'  => $wpbridge_wl
+							? __( 'FAIR 联邦源（含 AspireCloud）接管官方库备用路由，可在满足前置网络加速环境后按需开启。', 'wpbridge' )
+							: __( 'FAIR 联邦源（含 AspireCloud）接管官方库备用路由，为避免未配置国内镜像的站点直连海外节点造成冲突，需安装并启用文派叶子后方可开启。', 'wpbridge' ),
 					],
 				],
 			],
@@ -141,7 +153,7 @@ if ( '' !== $wpbridge_display['homepage_url'] ) {
 	]
 );
 
-if ( method_exists( '\Wenpai_Admin_UI', 'affiliated_plugins' ) ) {
+if ( ! $wpbridge_wl && method_exists( '\Wenpai_Admin_UI', 'affiliated_plugins' ) ) {
 	echo '<div class="wpbridge-affiliated-wrap" id="wpbridge-affiliated-synergy">';
 	\Wenpai_Admin_UI::affiliated_plugins(
 		[

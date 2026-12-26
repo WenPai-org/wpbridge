@@ -35,7 +35,7 @@ foreach ( $wpbridge_mall_panels as $wpbridge_mp ) :
 				[
 					'title'        => __( '购买邮箱', 'wpbridge' ),
 					'title_id'     => $wpbridge_eid . '-lbl',
-					'control_html' => '<input type="email" id="' . esc_attr( $wpbridge_eid ) . '" name="email" value="' . esc_attr( $wpbridge_mp['email'] ) . '" placeholder="name@domain.com" aria-labelledby="' . esc_attr( $wpbridge_eid . '-lbl' ) . '" required />',
+					'control_html' => '<input type="email" id="' . esc_attr( $wpbridge_eid ) . '" name="email" value="' . esc_attr( $wpbridge_mp['email'] ) . '" placeholder="' . esc_attr__( '输入购买时使用的邮箱', 'wpbridge' ) . '" aria-labelledby="' . esc_attr( $wpbridge_eid . '-lbl' ) . '" required />',
 				]
 			);
 			\Wenpai_Admin_UI::row(
@@ -43,7 +43,7 @@ foreach ( $wpbridge_mall_panels as $wpbridge_mp ) :
 					'title'        => __( '授权密钥', 'wpbridge' ),
 					'title_id'     => $wpbridge_kid . '-lbl',
 					'desc'         => $wpbridge_mp['connected'] ? __( '留空表示不修改已保存的密钥。', 'wpbridge' ) : '',
-					'control_html' => '<input type="password" id="' . esc_attr( $wpbridge_kid ) . '" name="license_key" placeholder="xxxx-xxxx-xxxx-xxxx" autocomplete="new-password" data-wenpai-secret="1" aria-labelledby="' . esc_attr( $wpbridge_kid . '-lbl' ) . '" ' . ( $wpbridge_mp['connected'] ? '' : 'required' ) . ' />',
+					'control_html' => '<input type="password" id="' . esc_attr( $wpbridge_kid ) . '" name="license_key" placeholder="' . esc_attr__( '输入商城后台获取的授权密钥', 'wpbridge' ) . '" autocomplete="new-password" data-wenpai-secret="1" aria-labelledby="' . esc_attr( $wpbridge_kid . '-lbl' ) . '" ' . ( $wpbridge_mp['connected'] ? '' : 'required' ) . ' />',
 				]
 			);
 
@@ -59,8 +59,12 @@ foreach ( $wpbridge_mall_panels as $wpbridge_mp ) :
 					'label'   => __( '断开连接', 'wpbridge' ),
 					'variant' => 'danger',
 					'attrs'   => [
-						'data-wpbridge-action'    => 'deactivate-preset',
-						'data-wpbridge-preset-id' => $wpbridge_mp['pid'],
+						'data-wpbridge-action'       => 'deactivate-preset',
+						'data-wpbridge-preset-id'    => $wpbridge_mp['pid'],
+						'data-wenpai-confirm'        => __( '确定断开该商城授权连接吗？已保存的授权凭据将被清除。', 'wpbridge' ),
+						'data-wenpai-confirm-title'  => __( '断开商业商城连接', 'wpbridge' ),
+						'data-wenpai-confirm-ok'     => __( '确认断开', 'wpbridge' ),
+						'data-wenpai-confirm-danger' => '1',
 					],
 				];
 				$wpbridge_mp_actions[] = [
@@ -112,7 +116,18 @@ foreach ( $wpbridge_vendors as $wpbridge_vid => $wpbridge_vcfg ) :
 				'meta'    => (string) ( $wpbridge_vcfg['api_url'] ?? '' ),
 				'actions' => [
 					[ 'label' => __( '收起', 'wpbridge' ), 'variant' => 'ghost', 'attrs' => [ 'data-wpbridge-toggle-panel' => $wpbridge_vpanel ] ],
-					[ 'label' => __( '移除商城', 'wpbridge' ), 'variant' => 'danger', 'attrs' => [ 'data-wpbridge-action' => 'remove-vendor', 'data-wpbridge-vendor-id' => (string) $wpbridge_vid ] ],
+					[
+						'label'   => __( '移除商城', 'wpbridge' ),
+						'variant' => 'danger',
+						'attrs'   => [
+							'data-wpbridge-action'       => 'remove-vendor',
+							'data-wpbridge-vendor-id'    => (string) $wpbridge_vid,
+							'data-wenpai-confirm'        => __( '确定移除该自定义商业商城连接吗？', 'wpbridge' ),
+							'data-wenpai-confirm-title'  => __( '移除商业商城', 'wpbridge' ),
+							'data-wenpai-confirm-ok'     => __( '确认移除', 'wpbridge' ),
+							'data-wenpai-confirm-danger' => '1',
+						],
+					],
 					[ 'label' => $wpbridge_venabled ? __( '暂停商城', 'wpbridge' ) : __( '启用商城', 'wpbridge' ), 'variant' => 'ghost', 'attrs' => [ 'data-wpbridge-action' => 'toggle-vendor', 'data-wpbridge-vendor-id' => (string) $wpbridge_vid, 'data-wpbridge-enabled' => $wpbridge_venabled ? '0' : '1' ] ],
 					[ 'label' => __( '测试连接', 'wpbridge' ), 'variant' => 'ghost', 'attrs' => [ 'data-wpbridge-action' => 'test-vendor', 'data-wpbridge-vendor-id' => (string) $wpbridge_vid ] ],
 					[ 'label' => __( '同步产品', 'wpbridge' ), 'variant' => 'secondary', 'attrs' => [ 'data-wpbridge-action' => 'sync-vendor', 'data-wpbridge-vendor-id' => (string) $wpbridge_vid ] ],

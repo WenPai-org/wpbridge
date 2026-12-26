@@ -328,7 +328,7 @@ $assert(
 	'Projects tab renders segmented tabs, batch routing bar, simplified 2-col drawer (lock/rollback only) & live search'
 );
 $assert(
-	false !== strpos( $pages['settings'], '文派核心更新通道' )
+	false !== strpos( $pages['settings'], '文派开源更新源' )
 	&& false === strpos( $pages['settings'], 'wpbridge_updates' )
 	&& false === strpos( $pages['settings'], 'allow_custom_sources' )
 	&& false !== strpos( $pages['settings'], '常规与安全' )

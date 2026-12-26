@@ -121,15 +121,15 @@ final class MultisiteUI {
 				'meta'  => __( '主备路由', 'wpbridge' ),
 			],
 			'cache_ttl'              => [
-				'label' => __( '更新元数据缓存周期', 'wpbridge' ),
+				'label' => __( '缓存时长', 'wpbridge' ),
 				'meta'  => __( '轮询节奏', 'wpbridge' ),
 			],
 			'request_timeout'        => [
-				'label' => __( '远端请求超时阈值', 'wpbridge' ),
+				'label' => __( '请求超时', 'wpbridge' ),
 				'meta'  => __( '网络请求', 'wpbridge' ),
 			],
 			'debug_mode'             => [
-				'label' => __( '调试日志记录', 'wpbridge' ),
+				'label' => __( '调试日志', 'wpbridge' ),
 				'meta'  => __( '排障诊断', 'wpbridge' ),
 			],
 		];
@@ -303,7 +303,7 @@ final class MultisiteUI {
 
 		\Wenpai_Admin_Shell::open( $shell );
 		\Wenpai_Admin_Shell::page_head(
-			__( '文派多站点网络配置', 'wpbridge' ),
+			$wl ? __( '多站点网络配置', 'wpbridge' ) : __( '文派多站点网络配置', 'wpbridge' ),
 			__( '统一配置全网更新安全策略与字段锁定。', 'wpbridge' )
 		);
 
@@ -312,7 +312,7 @@ final class MultisiteUI {
 			\Wenpai_Admin_UI::notice(
 				[
 					'level' => 'ok',
-					'text'  => __( '文派多站点网络配置已保存。', 'wpbridge' ),
+					'text'  => $wl ? __( '多站点网络配置已保存。', 'wpbridge' ) : __( '文派多站点网络配置已保存。', 'wpbridge' ),
 				]
 			);
 		}
@@ -328,14 +328,14 @@ final class MultisiteUI {
 		\Wenpai_Admin_UI::card_open(
 			[
 				'title' => __( '网络策略与子站菜单可见性', 'wpbridge' ),
-				'icon'  => 'layers',
+				'icon'  => 'layout',
 			]
 		);
 		$enable_row = \Wenpai_Admin_UI::row_html(
 			[
 				'icon'         => 'shield-check',
 				'icon_style'   => 'bare',
-				'title'        => __( '启用文派多站点默认配置', 'wpbridge' ),
+				'title'        => $wl ? __( '启用多站点默认配置', 'wpbridge' ) : __( '启用文派多站点默认配置', 'wpbridge' ),
 				'title_id'     => 'wpbridge-net-lbl-enabled',
 				'desc'         => __( '开启后，各子站默认继承下方更新安全校验、快照与缓存策略。', 'wpbridge' ),
 				'control_html' => \Wenpai_Admin_Settings::switch_html(
@@ -368,7 +368,7 @@ final class MultisiteUI {
 			'signature_verification' => [ __( '安装包签名校验', 'wpbridge' ), defined( 'WPBRIDGE_SIGNATURE_VERIFICATION' ) ],
 			'backup_enabled'         => [ __( '升级前自动备份', 'wpbridge' ), defined( 'WPBRIDGE_BACKUP_ENABLED' ) ],
 			'fallback_enabled'       => [ __( '通道故障自动回退', 'wpbridge' ), defined( 'WPBRIDGE_FALLBACK_ENABLED' ) ],
-			'debug_mode'             => [ __( '调试日志记录', 'wpbridge' ), defined( 'WPBRIDGE_DEBUG_MODE' ) ],
+			'debug_mode'             => [ __( '调试日志', 'wpbridge' ), defined( 'WPBRIDGE_DEBUG_MODE' ) ],
 		] as $field_key => $meta ) {
 			$lbl_id     = 'wpbridge-net-lbl-' . $field_key;
 			$policy_row = \Wenpai_Admin_UI::row_html(
@@ -405,7 +405,7 @@ final class MultisiteUI {
 		$net_ttl_sel .= '</select>';
 		$ttl_row      = \Wenpai_Admin_UI::row_html(
 			[
-				'title'        => __( '更新缓存时长', 'wpbridge' ),
+				'title'        => __( '缓存时长', 'wpbridge' ),
 				'title_id'     => 'wpbridge-net-lbl-cache-ttl',
 				'control_html' => '<span class="wenpai-row wenpai-row--tight">'
 					. $net_ttl_sel
@@ -416,7 +416,7 @@ final class MultisiteUI {
 		echo $ttl_row; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped inside Wenpai_Admin_UI::row_html().
 		$timeout_row = \Wenpai_Admin_UI::row_html(
 			[
-				'title'        => __( '远端请求超时阈值（秒）', 'wpbridge' ),
+				'title'        => __( '请求超时（秒）', 'wpbridge' ),
 				'title_id'     => 'wpbridge-net-lbl-timeout',
 				'control_html' => '<span class="wenpai-row wenpai-row--tight">'
 					. '<input type="number" id="wpbridge_net_request_timeout" name="wpbridge_net[request_timeout]" min="5" max="60" value="' . esc_attr( (string) (int) $net['request_timeout'] ) . '" class="small-text" aria-labelledby="wpbridge-net-lbl-timeout"' . disabled( defined( 'WPBRIDGE_REQUEST_TIMEOUT' ), true, false ) . ' />'
@@ -429,7 +429,7 @@ final class MultisiteUI {
 
 		\Wenpai_Admin_UI::savebar(
 			[
-				'message'      => __( '有未保存的文派多站点策略更改', 'wpbridge' ),
+				'message'      => $wl ? __( '有未保存的多站点策略更改', 'wpbridge' ) : __( '有未保存的文派多站点策略更改', 'wpbridge' ),
 				'submit_label' => __( '保存网络设置', 'wpbridge' ),
 			]
 		);

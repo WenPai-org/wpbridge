@@ -230,7 +230,7 @@ class Plugin {
 					'confirm_remove_vendor'     => __( '确定移除该自定义商城连接吗？', 'wpbridge' ),
 					'confirm_deactivate_preset' => __( '确定断开该商城授权连接吗？已保存的授权凭据将被清除。', 'wpbridge' ),
 					'confirm_clear_logs'        => __( '确定清空当前调试日志吗？', 'wpbridge' ),
-					'confirm_import'            => __( '确定导入所选配置文件并合并到当前站点吗？', 'wpbridge' ),
+					'confirm_import'            => __( '请先勾选确认复选框后再导入设置', 'wpbridge' ),
 					'invalid_file'              => __( '配置文件格式无效，请选择有效的 JSON 文件', 'wpbridge' ),
 					'fill_required'             => __( '请先填写完整的必填项', 'wpbridge' ),
 					'cache_cleared'             => __( '更新缓存已清除', 'wpbridge' ),

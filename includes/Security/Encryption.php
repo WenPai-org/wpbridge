@@ -100,7 +100,7 @@ class Encryption {
 		// 迁移: 旧版 option 始终作为最后一个解密候选。
 		$legacy_key = get_option( 'wpbridge_encryption_key' );
 		if ( ! empty( $legacy_key ) ) {
-			if ( is_admin() ) {
+			if ( ! ( defined( 'WPBRIDGE_ENCRYPTION_KEY' ) && WPBRIDGE_ENCRYPTION_KEY ) && function_exists( 'is_admin' ) && is_admin() && function_exists( 'add_action' ) ) {
 				add_action( 'admin_notices', [ __CLASS__, 'show_key_warning' ] );
 			}
 			$keys[] = (string) $legacy_key;
@@ -113,13 +113,23 @@ class Encryption {
 	 * 显示密钥配置警告
 	 */
 	public static function show_key_warning(): void {
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ( defined( 'WPBRIDGE_ENCRYPTION_KEY' ) && WPBRIDGE_ENCRYPTION_KEY ) || ! current_user_can( 'manage_options' ) ) {
 			return;
 		}
+		$brand = __( '文派云桥', 'wpbridge' ); // wenpai-lint-disable-line copy-hard-bans
+		if ( class_exists( '\\WPBridge\\Admin\\SuiteIntegration' ) ) {
+			$display = \WPBridge\Admin\SuiteIntegration::display();
+			if ( ! empty( $display['brand'] ) && is_string( $display['brand'] ) ) {
+				$brand = $display['brand'];
+			}
+		}
 		echo '<div class="notice notice-warning"><p>';
-		echo esc_html__(
-			'云桥安全提示: 请在 wp-config.php 中定义 WPBRIDGE_ENCRYPTION_KEY 常量以提升加密安全性。',
-			'wpbridge'
+		echo esc_html(
+			sprintf(
+				/* translators: %s: plugin brand name */
+				__( '%s安全提示：检测到旧版数据库加密密钥，建议在 wp-config.php 中配置独立加密密钥以提升凭据安全性。', 'wpbridge' ),
+				$brand
+			)
 		);
 		echo '</p></div>';
 	}

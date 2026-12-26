@@ -207,6 +207,9 @@ final class SuiteIntegration {
 		$const_wl    = defined( 'WPCY_WHITELABEL' ) && (bool) constant( 'WPCY_WHITELABEL' );
 		$const_hide  = defined( 'WPCY_WHITELABEL_HIDE_LINKS' ) && (bool) constant( 'WPCY_WHITELABEL_HIDE_LINKS' );
 		$whitelabel  = ! empty( $filtered['whitelabel'] ) || $const_wl || $brand !== $defaults['brand'] || ! empty( $filtered['hide_links'] ) || $const_hide;
+		if ( $whitelabel && $brand === $defaults['brand'] ) {
+			$brand = __( '更新中心', 'wpbridge' );
+		}
 		$hide_links  = ( array_key_exists( 'hide_links', $filtered ) && null !== $filtered['hide_links'] )
 			? ( (bool) $filtered['hide_links'] || $const_hide )
 			: ( $whitelabel || $const_hide );
@@ -290,6 +293,7 @@ final class SuiteIntegration {
 				}
 			}
 
+			$has_registry_vendor = false;
 			try {
 				$registry_all = ( new SourceRegistry() )->get_all();
 				foreach ( $registry_all as $entry ) {
@@ -298,10 +302,14 @@ final class SuiteIntegration {
 					}
 					$skey = (string) ( $entry['source_key'] ?? '' );
 					if ( ( $entry['type'] ?? '' ) === SourceRegistry::TYPE_VENDOR ) {
-						++$vendor_count;
+						$has_registry_vendor = true;
+						$vendor_enabled      = ! empty( $entry['enabled'] );
+						if ( $vendor_enabled ) {
+							++$vendor_count;
+						}
 						if ( '' === $skey || ! isset( $seen_ids[ $skey ] ) ) {
 							++$total_sources;
-							if ( ! empty( $entry['enabled'] ) ) {
+							if ( $vendor_enabled ) {
 								++$enabled_sources;
 							}
 						}
@@ -311,10 +319,10 @@ final class SuiteIntegration {
 				unset( $e );
 			}
 
-			if ( 0 === $vendor_count && class_exists( BridgeManager::class ) && class_exists( RemoteConfig::class ) ) {
+			if ( ! $has_registry_vendor && 0 === $vendor_count && class_exists( BridgeManager::class ) && class_exists( RemoteConfig::class ) ) {
 				try {
 					$bridge_manager = new BridgeManager( $settings_obj, RemoteConfig::get_instance() );
-					$vendor_count   = count( $bridge_manager->get_vendor_manager()->get_vendors_info() );
+					$vendor_count   = count( $bridge_manager->get_vendor_manager()->get_vendors( true ) );
 				} catch ( \Throwable $e ) {
 					unset( $e );
 				}
@@ -360,11 +368,13 @@ final class SuiteIntegration {
 		$parts = [ $channel_text ];
 		if ( $vendor_count > 0 ) {
 			$parts[] = sprintf(
-				/* translators: %d: connected vendor count */
-				__( '%d 个供应商已连接', 'wpbridge' ),
+				/* translators: %d: connected commercial mall count */
+				__( '%d 个商业商城已连接', 'wpbridge' ),
 				$vendor_count
 			);
 		}
+
+		$display = self::display();
 
 		return [
 			'version'          => $version,
@@ -374,7 +384,7 @@ final class SuiteIntegration {
 			'degraded_sources' => $degraded_sources,
 			'failed_sources'   => $failed_sources,
 			'vendor_count'     => $vendor_count,
-			'core_channel'     => 'updates.wenpai.net',
+			'core_channel'     => ! empty( $display['whitelabel'] ) ? '' : 'updates.wenpai.net',
 			'state'            => $state,
 			'summary'          => implode( ' · ', $parts ),
 		];

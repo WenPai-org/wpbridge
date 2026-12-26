@@ -234,13 +234,9 @@ class AdminPage {
 	public function render_page(): void {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		$action = isset( $_GET['action'] ) ? sanitize_key( wp_unslash( (string) $_GET['action'] ) ) : 'list';
-		if ( 'add' === $action ) {
-			wp_safe_redirect( self::page_url( [ 'tab' => 'sources' ] ) );
-			exit;
-		}
-		if ( 'edit' === $action ) {
+		if ( 'add' === $action || 'edit' === $action ) {
 			// phpcs:ignore WordPress.Security.NonceVerification.Recommended
-			$source_id = isset( $_GET['source'] ) ? sanitize_text_field( wp_unslash( (string) $_GET['source'] ) ) : '';
+			$source_id = 'edit' === $action && isset( $_GET['source'] ) ? sanitize_text_field( wp_unslash( (string) $_GET['source'] ) ) : '';
 			$source    = '' !== $source_id ? $this->source_manager->get( $source_id ) : null;
 			$types     = SourceType::get_labels();
 			include WPBRIDGE_PATH . 'templates/admin/source-editor.php';
