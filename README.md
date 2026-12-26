@@ -20,6 +20,10 @@ WordPress 外部更新源路由与商业授权分发桥接插件，兼容自托�
 - **商业更新源与文派叶子凭据协同**：支持连接 WooCommerce API Manager、JSON 商城与自动匹配渠道，并可与文派叶子（WPCY.COM）站点通行证协同解锁 FAIR 与云端源；所有本地更新源管理能力均免费开放，无付费分级限制。
 - **WP-CLI、REST 与健康诊断**：内置 `wp bridge` 命令行工具（支持更新源增删启停、更新检查、缓存管理、环境诊断与配置导入导出）、可选 REST API、WordPress 站点健康检查、WordPress 6.9+ `wpbridge/status` Ability 与多站点独立配置存储。
 
+## 界面预览
+
+![文派云桥概览工作台](.wordpress-org/screenshot-1.png)
+
 ## 运行环境
 
 - **WordPress**：6.2 及以上（已测试至 WordPress 7.2）

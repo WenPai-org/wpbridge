@@ -22,6 +22,26 @@ The plugin uses an external Update URI and is distributed through WenPai infrast
 2. Activate WPBridge in WordPress.
 3. Open WPBridge in the administrator menu and configure trusted update sources.
 
+== Frequently Asked Questions ==
+
+= Does WPBridge require a paid license for local update sources? =
+
+No. All local update source management, routing, version locking, and rollback snapshot capabilities are free and unrestricted.
+
+= How does WPBridge protect against broken or tampered updates? =
+
+WPBridge verifies Ed25519 package signatures when configured, validates public DNS addresses to prevent SSRF, guards against Zip Slip archives, and creates atomic local snapshots before replacing plugin or theme directories.
+
+= Can I assign different update sources to individual plugins or themes? =
+
+Yes. You can configure global source priority and override the preferred update channel for any individual plugin or theme, with automatic fallback if a source is unavailable.
+
+== Screenshots ==
+
+1. Overview dashboard showing extension source distribution, update queue, and route priority.
+2. Update Sources tab for connecting authorized commercial stores, WenPai open-source channel, and FAIR federated sources.
+3. Settings tab for configuring package signature verification, pre-upgrade automatic backups, cache TTL, and timeouts.
+
 == Changelog ==
 
 = 1.4.0 =

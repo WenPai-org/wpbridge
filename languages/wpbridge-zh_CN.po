@@ -2,7 +2,9 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: wpbridge\n"
-"PO-Revision-Date: 2026-08-12 00:00+0800\n"
+"Report-Msgid-Bugs-To: https://meta.cyberforums.com/c/wenpai/2\n"
+"POT-Creation-Date: 2026-12-25T20:23:31+08:00\n"
+"PO-Revision-Date: 2026-12-26 13:30+0800\n"
 "Last-Translator: WenPai Translation Team\n"
 "Language-Team: Chinese (Simplified)\n"
 "Language: zh_CN\n"
@@ -11,38 +13,2475 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
+#. Plugin Name of the plugin
+#: wpbridge.php includes/Admin/SuiteIntegration.php:186
+msgid "文派云桥"
+msgstr "文派云桥"
+
+#. Plugin URI of the plugin
+#: wpbridge.php
+msgid "https://wpcy.com/bridge"
+msgstr "https://wpcy.com/bridge"
+
+#. Description of the plugin
+#: wpbridge.php
+msgid "文派云桥（WPBridge）：统一管理 WordPress 开源更新源与商业商城授权更新，支持按扩展分流与升级前快照回退。"
+msgstr "文派云桥（WPBridge）：统一管理 WordPress 开源更新源与商业商城授权更新，支持按扩展分流与升级前快照回退。"
+
+#. Author of the plugin
+#: wpbridge.php
+msgid "文派开源"
+msgstr "文派开源"
+
+#. Author URI of the plugin
+#: wpbridge.php
+msgid "https://wpcy.com"
+msgstr "https://wpcy.com"
+
+#: backups/aibridge-extraction/AIBridge/Adapters/RankMathAdapter.php:57
+msgid "Rank Math Content AI 功能适配"
+msgstr "Rank Math Content AI 功能适配"
+
+#: backups/aibridge-extraction/AIBridge/Adapters/YoastAdapter.php:56
+msgid "Yoast SEO Premium AI 功能适配"
+msgstr "Yoast SEO Premium AI 功能适配"
+
+#: includes/Admin/AdminPage.php:105 templates/admin/tabs/overview.php:195
+msgid "概览"
+msgstr "概览"
+
+#: includes/Admin/AdminPage.php:106 templates/admin/tabs/sources.php:62
+msgid "更新源"
+msgstr "更新源"
+
+#: includes/Admin/AdminPage.php:107 templates/admin/tabs/projects.php:208
+msgid "插件与主题"
+msgstr "插件与主题"
+
+#: includes/Admin/AdminPage.php:108 includes/Core/Plugin.php:272
+#: templates/admin/tabs/settings.php:37
+msgid "设置"
+msgstr "设置"
+
+#: includes/Admin/AdminPage.php:123 includes/Admin/MultisiteUI.php:301
+msgid "帮助"
+msgstr "帮助"
+
+#: includes/Admin/AdminPage.php:126 includes/Admin/MultisiteUI.php:289
+msgid "反馈"
+msgstr "反馈"
+
+#: includes/Admin/AdminPage.php:131 includes/Admin/MultisiteUI.php:287
+#: templates/admin/tabs/help.php:54
+msgid "使用文档"
+msgstr "使用文档"
+
+#: includes/Admin/AdminPage.php:162 includes/Admin/MultisiteUI.php:46
+msgid "更新"
+msgstr "更新"
+
+#: includes/Admin/AdminPage.php:164 includes/Admin/MultisiteUI.php:46
+msgid "云桥"
+msgstr "云桥"
+
+#: includes/Admin/AdminPage.php:258
+msgid "安全检查失败"
+msgstr "安全检查失败"
+
+#: includes/Admin/AdminPage.php:261 includes/Admin/MultisiteUI.php:402
+#: includes/Admin/ProjectAjaxController.php:54
+#: includes/Admin/SourceAjaxController.php:59 includes/Admin/VendorAdmin.php:59
+#: includes/Admin/VendorPackageInstaller.php:46 includes/Core/Plugin.php:293
+#: includes/Core/Plugin.php:311 includes/Core/Plugin.php:359
+#: includes/Core/Plugin.php:391 includes/Core/Plugin.php:415
+#: includes/Core/Plugin.php:438 includes/Core/Telemetry.php:218
+msgid "权限不足"
+msgstr "权限不足"
+
+#: includes/Admin/AdminPage.php:332 includes/Admin/SourceAjaxController.php:230
+msgid "自定义源"
+msgstr "自定义源"
+
+#: includes/Admin/AdminPage.php:373
+msgid "保存失败，请检查更新源参数"
+msgstr "保存失败，请检查更新源参数"
+
+#: includes/Admin/MultisiteUI.php:112 includes/Admin/MultisiteUI.php:361
+#: templates/admin/tabs/settings.php:92
+msgid "安装包签名校验"
+msgstr "安装包签名校验"
+
+#: includes/Admin/MultisiteUI.php:113
+msgid "安全策略"
+msgstr "安全策略"
+
+#: includes/Admin/MultisiteUI.php:116 includes/Admin/MultisiteUI.php:362
+#: templates/admin/tabs/settings.php:109
+msgid "升级前自动备份"
+msgstr "升级前自动备份"
+
+#: includes/Admin/MultisiteUI.php:117
+msgid "快照回退"
+msgstr "快照回退"
+
+#: includes/Admin/MultisiteUI.php:120 includes/Admin/MultisiteUI.php:363
+msgid "通道故障自动回退"
+msgstr "通道故障自动回退"
+
+#: includes/Admin/MultisiteUI.php:121
+msgid "主备路由"
+msgstr "主备路由"
+
+#: includes/Admin/MultisiteUI.php:124
+msgid "更新元数据缓存周期"
+msgstr "更新元数据缓存周期"
+
+#: includes/Admin/MultisiteUI.php:125
+msgid "轮询节奏"
+msgstr "轮询节奏"
+
+#: includes/Admin/MultisiteUI.php:128
+msgid "远端请求超时阈值"
+msgstr "远端请求超时阈值"
+
+#: includes/Admin/MultisiteUI.php:129
+msgid "网络请求"
+msgstr "网络请求"
+
+#: includes/Admin/MultisiteUI.php:132 includes/Admin/MultisiteUI.php:364
+msgid "调试日志记录"
+msgstr "调试日志记录"
+
+#: includes/Admin/MultisiteUI.php:133
+msgid "排障诊断"
+msgstr "排障诊断"
+
+#: includes/Admin/MultisiteUI.php:230
+msgid "由 wp-config.php 锁定"
+msgstr "由 wp-config.php 锁定"
+
+#: includes/Admin/MultisiteUI.php:231
+msgid "全网锁定"
+msgstr "全网锁定"
+
+#: includes/Admin/MultisiteUI.php:232
+msgid "继承全网"
+msgstr "继承全网"
+
+#: includes/Admin/MultisiteUI.php:233
+msgid "子站自定义"
+msgstr "子站自定义"
+
+#: includes/Admin/MultisiteUI.php:280
+msgid "多站点"
+msgstr "多站点"
+
+#: includes/Admin/MultisiteUI.php:280
+msgid "文派多站点"
+msgstr "文派多站点"
+
+#: includes/Admin/MultisiteUI.php:293
+msgid "多站点默认与锁定"
+msgstr "多站点默认与锁定"
+
+#: includes/Admin/MultisiteUI.php:306
+msgid "文派多站点网络配置"
+msgstr "文派多站点网络配置"
+
+#: includes/Admin/MultisiteUI.php:307
+msgid "统一配置全网默认安装包签名校验、升级前快照策略与子站字段锁定规则。"
+msgstr "统一配置全网默认安装包签名校验、升级前快照策略与子站字段锁定规则。"
+
+#: includes/Admin/MultisiteUI.php:315
+msgid "文派多站点网络配置已保存。"
+msgstr "文派多站点网络配置已保存。"
+
+#: includes/Admin/MultisiteUI.php:330
+msgid "网络策略与子站菜单可见性"
+msgstr "网络策略与子站菜单可见性"
+
+#: includes/Admin/MultisiteUI.php:338
+msgid "启用文派多站点默认配置"
+msgstr "启用文派多站点默认配置"
+
+#: includes/Admin/MultisiteUI.php:339
+msgid "开启后，各子站默认继承下方更新安全校验、快照与缓存策略。"
+msgstr "开启后，各子站默认继承下方更新安全校验、快照与缓存策略。"
+
+#: includes/Admin/MultisiteUI.php:356
+msgid "全网默认更新安全策略与字段锁定"
+msgstr "全网默认更新安全策略与字段锁定"
+
+#: includes/Admin/MultisiteUI.php:378
+msgid "远端请求超时阈值（秒）"
+msgstr "远端请求超时阈值（秒）"
+
+#: includes/Admin/MultisiteUI.php:388
+msgid "有未保存的文派多站点策略更改"
+msgstr "有未保存的文派多站点策略更改"
+
+#: includes/Admin/MultisiteUI.php:389
+msgid "保存网络设置"
+msgstr "保存网络设置"
+
+#: includes/Admin/ProjectAjaxController.php:68
+#: includes/Admin/VendorPackageInstaller.php:54
+msgid "缺少扩展标识"
+msgstr "缺少扩展标识"
+
+#: includes/Admin/ProjectAjaxController.php:84
+msgid "扩展更新源已更新"
+msgstr "扩展更新源已更新"
+
+#: includes/Admin/ProjectAjaxController.php:88
+msgid "所选更新源不可用"
+msgstr "所选更新源不可用"
+
+#: includes/Admin/ProjectAjaxController.php:101
+msgid "批量操作参数无效"
+msgstr "批量操作参数无效"
+
+#. translators: %d: updated item count
+#: includes/Admin/ProjectAjaxController.php:125
+#, php-format
+msgid "已更新 %d 项扩展的更新源配置"
+msgstr "已更新 %d 项扩展的更新源配置"
+
+#: includes/Admin/ProjectAjaxController.php:139
+msgid "配置参数无效"
+msgstr "配置参数无效"
+
+#: includes/Admin/ProjectAjaxController.php:147
+#: includes/Admin/VendorAdmin.php:433
+msgid "已恢复默认更新通道"
+msgstr "已恢复默认更新通道"
+
+#: includes/Admin/ProjectAjaxController.php:153
+msgid "已暂停该扩展自动更新检查"
+msgstr "已暂停该扩展自动更新检查"
+
+#: includes/Admin/ProjectAjaxController.php:163
+msgid "更新地址格式无效或不允许访问内网地址"
+msgstr "更新地址格式无效或不允许访问内网地址"
+
+#: includes/Admin/ProjectAjaxController.php:188
+msgid "创建专属更新源失败"
+msgstr "创建专属更新源失败"
+
+#: includes/Admin/ProjectAjaxController.php:201
+msgid "扩展专属更新源已保存"
+msgstr "扩展专属更新源已保存"
+
+#: includes/Admin/SourceAjaxController.php:74
+msgid "文派开源更新源为核心必选通道，不可关闭"
+msgstr "文派开源更新源为核心必选通道，不可关闭"
+
+#: includes/Admin/SourceAjaxController.php:79
+msgid "需先安装并启用文派叶子（WPCY）后，才能开启 FAIR 联邦源"
+msgstr "需先安装并启用文派叶子（WPCY）后，才能开启 FAIR 联邦源"
+
+#: includes/Admin/SourceAjaxController.php:91
+msgid "该预置源需先填写自托管服务地址后再启用"
+msgstr "该预置源需先填写自托管服务地址后再启用"
+
+#: includes/Admin/SourceAjaxController.php:99
+#: includes/Admin/SourceAjaxController.php:115
+msgid "更新源已启用"
+msgstr "更新源已启用"
+
+#: includes/Admin/SourceAjaxController.php:106
+#: includes/Admin/SourceAjaxController.php:137
+#: includes/API/RestController.php:256 includes/API/RestController.php:285
+msgid "更新源不存在"
+msgstr "更新源不存在"
+
+#: includes/Admin/SourceAjaxController.php:115
+msgid "更新源已停用"
+msgstr "更新源已停用"
+
+#: includes/Admin/SourceAjaxController.php:119
+msgid "状态更新未完成"
+msgstr "状态更新未完成"
+
+#. translators: %d: response latency in ms
+#: includes/Admin/SourceAjaxController.php:148
+#, php-format
+msgid "连通正常（%d ms）"
+msgstr "连通正常（%d ms）"
+
+#. translators: %d: response latency in ms
+#: includes/Admin/SourceAjaxController.php:149
+msgid "连接异常"
+msgstr "连接异常"
+
+#: includes/Admin/SourceAjaxController.php:164
+msgid "请输入更新源地址"
+msgstr "请输入更新源地址"
+
+#. translators: %s: existing source name
+#: includes/Admin/SourceAjaxController.php:172
+#, php-format
+msgid "该地址已存在更新源「%s」，请勿重复添加"
+msgstr "该地址已存在更新源「%s」，请勿重复添加"
+
+#: includes/Admin/SourceAjaxController.php:259
+msgid "保存更新源失败"
+msgstr "保存更新源失败"
+
+#. translators: %s: source name
+#: includes/Admin/SourceAjaxController.php:266
+#, php-format
+msgid "已添加更新源：%s"
+msgstr "已添加更新源：%s"
+
+#: includes/Admin/SourceAjaxController.php:272 includes/Core/Plugin.php:227
+msgid "操作未完成，请稍后重试"
+msgstr "操作未完成，请稍后重试"
+
+#: includes/Admin/SourceAjaxController.php:283
+msgid "预置更新源不可删除"
+msgstr "预置更新源不可删除"
+
+#: includes/Admin/SourceAjaxController.php:299
+msgid "自定义更新源已删除"
+msgstr "自定义更新源已删除"
+
+#: includes/Admin/SourceAjaxController.php:303
+msgid "删除失败，更新源不存在或为预置源"
+msgstr "删除失败，更新源不存在或为预置源"
+
+#: includes/Admin/SourceAjaxController.php:311 includes/Core/Plugin.php:236
+msgid "更新缓存已清除"
+msgstr "更新缓存已清除"
+
+#: includes/Admin/SourceAjaxController.php:325
+msgid "已完成全站插件与主题更新检查"
+msgstr "已完成全站插件与主题更新检查"
+
+#. translators: %d: checked source count
+#: includes/Admin/SourceAjaxController.php:348
+#, php-format
+msgid "已完成 %d 个活跃更新源连通性测试"
+msgstr "已完成 %d 个活跃更新源连通性测试"
+
+#: includes/Admin/SourceAjaxController.php:359
+msgid "调试日志已清空"
+msgstr "调试日志已清空"
+
+#: includes/Admin/SuiteIntegration.php:334
+msgid "未启用更新源"
+msgstr "未启用更新源"
+
+#. translators: %d: failed source count
+#: includes/Admin/SuiteIntegration.php:339
+#, php-format
+msgid "%d 个更新源连接失败"
+msgstr "%d 个更新源连接失败"
+
+#. translators: 1: enabled source count, 2: abnormal source count
+#: includes/Admin/SuiteIntegration.php:346
+#, php-format
+msgid "%1$d 个更新源已启用 · %2$d 项异常"
+msgstr "%1$d 个更新源已启用 · %2$d 项异常"
+
+#. translators: 1: enabled source count, 2: total source count
+#: includes/Admin/SuiteIntegration.php:354
+#, php-format
+msgid "%1$d/%2$d 个更新源已启用 · 通道正常"
+msgstr "%1$d/%2$d 个更新源已启用 · 通道正常"
+
+#. translators: %d: connected vendor count
+#: includes/Admin/SuiteIntegration.php:364
+#, php-format
+msgid "%d 个供应商已连接"
+msgstr "%d 个供应商已连接"
+
+#: includes/Admin/SuiteIntegration.php:429
+msgid "异常"
+msgstr "异常"
+
+#: includes/Admin/SuiteIntegration.php:430 includes/Core/SiteHealth.php:146
+#: includes/Core/SiteHealth.php:171
+msgid "查看诊断"
+msgstr "查看诊断"
+
+#: includes/Admin/SuiteIntegration.php:433
+msgid "待配置"
+msgstr "待配置"
+
+#: includes/Admin/SuiteIntegration.php:433
+msgid "降级"
+msgstr "降级"
+
+#: includes/Admin/SuiteIntegration.php:434
+#: includes/Admin/SuiteIntegration.php:438 includes/Core/SiteHealth.php:119
+#: includes/Core/Telemetry.php:185
+msgid "管理更新源"
+msgstr "管理更新源"
+
+#: includes/Admin/SuiteIntegration.php:437
+msgid "运行中"
+msgstr "运行中"
+
+#: includes/Admin/VendorAdmin.php:81
+msgid "商城接口地址无效或不允许访问内网地址"
+msgstr "商城接口地址无效或不允许访问内网地址"
+
+#: includes/Admin/VendorAdmin.php:85
+msgid "不支持的商城协议类型"
+msgstr "不支持的商城协议类型"
+
+#: includes/Admin/VendorAdmin.php:94
+msgid "自定义商城"
+msgstr "自定义商城"
+
+#: includes/Admin/VendorAdmin.php:101
+msgid "WC AM 商城需同时填写购买邮箱与授权密钥"
+msgstr "WC AM 商城需同时填写购买邮箱与授权密钥"
+
+#: includes/Admin/VendorAdmin.php:105
+msgid "WooCommerce REST 商城需填写 Consumer Key 与 Secret"
+msgstr "WooCommerce REST 商城需填写 Consumer Key 与 Secret"
+
+#: includes/Admin/VendorAdmin.php:132
+msgid "商城授权验证未通过，请核对地址与凭据"
+msgstr "商城授权验证未通过，请核对地址与凭据"
+
+#: includes/Admin/VendorAdmin.php:151 includes/Admin/VendorAdmin.php:171
+msgid "缺少商城标识"
+msgstr "缺少商城标识"
+
+#: includes/Admin/VendorAdmin.php:188 includes/Commercial/BridgeManager.php:360
+msgid "商城连接不存在"
+msgstr "商城连接不存在"
+
+#: includes/Admin/VendorAdmin.php:199
+msgid "商城更新源已启用"
+msgstr "商城更新源已启用"
+
+#: includes/Admin/VendorAdmin.php:199
+msgid "商城更新源已停用"
+msgstr "商城更新源已停用"
+
+#: includes/Admin/VendorAdmin.php:215
+#: includes/Commercial/Vendors/VendorManager.php:278
+msgid "商城连接不存在或尚未启用"
+msgstr "商城连接不存在或尚未启用"
+
+#. translators: %d: synced product count
+#: includes/Admin/VendorAdmin.php:240
+#, php-format
+msgid "同步完成，共识别 %d 款已授权商业产品"
+msgstr "同步完成，共识别 %d 款已授权商业产品"
+
+#: includes/Admin/VendorAdmin.php:257 includes/Admin/VendorAdmin.php:338
+msgid "无效的预设商城源"
+msgstr "无效的预设商城源"
+
+#: includes/Admin/VendorAdmin.php:261
+msgid "该商城源即将上线，敬请期待"
+msgstr "该商城源即将上线，敬请期待"
+
+#: includes/Admin/VendorAdmin.php:265
+msgid "请填写购买邮箱与授权密钥"
+msgstr "请填写购买邮箱与授权密钥"
+
+#: includes/Admin/VendorAdmin.php:295
+msgid "授权验证未通过，请检查购买邮箱与授权密钥是否正确"
+msgstr "授权验证未通过，请检查购买邮箱与授权密钥是否正确"
+
+#. translators: %d: authorized product count
+#: includes/Admin/VendorAdmin.php:325
+#, php-format
+msgid "授权验证通过，已识别 %d 款商业产品"
+msgstr "授权验证通过，已识别 %d 款商业产品"
+
+#. translators: %d: authorized product count
+#: includes/Admin/VendorAdmin.php:326
+msgid "商城授权已连接"
+msgstr "商城授权已连接"
+
+#: includes/Admin/VendorAdmin.php:349
+msgid "已断开商城授权连接"
+msgstr "已断开商城授权连接"
+
+#. translators: %d: matched extension count
+#: includes/Admin/VendorAdmin.php:369
+#, php-format
+msgid "重新匹配完成，共绑定 %d 项已安装扩展"
+msgstr "重新匹配完成，共绑定 %d 项已安装扩展"
+
+#: includes/Admin/VendorAdmin.php:385 includes/Core/Plugin.php:368
+#: includes/Core/Plugin.php:397 includes/Core/Plugin.php:422
+#: includes/Core/Plugin.php:444
+msgid "参数不完整"
+msgstr "参数不完整"
+
+#: includes/Admin/VendorAdmin.php:401
+msgid "未找到已安装的主题"
+msgstr "未找到已安装的主题"
+
+#: includes/Admin/VendorAdmin.php:410
+msgid "未找到已安装的插件"
+msgstr "未找到已安装的插件"
+
+#: includes/Admin/VendorAdmin.php:422
+msgid "商城更新源尚未连接"
+msgstr "商城更新源尚未连接"
+
+#: includes/Admin/VendorAdmin.php:433
+msgid "已绑定至商城更新源"
+msgstr "已绑定至商城更新源"
+
+#: includes/Admin/VendorAdmin.php:437
+msgid "操作未完成"
+msgstr "操作未完成"
+
+#: includes/Admin/VendorPackageInstaller.php:61
+msgid "无法获取下载地址，请检查商城授权是否有效"
+msgstr "无法获取下载地址，请检查商城授权是否有效"
+
+#: includes/Admin/VendorPackageInstaller.php:73
+msgid "下载失败："
+msgstr "下载失败："
+
+#: includes/Admin/VendorPackageInstaller.php:80
+msgid "安装包安全校验失败："
+msgstr "安装包安全校验失败："
+
+#: includes/Admin/VendorPackageInstaller.php:89
+msgid "没有安装主题的权限"
+msgstr "没有安装主题的权限"
+
+#: includes/Admin/VendorPackageInstaller.php:104
+msgid "安装失败"
+msgstr "安装失败"
+
+#: includes/Admin/VendorPackageInstaller.php:110
+#: templates/admin/source-editor.php:90
+msgid "主题"
+msgstr "主题"
+
+#: includes/Admin/VendorPackageInstaller.php:110
+#: templates/admin/source-editor.php:89
+msgid "插件"
+msgstr "插件"
+
+#. translators: 1: type label, 2: slug
+#: includes/Admin/VendorPackageInstaller.php:115
+#, php-format
+msgid "%1$s %2$s 安装完成"
+msgstr "%1$s %2$s 安装完成"
+
+#: includes/Admin/ViewData.php:196
+msgid "冷却熔断中"
+msgstr "冷却熔断中"
+
+#: includes/Admin/ViewData.php:197
+msgid "30 分钟后自动重试"
+msgstr "30 分钟后自动重试"
+
+#: includes/Admin/ViewData.php:200 includes/Core/SiteHealth.php:185
+#: includes/Core/SiteHealth.php:244 includes/Core/SiteHealth.php:276
+#: includes/Core/SiteHealth.php:326
+msgid "正常"
+msgstr "正常"
+
+#: includes/Admin/ViewData.php:203 templates/admin/tabs/settings.php:85
+#: templates/admin/tabs/sources.php:248
+msgid "核心必选"
+msgstr "核心必选"
+
+#: includes/Admin/ViewData.php:213
+msgid "已授权商业商城"
+msgstr "已授权商业商城"
+
+#. translators: 1: malls, 2: products
+#: includes/Admin/ViewData.php:215
+#, php-format
+msgid "已连 %1$d 个商城，同步 %2$d 款授权产品"
+msgstr "已连 %1$d 个商城，同步 %2$d 款授权产品"
+
+#. translators: 1: malls, 2: products
+#: includes/Admin/ViewData.php:216
+msgid "连接薇晓朵商城后自动匹配已购正版插件与主题更新"
+msgstr "连接薇晓朵商城后自动匹配已购正版插件与主题更新"
+
+#. translators: %d: count
+#: includes/Admin/ViewData.php:218
+#, php-format
+msgid "%d 个已连"
+msgstr "%d 个已连"
+
+#. translators: %d: count
+#: includes/Admin/ViewData.php:219
+msgid "未连接"
+msgstr "未连接"
+
+#: includes/Admin/ViewData.php:223
+msgid "文派开源核心通道"
+msgstr "文派开源核心通道"
+
+#: includes/Admin/ViewData.php:229
+msgid "联邦备用与官方回退"
+msgstr "联邦备用与官方回退"
+
+#: includes/Admin/ViewData.php:231
+msgid "已联动文派叶子启用 FAIR 联邦源，异常自动回退 WordPress.org"
+msgstr "已联动文派叶子启用 FAIR 联邦源，异常自动回退 WordPress.org"
+
+#: includes/Admin/ViewData.php:233
+msgid "默认直连 WordPress.org，可在更新源页按需开启 FAIR 联邦源"
+msgstr "默认直连 WordPress.org，可在更新源页按需开启 FAIR 联邦源"
+
+#: includes/Admin/ViewData.php:234
+msgid "默认直连 WordPress.org，启用文派叶子后可开启 FAIR 联邦备用源"
+msgstr "默认直连 WordPress.org，启用文派叶子后可开启 FAIR 联邦备用源"
+
+#: includes/Admin/ViewData.php:236
+msgid "FAIR 已启用"
+msgstr "FAIR 已启用"
+
+#: includes/Admin/ViewData.php:237
+msgid "官方回退"
+msgstr "官方回退"
+
+#: includes/Admin/ViewData.php:329
+msgid "按默认路由解析"
+msgstr "按默认路由解析"
+
+#: includes/Admin/ViewData.php:331
+msgid "暂停更新检查"
+msgstr "暂停更新检查"
+
+#: includes/Admin/ViewData.php:339 includes/Admin/ViewData.php:352
+msgid "待配置地址"
+msgstr "待配置地址"
+
+#: includes/Admin/ViewData.php:343
+msgid "熔断冷却中（30 分钟）"
+msgstr "熔断冷却中（30 分钟）"
+
+#: includes/Admin/ViewData.php:435
+msgid "已暂停检查"
+msgstr "已暂停检查"
+
+#: includes/Admin/ViewData.php:438
+msgid "已授权商城"
+msgstr "已授权商城"
+
+#: includes/Admin/ViewData.php:444
+msgid "文派开源（声明源）"
+msgstr "文派开源（声明源）"
+
+#. translators: %s: host
+#: includes/Admin/ViewData.php:447
+#, php-format
+msgid "%s（声明源）"
+msgstr "%s（声明源）"
+
+#: includes/API/Abilities.php:122
+msgid "文派生态"
+msgstr "文派生态"
+
+#: includes/API/Abilities.php:123
+msgid "文派开源插件只读运行状态与诊断能力。"
+msgstr "文派开源插件只读运行状态与诊断能力。"
+
+#: includes/API/Abilities.php:143
+msgid "文派云桥状态诊断"
+msgstr "文派云桥状态诊断"
+
+#: includes/API/Abilities.php:145
+msgid "返回文派云桥版本、更新注册表主机、已启用更新源列表与生态服务状态。只读，不返回任何令牌、密钥或授权凭据。"
+msgstr "返回文派云桥版本、更新注册表主机、已启用更新源列表与生态服务状态。只读，不返回任何令牌、密钥或授权凭据。"
+
+#: includes/API/RestController.php:153
+msgid "仅站点管理员可访问更新源管理接口"
+msgstr "仅站点管理员可访问更新源管理接口"
+
+#: includes/API/RestController.php:189
+msgid "请求过于频繁，请稍后再试"
+msgstr "请求过于频繁，请稍后再试"
+
+#: includes/API/RestController.php:358
+msgid "未找到主题信息"
+msgstr "未找到主题信息"
+
+#: includes/API/RestController.php:358
+msgid "未找到插件信息"
+msgstr "未找到插件信息"
+
+#. translators: %d: HTTP response status code
+#: includes/API/RestController.php:407
+#, php-format
+msgid "菲码源库 API 返回错误: %d"
+msgstr "菲码源库 API 返回错误: %d"
+
+#: includes/API/RestController.php:414
+msgid "JSON 解析失败"
+msgstr "JSON 解析失败"
+
+#. translators: 1: update source name, 2: error message
+#: includes/Cache/FallbackStrategy.php:267
+#, php-format
+msgid "更新源 %1$s 不可用: %2$s"
+msgstr "更新源 %1$s 不可用: %2$s"
+
+#. translators: 1: update source name, 2: error message
+#: includes/Cache/FallbackStrategy.php:293
+#, php-format
+msgid "更新源 \"%1$s\" 暂时不可用: %2$s"
+msgstr "更新源 \"%1$s\" 暂时不可用: %2$s"
+
+#: includes/Cache/HealthChecker.php:150
+msgid "源在冷却期内"
+msgstr "源在冷却期内"
+
+#: includes/Cache/HealthChecker.php:157
+msgid "无法获取处理器"
+msgstr "无法获取处理器"
+
+#: includes/Cache/HealthChecker.php:237
+msgid "源请求失败，进入冷却期"
+msgstr "源请求失败，进入冷却期"
+
+#: includes/Commercial/BridgeClient.php:143
+#: includes/UpdateSource/SourcePackageDownloader.php:109
+msgid "受保护更新缺少可验证的包摘要。"
+msgstr "受保护更新缺少可验证的包摘要。"
+
+#: includes/Commercial/BridgeClient.php:147
+#: includes/Security/SafeHttpClient.php:66
+msgid "无法创建更新包临时文件。"
+msgstr "无法创建更新包临时文件。"
+
+#: includes/Commercial/BridgeClient.php:184
+msgid "受保护更新包重定向次数过多。"
+msgstr "受保护更新包重定向次数过多。"
+
+#: includes/Commercial/BridgeClient.php:190
+#: includes/Security/SafeHttpClient.php:248
+msgid "远程服务器返回了无效重定向。"
+msgstr "远程服务器返回了无效重定向。"
+
+#: includes/Commercial/BridgeClient.php:201
+msgid "禁止更新包从 HTTPS 重定向降级到非 HTTPS 地址。"
+msgstr "禁止更新包从 HTTPS 重定向降级到非 HTTPS 地址。"
+
+#: includes/Commercial/BridgeClient.php:206
+msgid "更新包重定向目标地址未通过安全校验。"
+msgstr "更新包重定向目标地址未通过安全校验。"
+
+#: includes/Commercial/BridgeClient.php:225
+msgid "受保护更新包下载失败。"
+msgstr "受保护更新包下载失败。"
+
+#: includes/Commercial/BridgeClient.php:271
+#: includes/Security/SafeHttpClient.php:296
+msgid "无法解析重定向来源。"
+msgstr "无法解析重定向来源。"
+
+#: includes/Commercial/BridgeManager.php:59
+msgid "无法连接到 Bridge Server"
+msgstr "无法连接到 Bridge Server"
+
+#: includes/Commercial/BridgeManager.php:66
+msgid "密钥加密保存失败"
+msgstr "密钥加密保存失败"
+
+#: includes/Commercial/BridgeManager.php:79
+msgid "Bridge Server 配置已保存"
+msgstr "Bridge Server 配置已保存"
+
+#: includes/Commercial/BridgeManager.php:179
+msgid "该扩展不在已连接的商城授权列表中"
+msgstr "该扩展不在已连接的商城授权列表中"
+
+#: includes/Commercial/BridgeManager.php:194
+msgid "更新桥接已启用"
+msgstr "更新桥接已启用"
+
+#: includes/Commercial/BridgeManager.php:207
+msgid "更新桥接已关闭"
+msgstr "更新桥接已关闭"
+
+#: includes/Commercial/BridgeManager.php:213
+msgid "关闭失败"
+msgstr "关闭失败"
+
+#: includes/Commercial/BridgeManager.php:276
+msgid "该商城标识已存在"
+msgstr "该商城标识已存在"
+
+#: includes/Commercial/BridgeManager.php:291
+msgid "商城凭据加密保存失败"
+msgstr "商城凭据加密保存失败"
+
+#: includes/Commercial/BridgeManager.php:320
+msgid "商城连接已添加"
+msgstr "商城连接已添加"
+
+#: includes/Commercial/BridgeManager.php:376
+msgid "商城连接已移除"
+msgstr "商城连接已移除"
+
+#: includes/Commercial/BridgeManager.php:390
+msgid "商城连接不存在或未启用"
+msgstr "商城连接不存在或未启用"
+
+#: includes/Commercial/BridgeManager.php:397
+#: includes/Commercial/Vendors/VendorManager.php:292
+msgid "连接成功"
+msgstr "连接成功"
+
+#: includes/Commercial/BridgeManager.php:397
+msgid "连接失败"
+msgstr "连接失败"
+
+#: includes/Commercial/BridgeManager.php:410
+msgid "自定义扩展已添加"
+msgstr "自定义扩展已添加"
+
+#: includes/Commercial/BridgeManager.php:419
+msgid "自定义扩展不存在"
+msgstr "自定义扩展不存在"
+
+#: includes/Commercial/BridgeManager.php:427
+msgid "自定义扩展已移除"
+msgstr "自定义扩展已移除"
+
+#: includes/Commercial/UpdateAuthorizationClient.php:46
+msgid "配对信息无效。"
+msgstr "配对信息无效。"
+
+#: includes/Commercial/UpdateAuthorizationClient.php:49
+msgid "站点缺少更新授权所需的 Sodium 扩展。"
+msgstr "站点缺少更新授权所需的 Sodium 扩展。"
+
+#: includes/Commercial/UpdateAuthorizationClient.php:54
+msgid "无法生成站点更新密钥。"
+msgstr "无法生成站点更新密钥。"
+
+#: includes/Commercial/UpdateAuthorizationClient.php:68
+msgid "无法生成配对请求。"
+msgstr "无法生成配对请求。"
+
+#: includes/Commercial/UpdateAuthorizationClient.php:89
+msgid "授权服务拒绝了配对请求。"
+msgstr "授权服务拒绝了配对请求。"
+
+#: includes/Commercial/UpdateAuthorizationClient.php:95
+#: includes/Commercial/UpdateAuthorizationClient.php:99
+msgid "站点更新密钥无法安全保存。"
+msgstr "站点更新密钥无法安全保存。"
+
+#: includes/Commercial/UpdateAuthorizationClient.php:113
+msgid "更新授权范围无效。"
+msgstr "更新授权范围无效。"
+
+#: includes/Commercial/UpdateAuthorizationClient.php:119
+#: includes/UpdateSource/Handlers/BridgeServerHandler.php:227
+msgid "此更新源尚未与文派账户配对。"
+msgstr "此更新源尚未与文派账户配对。"
+
+#: includes/Commercial/UpdateAuthorizationClient.php:124
+msgid "站点更新密钥不可用。"
+msgstr "站点更新密钥不可用。"
+
+#: includes/Commercial/UpdateAuthorizationClient.php:129
+msgid "无法生成更新授权请求。"
+msgstr "无法生成更新授权请求。"
+
+#: includes/Commercial/UpdateAuthorizationClient.php:160
+msgid "授权服务未签发更新许可。"
+msgstr "授权服务未签发更新许可。"
+
+#: includes/Commercial/Vendors/PresetRegistry.php:84
+msgid "邮箱地址"
+msgstr "邮箱地址"
+
+#: includes/Commercial/Vendors/PresetRegistry.php:85
+#: templates/admin/partials/source-drawers.php:43
+msgid "授权密钥"
+msgstr "授权密钥"
+
+#: includes/Commercial/Vendors/PresetRegistry.php:86
+msgid "API 地址"
+msgstr "API 地址"
+
+#: includes/Commercial/Vendors/PresetRegistry.php:87
 msgid "API Key"
 msgstr "API 密钥"
 
-msgid "API Keys"
-msgstr "API 密钥"
+#: includes/Commercial/Vendors/PresetRegistry.php:112
+msgid "可用"
+msgstr "可用"
 
-msgid "Bridge API"
-msgstr "云桥 API"
+#: includes/Commercial/Vendors/PresetRegistry.php:113
+#: templates/admin/tabs/sources.php:87
+msgid "即将上线"
+msgstr "即将上线"
 
-msgid "Bridge Server"
-msgstr "云桥服务器"
+#: includes/Commercial/Vendors/PresetRegistry.php:114
+msgid "已激活"
+msgstr "已激活"
 
-msgid "Bridge: %s"
-msgstr "云桥：%s"
+#: includes/Commercial/Vendors/PresetRegistry.php:115
+msgid "未激活"
+msgstr "未激活"
 
-msgid "GitHub"
-msgstr "GitHub 服务"
+#: includes/Commercial/Vendors/VendorManager.php:285
+msgid "商城授权验证未通过，请核对地址与密钥"
+msgstr "商城授权验证未通过，请核对地址与密钥"
 
-msgid "GitLab"
-msgstr "GitLab 服务"
+#: includes/Core/BackupManager.php:383
+msgid "备份不存在"
+msgstr "备份不存在"
 
-msgid "Gitee"
-msgstr "Gitee 服务"
+#: includes/Core/BackupManager.php:389
+msgid "备份文件不存在"
+msgstr "备份文件不存在"
 
+#: includes/Core/BackupManager.php:402
+msgid "无效的项目"
+msgstr "无效的项目"
+
+#: includes/Core/BackupManager.php:426
+msgid "回滚目标目录不存在。"
+msgstr "回滚目标目录不存在。"
+
+#: includes/Core/BackupManager.php:436
+msgid "无法创建回滚暂存目录。"
+msgstr "无法创建回滚暂存目录。"
+
+#: includes/Core/BackupManager.php:447
+msgid "备份文件缺少预期的插件或主题目录。"
+msgstr "备份文件缺少预期的插件或主题目录。"
+
+#: includes/Core/BackupManager.php:453
+msgid "无法暂存当前版本，回滚未执行。"
+msgstr "无法暂存当前版本，回滚未执行。"
+
+#: includes/Core/BackupManager.php:462
+msgid "回滚替换失败，且无法恢复原版本。"
+msgstr "回滚替换失败，且无法恢复原版本。"
+
+#: includes/Core/BackupManager.php:464
+msgid "回滚替换失败，原版本已恢复。"
+msgstr "回滚替换失败，原版本已恢复。"
+
+#: includes/Core/BackupManager.php:502
+msgid "ZipArchive 不可用"
+msgstr "ZipArchive 不可用"
+
+#: includes/Core/BackupManager.php:508
+msgid "无法打开备份文件"
+msgstr "无法打开备份文件"
+
+#. translators: %s: unsafe archive entry path
+#: includes/Core/BackupManager.php:531
+#, php-format
+msgid "备份文件包含非法路径: %s"
+msgstr "备份文件包含非法路径: %s"
+
+#: includes/Core/BackupManager.php:539
+msgid "无法解压备份文件。"
+msgstr "无法解压备份文件。"
+
+#. translators: 1: option name, 2: error message
+#: includes/Core/ConfigManager.php:169
+#, php-format
+msgid "导入 %1$s 失败: %2$s"
+msgstr "导入 %1$s 失败: %2$s"
+
+#: includes/Core/ConfigManager.php:191 includes/Core/Plugin.php:324
+msgid "JSON 格式无效"
+msgstr "JSON 格式无效"
+
+#: includes/Core/ConfigManager.php:208
+msgid "缺少配置版本号"
+msgstr "缺少配置版本号"
+
+#: includes/Core/ConfigManager.php:212
+msgid "缺少配置选项"
+msgstr "缺少配置选项"
+
+#. translators: 1: imported config version, 2: supported config version
+#: includes/Core/ConfigManager.php:218
+#, php-format
+msgid "配置版本 %1$s 高于当前支持的版本 %2$s"
+msgstr "配置版本 %1$s 高于当前支持的版本 %2$s"
+
+#: includes/Core/Plugin.php:224
+msgid "处理中…"
+msgstr "处理中…"
+
+#: includes/Core/Plugin.php:225
+msgid "测试中…"
+msgstr "测试中…"
+
+#: includes/Core/Plugin.php:226
+msgid "操作已生效"
+msgstr "操作已生效"
+
+#: includes/Core/Plugin.php:228
+msgid "网络连接异常，请检查站点网络后重试"
+msgstr "网络连接异常，请检查站点网络后重试"
+
+#: includes/Core/Plugin.php:229
+msgid "确定删除该自定义更新源吗？"
+msgstr "确定删除该自定义更新源吗？"
+
+#: includes/Core/Plugin.php:230
+msgid "确定移除该自定义商城连接吗？"
+msgstr "确定移除该自定义商城连接吗？"
+
+#: includes/Core/Plugin.php:231
+msgid "确定断开该商城授权连接吗？已保存的授权凭据将被清除。"
+msgstr "确定断开该商城授权连接吗？已保存的授权凭据将被清除。"
+
+#: includes/Core/Plugin.php:232
+msgid "确定清空当前调试日志吗？"
+msgstr "确定清空当前调试日志吗？"
+
+#: includes/Core/Plugin.php:233
+msgid "确定导入所选配置文件并合并到当前站点吗？"
+msgstr "确定导入所选配置文件并合并到当前站点吗？"
+
+#: includes/Core/Plugin.php:234
+msgid "配置文件格式无效，请选择有效的 JSON 文件"
+msgstr "配置文件格式无效，请选择有效的 JSON 文件"
+
+#: includes/Core/Plugin.php:235
+msgid "请先填写完整的必填项"
+msgstr "请先填写完整的必填项"
+
+#: includes/Core/Plugin.php:237
+msgid "已完成全站更新检查"
+msgstr "已完成全站更新检查"
+
+#: includes/Core/Plugin.php:238
+msgid "商城产品重新匹配完成"
+msgstr "商城产品重新匹配完成"
+
+#: includes/Core/Plugin.php:239
+msgid "已锁定当前版本"
+msgstr "已锁定当前版本"
+
+#: includes/Core/Plugin.php:240
+msgid "已解除版本锁定"
+msgstr "已解除版本锁定"
+
+#: includes/Core/Plugin.php:241
+msgid "确定回退到该历史快照吗？当前目录文件将被旧版本覆盖。"
+msgstr "确定回退到该历史快照吗？当前目录文件将被旧版本覆盖。"
+
+#: includes/Core/Plugin.php:242
+msgid "已回退到所选快照版本"
+msgstr "已回退到所选快照版本"
+
+#: includes/Core/Plugin.php:243
+msgid "暂无本地升级快照，开启自动备份后每次升级前自动保留。"
+msgstr "暂无本地升级快照，开启自动备份后每次升级前自动保留。"
+
+#: includes/Core/Plugin.php:316
+msgid "配置数据为空"
+msgstr "配置数据为空"
+
+#. translators: %d: number of imported configuration entries
+#: includes/Core/Plugin.php:338
+#, php-format
+msgid "成功导入 %d 项配置"
+msgstr "成功导入 %d 项配置"
+
+#: includes/Core/Plugin.php:378
+msgid "版本已锁定"
+msgstr "版本已锁定"
+
+#: includes/Core/Plugin.php:385
+msgid "锁定失败"
+msgstr "锁定失败"
+
+#: includes/Core/Plugin.php:405
+msgid "版本已解锁"
+msgstr "版本已解锁"
+
+#: includes/Core/Plugin.php:409
+msgid "解锁失败"
+msgstr "解锁失败"
+
+#: includes/Core/Plugin.php:432
+msgid "回滚成功"
+msgstr "回滚成功"
+
+#: includes/Core/Settings.php:86
+msgid "文派开源更新源"
+msgstr "文派开源更新源"
+
+#: includes/Core/SiteHealth.php:36
+msgid "WPBridge 更新源状态"
+msgstr "WPBridge 更新源状态"
+
+#: includes/Core/SiteHealth.php:41
+msgid "WPBridge 配置检查"
+msgstr "WPBridge 配置检查"
+
+#: includes/Core/SiteHealth.php:46
+msgid "WPBridge 自身更新检查"
+msgstr "WPBridge 自身更新检查"
+
+#: includes/Core/SiteHealth.php:51
+msgid "WPBridge 自身更新包签名校验"
+msgstr "WPBridge 自身更新包签名校验"
+
+#: includes/Core/SiteHealth.php:106
+msgid "WPBridge: 未配置更新源"
+msgstr "WPBridge: 未配置更新源"
+
+#: includes/Core/SiteHealth.php:109
+msgid "推荐"
+msgstr "推荐"
+
+#: includes/Core/SiteHealth.php:114
+msgid "您尚未启用任何更新源，可在文派云桥更新源页面开启所需通道。"
+msgstr "您尚未启用任何更新源，可在文派云桥更新源页面开启所需通道。"
+
+#. translators: %d: number of unavailable update sources
+#: includes/Core/SiteHealth.php:129
+#, php-format
+msgid "WPBridge: %d 个更新源不可用"
+msgstr "WPBridge: %d 个更新源不可用"
+
+#: includes/Core/SiteHealth.php:134
+msgid "错误"
+msgstr "错误"
+
+#: includes/Core/SiteHealth.php:139
+msgid "部分更新源无法连接，可能影响对应插件或主题的更新检测。"
+msgstr "部分更新源无法连接，可能影响对应插件或主题的更新检测。"
+
+#: includes/Core/SiteHealth.php:140
+msgid "不可用的更新源"
+msgstr "不可用的更新源"
+
+#. translators: %d: number of slow update sources
+#: includes/Core/SiteHealth.php:156
+#, php-format
+msgid "WPBridge: %d 个更新源响应较慢"
+msgstr "WPBridge: %d 个更新源响应较慢"
+
+#: includes/Core/SiteHealth.php:161
+msgid "警告"
+msgstr "警告"
+
+#: includes/Core/SiteHealth.php:166
+msgid "部分更新源响应时间较长，可能影响更新检查速度。"
+msgstr "部分更新源响应时间较长，可能影响更新检查速度。"
+
+#. translators: %d: number of healthy update sources
+#: includes/Core/SiteHealth.php:180
+#, php-format
+msgid "WPBridge: 所有 %d 个更新源正常"
+msgstr "WPBridge: 所有 %d 个更新源正常"
+
+#: includes/Core/SiteHealth.php:190
+msgid "所有已启用的更新源均可正常连接。"
+msgstr "所有已启用的更新源均可正常连接。"
+
+#: includes/Core/SiteHealth.php:203
+msgid "调试模式已启用，建议在正式站点排障结束后关闭"
+msgstr "调试模式已启用，建议在正式站点排障结束后关闭"
+
+#: includes/Core/SiteHealth.php:207
+msgid "缓存时间设置过短，可能导致频繁请求"
+msgstr "缓存时间设置过短，可能导致频繁请求"
+
+#: includes/Core/SiteHealth.php:211
+msgid "更新前备份已关闭，建议启用以便回滚"
+msgstr "更新前备份已关闭，建议启用以便回滚"
+
+#: includes/Core/SiteHealth.php:215
+msgid "PHP ZipArchive 扩展未安装，备份功能将不可用"
+msgstr "PHP ZipArchive 扩展未安装，备份功能将不可用"
+
+#: includes/Core/SiteHealth.php:220
+msgid "WPBridge: 配置需要优化"
+msgstr "WPBridge: 配置需要优化"
+
+#: includes/Core/SiteHealth.php:223 includes/Core/SiteHealth.php:297
+#: includes/Core/SiteHealth.php:359
+msgid "建议"
+msgstr "建议"
+
+#: includes/Core/SiteHealth.php:228
+msgid "发现以下配置项可优化："
+msgstr "发现以下配置项可优化："
+
+#: includes/Core/SiteHealth.php:234
+msgid "调整设置"
+msgstr "调整设置"
+
+#: includes/Core/SiteHealth.php:241
+msgid "WPBridge: 配置正常"
+msgstr "WPBridge: 配置正常"
+
+#: includes/Core/SiteHealth.php:249
+msgid "WPBridge 配置正确，各项本地策略正常运行。"
+msgstr "WPBridge 配置正确，各项本地策略正常运行。"
+
+#: includes/Core/SiteHealth.php:273
+msgid "WPBridge: 自身更新检查正常"
+msgstr "WPBridge: 自身更新检查正常"
+
+#. translators: %s: WPBridge version
+#: includes/Core/SiteHealth.php:284
+#, php-format
+msgid "插件头版本号与运行中的版本号一致（%s），云桥自身的更新检查正常进行。"
+msgstr "插件头版本号与运行中的版本号一致（%s），云桥自身的更新检查正常进行。"
+
+#: includes/Core/SiteHealth.php:294
+msgid "WPBridge: 自身更新检查已暂停"
+msgstr "WPBridge: 自身更新检查已暂停"
+
+#. translators: 1: version in the plugin file header, 2: running WPBRIDGE_VERSION
+#: includes/Core/SiteHealth.php:305
+#, php-format
+msgid "插件主文件头部的版本号（%1$s）与运行中的版本号（%2$s）不一致或为空，云桥自身的更新检查和插件详情请求已暂停，此站点将收不到 WPBridge 的更新。"
+msgstr "插件主文件头部的版本号（%1$s）与运行中的版本号（%2$s）不一致或为空，云桥自身的更新检查和插件详情请求已暂停，此站点将收不到 WPBridge 的更新。"
+
+#: includes/Core/SiteHealth.php:306
+msgid "空"
+msgstr "空"
+
+#: includes/Core/SiteHealth.php:310
+msgid "请重新安装当前版本的 WPBridge，或检查 wpbridge.php 是否被手动修改、只部署了部分文件或已损坏。"
+msgstr "请重新安装当前版本的 WPBridge，或检查 wpbridge.php 是否被手动修改、只部署了部分文件或已损坏。"
+
+#: includes/Core/SiteHealth.php:315
+msgid "前往插件页面"
+msgstr "前往插件页面"
+
+#: includes/Core/SiteHealth.php:338
+msgid "WPBridge: 自身更新已由集中更新接管"
+msgstr "WPBridge: 自身更新已由集中更新接管"
+
+#: includes/Core/SiteHealth.php:343
+msgid "WPBridge 自身的更新由 wp-china-yes 集中更新接管，本插件的自更新签名策略（包括 WPBRIDGE_SELF_UPDATE_PUBLIC_KEYS）不在此生效。"
+msgstr "WPBridge 自身的更新由 wp-china-yes 集中更新接管，本插件的自更新签名策略（包括 WPBRIDGE_SELF_UPDATE_PUBLIC_KEYS）不在此生效。"
+
+#: includes/Core/SiteHealth.php:356 includes/Core/SiteHealth.php:364
+msgid "配置错误：WPBRIDGE_SELF_UPDATE_PUBLIC_KEYS 无有效公钥，自更新已暂停"
+msgstr "配置错误：WPBRIDGE_SELF_UPDATE_PUBLIC_KEYS 无有效公钥，自更新已暂停"
+
+#: includes/Core/SiteHealth.php:365
+msgid "常量已定义，严格验签已开启，但其中没有格式有效的签名公钥（应为以 kid 为键的数组）。在修正或删除该常量之前，WPBridge 不会提供或安装自身的更新。"
+msgstr "常量已定义，严格验签已开启，但其中没有格式有效的签名公钥（应为以 kid 为键的数组）。在修正或删除该常量之前，WPBridge 不会提供或安装自身的更新。"
+
+#: includes/Core/SiteHealth.php:372
+msgid "WPBridge: 自身更新包严格验签已启用"
+msgstr "WPBridge: 自身更新包严格验签已启用"
+
+#. translators: %d: number of valid configured public keys
+#: includes/Core/SiteHealth.php:380
+#, php-format
+msgid "已在 wp-config.php 配置 WPBRIDGE_SELF_UPDATE_PUBLIC_KEYS（%d 个公钥）。WPBridge 自身的更新包必须携带有效的数字签名和 SHA-256 摘要，缺少或无效时会拒绝更新。"
+msgstr "已在 wp-config.php 配置 WPBRIDGE_SELF_UPDATE_PUBLIC_KEYS（%d 个公钥）。WPBridge 自身的更新包必须携带有效的数字签名和 SHA-256 摘要，缺少或无效时会拒绝更新。"
+
+#: includes/Core/SiteHealth.php:390
+msgid "WPBridge: 自身更新包签名校验（未启用严格模式）"
+msgstr "WPBridge: 自身更新包签名校验（未启用严格模式）"
+
+#: includes/Core/SiteHealth.php:395
+msgid "WPBridge 自身的更新包目前不强制要求签名：更新服务器提供 SHA-256 时会校验摘要；带签名且已配置 WPBRIDGE_ARTIFACT_PUBLIC_KEYS 时会验证签名，无效即拒绝；没有签名时照常更新并记录日志。"
+msgstr "WPBridge 自身的更新包目前不强制要求签名：更新服务器提供 SHA-256 时会校验摘要；带签名且已配置 WPBRIDGE_ARTIFACT_PUBLIC_KEYS 时会验证签名，无效即拒绝；没有签名时照常更新并记录日志。"
+
+#: includes/Core/SiteHealth.php:396
+msgid "更新服务器开始发布签名后，可在 wp-config.php 定义 WPBRIDGE_SELF_UPDATE_PUBLIC_KEYS 启用严格验签，之后缺少签名或签名无效的自更新都会被拒绝。"
+msgstr "更新服务器开始发布签名后，可在 wp-config.php 定义 WPBRIDGE_SELF_UPDATE_PUBLIC_KEYS 启用严格验签，之后缺少签名或签名无效的自更新都会被拒绝。"
+
+#: includes/Core/SiteHealth.php:414 templates/admin/tabs/projects.php:57
+msgid "版本"
+msgstr "版本"
+
+#: includes/Core/SiteHealth.php:415
+msgid "总更新源数"
+msgstr "总更新源数"
+
+#: includes/Core/SiteHealth.php:416
+msgid "已启用更新源"
+msgstr "已启用更新源"
+
+#: includes/Core/SiteHealth.php:417
+msgid "已锁定项目数"
+msgstr "已锁定项目数"
+
+#: includes/Core/SiteHealth.php:418
+msgid "备份总大小"
+msgstr "备份总大小"
+
+#: includes/Core/SiteHealth.php:419
+msgid "调试模式"
+msgstr "调试模式"
+
+#: includes/Core/SiteHealth.php:419 includes/Core/SiteHealth.php:421
+msgid "已启用"
+msgstr "已启用"
+
+#: includes/Core/SiteHealth.php:419 includes/Core/SiteHealth.php:421
+msgid "已关闭"
+msgstr "已关闭"
+
+#: includes/Core/SiteHealth.php:420
+msgid "缓存时间"
+msgstr "缓存时间"
+
+#: includes/Core/SiteHealth.php:421
+msgid "更新前备份"
+msgstr "更新前备份"
+
+#: includes/Core/VersionLock.php:279 includes/Core/VersionLock.php:293
+#: templates/admin/tabs/projects.php:179
+msgid "锁定当前版本"
+msgstr "锁定当前版本"
+
+#: includes/Core/VersionLock.php:280 includes/Core/VersionLock.php:294
+msgid "锁定指定版本"
+msgstr "锁定指定版本"
+
+#: includes/Core/VersionLock.php:281 includes/Core/VersionLock.php:295
+msgid "忽略特定版本"
+msgstr "忽略特定版本"
+
+#: includes/Security/Encryption.php:120
+msgid "云桥安全提示: 请在 wp-config.php 中定义 WPBRIDGE_ENCRYPTION_KEY 常量以提升加密安全性。"
+msgstr "云桥安全提示: 请在 wp-config.php 中定义 WPBRIDGE_ENCRYPTION_KEY 常量以提升加密安全性。"
+
+#: includes/Security/PackageIntegrityVerifier.php:149
+#: includes/Security/PackageIntegrityVerifier.php:251
+msgid "更新包文件不存在或类型无效。"
+msgstr "更新包文件不存在或类型无效。"
+
+#: includes/Security/PackageIntegrityVerifier.php:158
+msgid "更新包文件为空。"
+msgstr "更新包文件为空。"
+
+#: includes/Security/PackageIntegrityVerifier.php:161
+#: includes/Security/PackageIntegrityVerifier.php:255
+msgid "更新包体积超出安全上限，已中止安装。"
+msgstr "更新包体积超出安全上限，已中止安装。"
+
+#: includes/Security/PackageIntegrityVerifier.php:165
+msgid "当前 PHP 环境缺少 ZipArchive 扩展，无法安全校验更新包。"
+msgstr "当前 PHP 环境缺少 ZipArchive 扩展，无法安全校验更新包。"
+
+#: includes/Security/PackageIntegrityVerifier.php:170
+msgid "更新包不是有效的 ZIP 归档文件。"
+msgstr "更新包不是有效的 ZIP 归档文件。"
+
+#: includes/Security/PackageIntegrityVerifier.php:175
+msgid "更新包 ZIP 条目数量异常，已中止安装。"
+msgstr "更新包 ZIP 条目数量异常，已中止安装。"
+
+#: includes/Security/PackageIntegrityVerifier.php:183
+msgid "更新包包含无效文件名条目。"
+msgstr "更新包包含无效文件名条目。"
+
+#: includes/Security/PackageIntegrityVerifier.php:196
+msgid "更新包包含非法路径穿越或绝对路径条目，已中止安装。"
+msgstr "更新包包含非法路径穿越或绝对路径条目，已中止安装。"
+
+#: includes/Security/PackageIntegrityVerifier.php:208
+msgid "更新包包含符号链接条目，已中止安装。"
+msgstr "更新包包含符号链接条目，已中止安装。"
+
+#: includes/Security/PackageIntegrityVerifier.php:218
+msgid "更新包条目大小异常。"
+msgstr "更新包条目大小异常。"
+
+#: includes/Security/PackageIntegrityVerifier.php:224
+msgid "更新包解压后体积超出安全上限，已中止安装。"
+msgstr "更新包解压后体积超出安全上限，已中止安装。"
+
+#: includes/Security/PackageIntegrityVerifier.php:261
+msgid "更新包 SHA-256 校验失败，已中止安装。"
+msgstr "更新包 SHA-256 校验失败，已中止安装。"
+
+#: includes/Security/PackageIntegrityVerifier.php:269
+msgid "更新包大小与签名元数据不一致，已中止安装。"
+msgstr "更新包大小与签名元数据不一致，已中止安装。"
+
+#: includes/Security/PackageIntegrityVerifier.php:278
+msgid "当前 PHP 环境无法验证更新包数字签名。"
+msgstr "当前 PHP 环境无法验证更新包数字签名。"
+
+#: includes/Security/PackageIntegrityVerifier.php:282
+msgid "更新包签名使用了未受信任的密钥。"
+msgstr "更新包签名使用了未受信任的密钥。"
+
+#: includes/Security/PackageIntegrityVerifier.php:288
+msgid "更新包签名时间不在受信密钥的验证窗口内。"
+msgstr "更新包签名时间不在受信密钥的验证窗口内。"
+
+#: includes/Security/PackageIntegrityVerifier.php:294
+msgid "更新包签名格式无效，已中止安装。"
+msgstr "更新包签名格式无效，已中止安装。"
+
+#: includes/Security/PackageIntegrityVerifier.php:299
+msgid "更新包数字签名校验失败，已中止安装。"
+msgstr "更新包数字签名校验失败，已中止安装。"
+
+#: includes/Security/PackageIntegrityVerifier.php:336
+msgid "更新包缺少有效 SHA-256 摘要。"
+msgstr "更新包缺少有效 SHA-256 摘要。"
+
+#: includes/Security/PackageIntegrityVerifier.php:343
+#: includes/Security/PackageIntegrityVerifier.php:347
+msgid "更新包签名元数据不完整或格式无效。"
+msgstr "更新包签名元数据不完整或格式无效。"
+
+#: includes/Security/PackageIntegrityVerifier.php:444
+msgid "更新包完整性记录无效，已中止安装。"
+msgstr "更新包完整性记录无效，已中止安装。"
+
+#: includes/Security/SafeHttpClient.php:51
+msgid "更新包下载地址必须使用安全的 HTTPS 协议。"
+msgstr "更新包下载地址必须使用安全的 HTTPS 协议。"
+
+#. translators: %d: HTTP status code
+#: includes/Security/SafeHttpClient.php:100
+#, php-format
+msgid "更新包下载失败（HTTP %d）。"
+msgstr "更新包下载失败（HTTP %d）。"
+
+#: includes/Security/SafeHttpClient.php:110
+#: includes/Security/SafeHttpClient.php:121
+msgid "更新包体积超出安全上限。"
+msgstr "更新包体积超出安全上限。"
+
+#: includes/Security/SafeHttpClient.php:117
+msgid "下载的更新包为空文件。"
+msgstr "下载的更新包为空文件。"
+
+#: includes/Security/SafeHttpClient.php:170
+msgid "安全 HTTP 请求需要 cURL DNS 固定支持。"
+msgstr "安全 HTTP 请求需要 cURL DNS 固定支持。"
+
+#: includes/Security/SafeHttpClient.php:231
+msgid "安全 HTTP 请求无法固定解析地址。"
+msgstr "安全 HTTP 请求无法固定解析地址。"
+
+#: includes/Security/SafeHttpClient.php:234
+msgid "安全 HTTP 响应对端地址与已验证解析不一致。"
+msgstr "安全 HTTP 响应对端地址与已验证解析不一致。"
+
+#: includes/Security/SafeHttpClient.php:243
+msgid "重定向次数过多。"
+msgstr "重定向次数过多。"
+
+#: includes/Security/SafeHttpClient.php:257
+msgid "禁止从 HTTPS 重定向降级到非 HTTPS 地址。"
+msgstr "禁止从 HTTPS 重定向降级到非 HTTPS 地址。"
+
+#: includes/Security/Validator.php:28
+msgid "远程 URL 无效。"
+msgstr "远程 URL 无效。"
+
+#: includes/Security/Validator.php:33
+msgid "远程 URL 缺少主机名。"
+msgstr "远程 URL 缺少主机名。"
+
+#: includes/Security/Validator.php:38
+msgid "远程 URL 协议或凭据无效。"
+msgstr "远程 URL 协议或凭据无效。"
+
+#: includes/Security/Validator.php:43
+msgid "远程 URL 端口无效。"
+msgstr "远程 URL 端口无效。"
+
+#: includes/Security/Validator.php:49
+msgid "远程主机 DNS 解析失败。"
+msgstr "远程主机 DNS 解析失败。"
+
+#: includes/Security/Validator.php:54
+msgid "远程主机解析到了私有或保留地址。"
+msgstr "远程主机解析到了私有或保留地址。"
+
+#. translators: %s: required field name
+#: includes/Security/Validator.php:264
+#, php-format
+msgid "缺少必需字段: %s"
+msgstr "缺少必需字段: %s"
+
+#: includes/Security/Validator.php:282
+msgid "缺少版本号"
+msgstr "缺少版本号"
+
+#: includes/Security/Validator.php:284
+msgid "无效的版本号格式"
+msgstr "无效的版本号格式"
+
+#: includes/Security/Validator.php:290
+msgid "无效的下载 URL"
+msgstr "无效的下载 URL"
+
+#: includes/Updater/SelfUpdateIntegrityTrait.php:105
+msgid "WPBridge 更新包无法校验，已中止安装。"
+msgstr "WPBridge 更新包无法校验，已中止安装。"
+
+#: includes/Updater/SelfUpdateIntegrityTrait.php:137
+#: includes/Updater/SelfUpdateIntegrityTrait.php:147
+msgid "WPBridge 更新包缺少完整性校验记录，已中止安装。请重新检查更新后再试。"
+msgstr "WPBridge 更新包缺少完整性校验记录，已中止安装。请重新检查更新后再试。"
+
+#: includes/Updater/SelfUpdateIntegrityTrait.php:223
+msgid "WPBridge 更新包在校验后被替换或改动，已中止安装。"
+msgstr "WPBridge 更新包在校验后被替换或改动，已中止安装。"
+
+#: includes/Updater/SelfUpdateVerificationTrait.php:44
+msgid "WPBridge 更新包缺少签名校验记录，已中止安装。请重新检查更新后再试。"
+msgstr "WPBridge 更新包缺少签名校验记录，已中止安装。请重新检查更新后再试。"
+
+#: includes/Updater/SelfUpdateVerificationTrait.php:56
+msgid "WPBridge 安全下载组件不可用，已中止自更新安装。"
+msgstr "WPBridge 安全下载组件不可用，已中止自更新安装。"
+
+#: includes/UpdateSource/SourceModel.php:224
+msgid "无效的源类型"
+msgstr "无效的源类型"
+
+#: includes/UpdateSource/SourceModel.php:228
+msgid "API URL 不能为空"
+msgstr "API URL 不能为空"
+
+#: includes/UpdateSource/SourceModel.php:230
+msgid "无效的 URL 格式或不允许的地址"
+msgstr "无效的 URL 格式或不允许的地址"
+
+#: includes/UpdateSource/SourceModel.php:234
+msgid "项目类型必须是 plugin 或 theme"
+msgstr "项目类型必须是 plugin 或 theme"
+
+#: includes/UpdateSource/SourceModel.php:238
+msgid "优先级必须在 0-100 之间"
+msgstr "优先级必须在 0-100 之间"
+
+#: includes/UpdateSource/SourceModel.php:242
+msgid "不支持的认证方案"
+msgstr "不支持的认证方案"
+
+#: includes/UpdateSource/SourcePackageDownloader.php:458
+msgid "JIT 预签名换取地址无效。"
+msgstr "JIT 预签名换取地址无效。"
+
+#: includes/UpdateSource/SourcePackageDownloader.php:481
+msgid "获取短时效预签名下载地址失败。"
+msgstr "获取短时效预签名下载地址失败。"
+
+#: includes/UpdateSource/SourcePackageDownloader.php:487
+msgid "服务端返回的预签名下载地址无效或不安全。"
+msgstr "服务端返回的预签名下载地址无效或不安全。"
+
+#: includes/UpdateSource/SourcePackageDownloader.php:532
+msgid "服务端返回的短时效预签名下载地址不安全或协议无效。"
+msgstr "服务端返回的短时效预签名下载地址不安全或协议无效。"
+
+#: includes/UpdateSource/SourceType.php:64
 msgid "JSON API"
 msgstr "JSON API 接口"
 
+#: includes/UpdateSource/SourceType.php:65
+msgid "GitHub"
+msgstr "GitHub 服务"
+
+#: includes/UpdateSource/SourceType.php:66
+msgid "GitLab"
+msgstr "GitLab 服务"
+
+#: includes/UpdateSource/SourceType.php:67
+msgid "Gitee"
+msgstr "Gitee 服务"
+
+#: includes/UpdateSource/SourceType.php:68
+msgid "菲码源库"
+msgstr "菲码源库"
+
+#: includes/UpdateSource/SourceType.php:69
+msgid "ZIP URL"
+msgstr "ZIP 网址"
+
+#: includes/UpdateSource/SourceType.php:70
+msgid "ArkPress"
+msgstr "ArkPress"
+
+#: includes/UpdateSource/SourceType.php:71
+msgid "AspireCloud"
+msgstr "AspireCloud"
+
+#: includes/UpdateSource/SourceType.php:72
+msgid "FAIR"
+msgstr "FAIR"
+
+#: includes/UpdateSource/SourceType.php:73
 msgid "PUC Server"
 msgstr "PUC 服务器"
 
-msgid "WC API Manager"
-msgstr "WC API 管理器"
+#: includes/UpdateSource/SourceType.php:74
+msgid "Bridge Server"
+msgstr "云桥服务器"
 
-msgid "ZIP URL"
-msgstr "ZIP 网址"
+#: includes/UpdateSource/SourceType.php:75
+msgid "授权商城"
+msgstr "授权商城"
+
+#: templates/admin/main.php:42
+msgid "配置已保存并立即生效。"
+msgstr "配置已保存并立即生效。"
+
+#. translators: %s: mall name
+#: templates/admin/partials/source-drawers.php:25
+#, php-format
+msgid "连接 %s"
+msgstr "连接 %s"
+
+#: templates/admin/partials/source-drawers.php:27
+msgid "输入购买订单对应的邮箱与授权密钥，凭据将使用站点密钥本地加密保存。"
+msgstr "输入购买订单对应的邮箱与授权密钥，凭据将使用站点密钥本地加密保存。"
+
+#: templates/admin/partials/source-drawers.php:36
+msgid "购买邮箱"
+msgstr "购买邮箱"
+
+#: templates/admin/partials/source-drawers.php:45
+msgid "留空表示不修改已保存的密钥。"
+msgstr "留空表示不修改已保存的密钥。"
+
+#: templates/admin/partials/source-drawers.php:52
+#: templates/admin/partials/source-drawers.php:114
+msgid "收起"
+msgstr "收起"
+
+#: templates/admin/partials/source-drawers.php:59
+msgid "断开连接"
+msgstr "断开连接"
+
+#: templates/admin/partials/source-drawers.php:67
+#: templates/admin/partials/source-drawers.php:117
+#: templates/admin/tabs/settings.php:342 templates/admin/tabs/sources.php:251
+#: templates/admin/tabs/sources.php:289
+msgid "测试连接"
+msgstr "测试连接"
+
+#: templates/admin/partials/source-drawers.php:76
+msgid "更新授权"
+msgstr "更新授权"
+
+#: templates/admin/partials/source-drawers.php:76
+msgid "验证并连接"
+msgstr "验证并连接"
+
+#: templates/admin/partials/source-drawers.php:83
+msgid "凭据加密保存于本站数据库，不向外共享"
+msgstr "凭据加密保存于本站数据库，不向外共享"
+
+#: templates/admin/partials/source-drawers.php:115
+msgid "移除商城"
+msgstr "移除商城"
+
+#: templates/admin/partials/source-drawers.php:116
+msgid "暂停商城"
+msgstr "暂停商城"
+
+#: templates/admin/partials/source-drawers.php:116
+msgid "启用商城"
+msgstr "启用商城"
+
+#: templates/admin/partials/source-drawers.php:118
+msgid "同步产品"
+msgstr "同步产品"
+
+#: templates/admin/source-editor.php:38
+msgid "编辑更新源"
+msgstr "编辑更新源"
+
+#: templates/admin/source-editor.php:38
+msgid "新建更新源"
+msgstr "新建更新源"
+
+#: templates/admin/source-editor.php:40
+msgid "返回更新源列表"
+msgstr "返回更新源列表"
+
+#: templates/admin/source-editor.php:50
+msgid "连接参数"
+msgstr "连接参数"
+
+#: templates/admin/source-editor.php:61
+msgid "显示名称"
+msgstr "显示名称"
+
+#: templates/admin/source-editor.php:66
+msgid "协议类型"
+msgstr "协议类型"
+
+#: templates/admin/source-editor.php:77
+msgid "源地址"
+msgstr "源地址"
+
+#: templates/admin/source-editor.php:82
+msgid "目录名称"
+msgstr "目录名称"
+
+#: templates/admin/source-editor.php:83
+msgid "可选，用于绑定单个扩展"
+msgstr "可选，用于绑定单个扩展"
+
+#: templates/admin/source-editor.php:87
+msgid "扩展类型"
+msgstr "扩展类型"
+
+#: templates/admin/source-editor.php:95
+msgid "Git 分支"
+msgstr "Git 分支"
+
+#: templates/admin/source-editor.php:100
+msgid "访问令牌"
+msgstr "访问令牌"
+
+#: templates/admin/source-editor.php:102
+msgid "留空表示不修改已保存的令牌。"
+msgstr "留空表示不修改已保存的令牌。"
+
+#: templates/admin/source-editor.php:106
+msgid "优先级"
+msgstr "优先级"
+
+#: templates/admin/source-editor.php:108
+msgid "优先"
+msgstr "优先"
+
+#: templates/admin/source-editor.php:109
+msgid "常规"
+msgstr "常规"
+
+#: templates/admin/source-editor.php:110
+msgid "备用"
+msgstr "备用"
+
+#: templates/admin/source-editor.php:117
+msgid "启用此更新源"
+msgstr "启用此更新源"
+
+#: templates/admin/source-editor.php:124 templates/admin/tabs/projects.php:274
+msgid "取消"
+msgstr "取消"
+
+#: templates/admin/source-editor.php:129
+msgid "保存更新源"
+msgstr "保存更新源"
+
+#: templates/admin/source-editor.php:136
+msgid "系统预置源仅更新本地连接参数"
+msgstr "系统预置源仅更新本地连接参数"
+
+#: templates/admin/source-editor.php:136
+msgid "凭据保存时自动加密存储"
+msgstr "凭据保存时自动加密存储"
+
+#: templates/admin/tabs/help.php:25
+msgid "当前版本"
+msgstr "当前版本"
+
+#: templates/admin/tabs/help.php:29
+msgid "WordPress / PHP"
+msgstr "WordPress / PHP"
+
+#: templates/admin/tabs/help.php:33
+msgid "活跃更新源"
+msgstr "活跃更新源"
+
+#: templates/admin/tabs/help.php:37
+msgid "签名校验"
+msgstr "签名校验"
+
+#: templates/admin/tabs/help.php:38
+msgid "已开启"
+msgstr "已开启"
+
+#: templates/admin/tabs/help.php:38
+msgid "未开启"
+msgstr "未开启"
+
+#: templates/admin/tabs/help.php:47
+msgid "帮助与支持"
+msgstr "帮助与支持"
+
+#: templates/admin/tabs/help.php:55
+msgid "查看更新源协议、商城授权与命令行指南。"
+msgstr "查看更新源协议、商城授权与命令行指南。"
+
+#: templates/admin/tabs/help.php:64
+msgid "问题反馈"
+msgstr "问题反馈"
+
+#: templates/admin/tabs/help.php:65
+msgid "提交更新链路兼容报告或功能建议。"
+msgstr "提交更新链路兼容报告或功能建议。"
+
+#: templates/admin/tabs/help.php:74
+msgid "项目主页"
+msgstr "项目主页"
+
+#: templates/admin/tabs/help.php:76
+msgid "了解当前插件更新说明与版本动态。"
+msgstr "了解当前插件更新说明与版本动态。"
+
+#: templates/admin/tabs/help.php:77
+msgid "了解文派云桥更新说明与版本动态。"
+msgstr "了解文派云桥更新说明与版本动态。"
+
+#: templates/admin/tabs/help.php:89
+msgid "常见问题"
+msgstr "常见问题"
+
+#: templates/admin/tabs/help.php:92
+msgid "如何连接授权商城并获取商业扩展更新？"
+msgstr "如何连接授权商城并获取商业扩展更新？"
+
+#: templates/admin/tabs/help.php:97
+msgid "填写购买邮箱与授权密钥"
+msgstr "填写购买邮箱与授权密钥"
+
+#: templates/admin/tabs/help.php:98
+msgid "进入「更新源」页的「授权商城源」，展开对应商城并填写下单邮箱与授权密钥，验证后会自动拉取已购插件与主题目录。"
+msgstr "进入「更新源」页的「授权商城源」，展开对应商城并填写下单邮箱与授权密钥，验证后会自动拉取已购插件与主题目录。"
+
+#: templates/admin/tabs/help.php:101
+msgid "自动匹配已安装商业插件与主题"
+msgstr "自动匹配已安装商业插件与主题"
+
+#: templates/admin/tabs/help.php:102
+msgid "连接成功后会自动匹配站内已安装扩展并绑定更新来源；也可在「插件与主题」页点击「匹配商城产品」手动刷新。"
+msgstr "连接成功后会自动匹配站内已安装扩展并绑定更新来源；也可在「插件与主题」页点击「匹配商城产品」手动刷新。"
+
+#: templates/admin/tabs/help.php:107
+msgid "开源更新源与 FAIR 联邦源有什么关系？"
+msgstr "开源更新源与 FAIR 联邦源有什么关系？"
+
+#: templates/admin/tabs/help.php:112
+msgid "文派开源更新源为核心主通道"
+msgstr "文派开源更新源为核心主通道"
+
+#: templates/admin/tabs/help.php:113
+msgid "安装云桥后默认接入 updates.wenpai.net，自动为文派生态插件提供国内加速更新与数字签名校验。"
+msgstr "安装云桥后默认接入 updates.wenpai.net，自动为文派生态插件提供国内加速更新与数字签名校验。"
+
+#: templates/admin/tabs/help.php:116
+msgid "启用文派叶子后解锁 FAIR 联邦源"
+msgstr "启用文派叶子后解锁 FAIR 联邦源"
+
+#: templates/admin/tabs/help.php:117
+msgid "FAIR 联邦源（含 AspireCloud）接管官方库备用路由，为避免裸站直连海外节点造成冲突，需安装并启用文派叶子后方可开启。"
+msgstr "FAIR 联邦源（含 AspireCloud）接管官方库备用路由，为避免裸站直连海外节点造成冲突，需安装并启用文派叶子后方可开启。"
+
+#: templates/admin/tabs/help.php:122
+msgid "如何固定某个插件或主题的版本？"
+msgstr "如何固定某个插件或主题的版本？"
+
+#: templates/admin/tabs/help.php:127
+msgid "在扩展列表中一键锁定当前版本"
+msgstr "在扩展列表中一键锁定当前版本"
+
+#: templates/admin/tabs/help.php:128
+msgid "进入「插件与主题」页，点击目标扩展右侧的「管理」即可一键锁定当前版本跳过升级，或随时回退升级前自动快照。"
+msgstr "进入「插件与主题」页，点击目标扩展右侧的「管理」即可一键锁定当前版本跳过升级，或随时回退升级前自动快照。"
+
+#: templates/admin/tabs/help.php:134
+msgid "环境与支持信息"
+msgstr "环境与支持信息"
+
+#: templates/admin/tabs/help.php:135
+msgid "提交支持工单时可复制附带，不含密钥。"
+msgstr "提交支持工单时可复制附带，不含密钥。"
+
+#: templates/admin/tabs/help.php:151
+msgid "共享文派生态中枢、菜单收纳、白标配置，并解锁 FAIR 联邦备用源。"
+msgstr "共享文派生态中枢、菜单收纳、白标配置，并解锁 FAIR 联邦备用源。"
+
+#: templates/admin/tabs/help.php:152
+msgid "多站点远程巡检时同步读取云桥的版本锁定状态、更新源健康度与回退快照。"
+msgstr "多站点远程巡检时同步读取云桥的版本锁定状态、更新源健康度与回退快照。"
+
+#: templates/admin/tabs/overview.php:44 templates/admin/tabs/projects.php:243
+msgid "文派开源通道"
+msgstr "文派开源通道"
+
+#: templates/admin/tabs/overview.php:49 templates/admin/tabs/projects.php:244
+#: templates/admin/tabs/sources.php:67
+msgid "授权商业商城"
+msgstr "授权商业商城"
+
+#: templates/admin/tabs/overview.php:54 templates/admin/tabs/projects.php:245
+msgid "第三方声明源"
+msgstr "第三方声明源"
+
+#: templates/admin/tabs/overview.php:64
+msgid "锁定或暂停"
+msgstr "锁定或暂停"
+
+#. translators: 1: plugins count, 2: themes count
+#: templates/admin/tabs/overview.php:77
+#, php-format
+msgid "已扫描 %1$d 款插件与 %2$d 款主题，当前全部处于最新状态。"
+msgstr "已扫描 %1$d 款插件与 %2$d 款主题，当前全部处于最新状态。"
+
+#: templates/admin/tabs/overview.php:83 templates/admin/tabs/overview.php:187
+msgid "检查更新"
+msgstr "检查更新"
+
+#: templates/admin/tabs/overview.php:104
+msgid "有新版本"
+msgstr "有新版本"
+
+#: templates/admin/tabs/overview.php:117
+msgid "暂无本地回退快照。每次升级插件或主题前，会自动保留最多 5 份旧版本快照。"
+msgstr "暂无本地回退快照。每次升级插件或主题前，会自动保留最多 5 份旧版本快照。"
+
+#: templates/admin/tabs/overview.php:118
+msgid "升级前自动备份尚未开启，可在设置页启用。"
+msgstr "升级前自动备份尚未开启，可在设置页启用。"
+
+#: templates/admin/tabs/overview.php:132
+msgid "回退"
+msgstr "回退"
+
+#: templates/admin/tabs/overview.php:152
+msgid "暂无运行记录，执行更新检查或连通测试后将记录在此。"
+msgstr "暂无运行记录，执行更新检查或连通测试后将记录在此。"
+
+#: templates/admin/tabs/overview.php:180
+msgid "清除缓存"
+msgstr "清除缓存"
+
+#. translators: 1: total items, 2: pending updates, 3: backups
+#: templates/admin/tabs/overview.php:198
+#, php-format
+msgid "%1$d 款扩展 · %2$d 项待升级 · %3$d 份本地快照"
+msgstr "%1$d 款扩展 · %2$d 项待升级 · %3$d 份本地快照"
+
+#: templates/admin/tabs/overview.php:210
+msgid "全站扩展来源分布"
+msgstr "全站扩展来源分布"
+
+#: templates/admin/tabs/overview.php:212
+msgid "扫描全站插件与主题的 Update URI 声明、商业商城匹配与自定义绑定，点击任意来源可直接筛选。"
+msgstr "扫描全站插件与主题的 Update URI 声明、商业商城匹配与自定义绑定，点击任意来源可直接筛选。"
+
+#: templates/admin/tabs/overview.php:215
+msgid "按扩展管理路由"
+msgstr "按扩展管理路由"
+
+#: templates/admin/tabs/overview.php:224
+msgid "扩展来源分布"
+msgstr "扩展来源分布"
+
+#: templates/admin/tabs/overview.php:242
+msgid "更新队列与安全快照"
+msgstr "更新队列与安全快照"
+
+#. translators: %d: count
+#: templates/admin/tabs/overview.php:248
+#, php-format
+msgid "待升级 (%d)"
+msgstr "待升级 (%d)"
+
+#. translators: %d: count
+#: templates/admin/tabs/overview.php:249
+#, php-format
+msgid "回退快照 (%d)"
+msgstr "回退快照 (%d)"
+
+#. translators: %d: count
+#: templates/admin/tabs/overview.php:250
+msgid "运行记录"
+msgstr "运行记录"
+
+#: templates/admin/tabs/overview.php:271
+msgid "数字签名校验与升级前自动快照生效中"
+msgstr "数字签名校验与升级前自动快照生效中"
+
+#: templates/admin/tabs/overview.php:272
+msgid "当前未开启安装包签名校验"
+msgstr "当前未开启安装包签名校验"
+
+#: templates/admin/tabs/overview.php:275
+msgid "管理插件与主题"
+msgstr "管理插件与主题"
+
+#: templates/admin/tabs/overview.php:288
+msgid "解析路由优先级"
+msgstr "解析路由优先级"
+
+#: templates/admin/tabs/overview.php:290
+msgid "检查更新时依次按 1 至 3 命中首个可用源，单源异常将自动冷却 30 分钟并回退。"
+msgstr "检查更新时依次按 1 至 3 命中首个可用源，单源异常将自动冷却 30 分钟并回退。"
+
+#: templates/admin/tabs/overview.php:308
+msgid "异常自动冷却回退"
+msgstr "异常自动冷却回退"
+
+#: templates/admin/tabs/overview.php:311
+msgid "配置更新源"
+msgstr "配置更新源"
+
+#: templates/admin/tabs/overview.php:328
+msgid "多站集中运维与远程巡检"
+msgstr "多站集中运维与远程巡检"
+
+#: templates/admin/tabs/overview.php:337
+msgid "文派小蜜蜂（WPBee）"
+msgstr "文派小蜜蜂（WPBee）"
+
+#. translators: 1: extensions, 2: locked, 3: backups
+#: templates/admin/tabs/overview.php:340
+#, php-format
+msgid "已同步只读更新摘要（%1$d 款扩展 · %2$d 项版本锁定 · %3$d 份回退快照），远程批量升级自动跳过本站已锁定版本。"
+msgstr "已同步只读更新摘要（%1$d 款扩展 · %2$d 项版本锁定 · %3$d 份回退快照），远程批量升级自动跳过本站已锁定版本。"
+
+#: templates/admin/tabs/overview.php:346 templates/admin/tabs/sources.php:326
+msgid "已联动"
+msgstr "已联动"
+
+#: templates/admin/tabs/overview.php:349
+msgid "打开小蜜蜂"
+msgstr "打开小蜜蜂"
+
+#: templates/admin/tabs/overview.php:361
+msgid "同时管理多台 WordPress 站点？"
+msgstr "同时管理多台 WordPress 站点？"
+
+#: templates/admin/tabs/overview.php:362
+msgid "安装文派小蜜蜂（WPBee）后，可在一个面板集中巡检多站更新队列、安全批量升级，并自动尊重云桥设置的版本锁定与回退快照。"
+msgstr "安装文派小蜜蜂（WPBee）后，可在一个面板集中巡检多站更新队列、安全批量升级，并自动尊重云桥设置的版本锁定与回退快照。"
+
+#: templates/admin/tabs/overview.php:365
+msgid "了解并安装小蜜蜂"
+msgstr "了解并安装小蜜蜂"
+
+#: templates/admin/tabs/projects.php:42
+msgid "当前分类下还没有已安装的扩展。"
+msgstr "当前分类下还没有已安装的扩展。"
+
+#: templates/admin/tabs/projects.php:54
+msgid "全选当前列表"
+msgstr "全选当前列表"
+
+#: templates/admin/tabs/projects.php:56
+msgid "扩展"
+msgstr "扩展"
+
+#: templates/admin/tabs/projects.php:58
+msgid "更新来源"
+msgstr "更新来源"
+
+#: templates/admin/tabs/projects.php:59
+msgid "操作"
+msgstr "操作"
+
+#. translators: %s: item title
+#: templates/admin/tabs/projects.php:99
+#, php-format
+msgid "选择 %s"
+msgstr "选择 %s"
+
+#: templates/admin/tabs/projects.php:120
+msgid "已锁定"
+msgstr "已锁定"
+
+#. translators: %s: item title
+#: templates/admin/tabs/projects.php:128
+#, php-format
+msgid "%s 的更新来源"
+msgstr "%s 的更新来源"
+
+#. translators: %d: backups
+#: templates/admin/tabs/projects.php:150
+#, php-format
+msgid "管理 (%d)"
+msgstr "管理 (%d)"
+
+#. translators: %d: backups
+#: templates/admin/tabs/projects.php:151 templates/admin/tabs/sources.php:168
+msgid "管理"
+msgstr "管理"
+
+#: templates/admin/tabs/projects.php:165
+msgid "版本锁定"
+msgstr "版本锁定"
+
+#. translators: %s: locked version
+#: templates/admin/tabs/projects.php:170
+#, php-format
+msgid "已锁定在 v%s，后续检查更新时将自动跳过。"
+msgstr "已锁定在 v%s，后续检查更新时将自动跳过。"
+
+#. translators: %s: current version
+#: templates/admin/tabs/projects.php:171
+#, php-format
+msgid "当前版本 v%s，锁定后可防止误升级破坏定制样式或功能。"
+msgstr "当前版本 v%s，锁定后可防止误升级破坏定制样式或功能。"
+
+#: templates/admin/tabs/projects.php:177
+msgid "解除版本锁定"
+msgstr "解除版本锁定"
+
+#: templates/admin/tabs/projects.php:182
+msgid "恢复默认来源"
+msgstr "恢复默认来源"
+
+#: templates/admin/tabs/projects.php:188
+msgid "升级快照与回退"
+msgstr "升级快照与回退"
+
+#: templates/admin/tabs/projects.php:190
+msgid "展开后自动加载本地快照…"
+msgstr "展开后自动加载本地快照…"
+
+#: templates/admin/tabs/projects.php:212
+msgid "匹配商城产品"
+msgstr "匹配商城产品"
+
+#: templates/admin/tabs/projects.php:221
+msgid "扩展路由表"
+msgstr "扩展路由表"
+
+#: templates/admin/tabs/projects.php:223
+msgid "勾选多行可批量切换更新源；点击行尾「管理」可一键锁定当前版本或回退历史快照。"
+msgstr "勾选多行可批量切换更新源；点击行尾「管理」可一键锁定当前版本或回退历史快照。"
+
+#. translators: %d: count
+#: templates/admin/tabs/projects.php:228
+#, php-format
+msgid "插件 (%d)"
+msgstr "插件 (%d)"
+
+#. translators: %d: count
+#: templates/admin/tabs/projects.php:229
+#, php-format
+msgid "主题 (%d)"
+msgstr "主题 (%d)"
+
+#: templates/admin/tabs/projects.php:238
+msgid "按更新来源筛选"
+msgstr "按更新来源筛选"
+
+#: templates/admin/tabs/projects.php:242
+msgid "全部来源"
+msgstr "全部来源"
+
+#: templates/admin/tabs/projects.php:247
+msgid "已锁定版本"
+msgstr "已锁定版本"
+
+#: templates/admin/tabs/projects.php:248
+msgid "已暂停更新"
+msgstr "已暂停更新"
+
+#: templates/admin/tabs/projects.php:257
+msgid "搜索扩展名称、目录或来源"
+msgstr "搜索扩展名称、目录或来源"
+
+#: templates/admin/tabs/projects.php:258
+msgid "搜索名称、目录或来源"
+msgstr "搜索名称、目录或来源"
+
+#: templates/admin/tabs/projects.php:265
+msgid "批量目标更新源"
+msgstr "批量目标更新源"
+
+#: templates/admin/tabs/projects.php:271
+msgid "应用更新源"
+msgstr "应用更新源"
+
+#: templates/admin/tabs/projects.php:272
+msgid "暂停更新"
+msgstr "暂停更新"
+
+#: templates/admin/tabs/projects.php:273
+msgid "恢复默认"
+msgstr "恢复默认"
+
+#: templates/admin/tabs/projects.php:292
+msgid "当前筛选条件下没有匹配的扩展。"
+msgstr "当前筛选条件下没有匹配的扩展。"
+
+#: templates/admin/tabs/projects.php:299
+msgid "已联动文派小蜜蜂 · 多站远程批量升级将自动跳过本站已锁定版本"
+msgstr "已联动文派小蜜蜂 · 多站远程批量升级将自动跳过本站已锁定版本"
+
+#: templates/admin/tabs/projects.php:302
+msgid "前往小蜜蜂"
+msgstr "前往小蜜蜂"
+
+#: templates/admin/tabs/projects.php:313
+msgid "多站点统一巡检、批量升级与跨站版本锁定可配合文派小蜜蜂使用"
+msgstr "多站点统一巡检、批量升级与跨站版本锁定可配合文派小蜜蜂使用"
+
+#: templates/admin/tabs/projects.php:316
+msgid "安装文派小蜜蜂"
+msgstr "安装文派小蜜蜂"
+
+#: templates/admin/tabs/settings.php:41
+msgid "设置分区"
+msgstr "设置分区"
+
+#: templates/admin/tabs/settings.php:46
+msgid "常规与安全"
+msgstr "常规与安全"
+
+#: templates/admin/tabs/settings.php:51
+msgid "快照与迁移"
+msgstr "快照与迁移"
+
+#: templates/admin/tabs/settings.php:56
+msgid "连通诊断"
+msgstr "连通诊断"
+
+#: templates/admin/tabs/settings.php:71
+msgid "更新与安全策略"
+msgstr "更新与安全策略"
+
+#: templates/admin/tabs/settings.php:83
+msgid "文派核心更新通道"
+msgstr "文派核心更新通道"
+
+#: templates/admin/tabs/settings.php:84
+msgid "为文派生态插件提供稳定的国内更新源与数字签名校验，作为基础设施核心通道默认开启。"
+msgstr "为文派生态插件提供稳定的国内更新源与数字签名校验，作为基础设施核心通道默认开启。"
+
+#: templates/admin/tabs/settings.php:94
+msgid "安装前校验远端发布的数字签名与文件完整性，防止下载包被篡改。"
+msgstr "安装前校验远端发布的数字签名与文件完整性，防止下载包被篡改。"
+
+#: templates/admin/tabs/settings.php:111
+msgid "执行插件或主题更新前自动保存本地旧版本快照（单扩展最多保留 5 份），随时一键回退。"
+msgstr "执行插件或主题更新前自动保存本地旧版本快照（单扩展最多保留 5 份），随时一键回退。"
+
+#: templates/admin/tabs/settings.php:124
+msgid "1 小时"
+msgstr "1 小时"
+
+#: templates/admin/tabs/settings.php:125
+msgid "6 小时"
+msgstr "6 小时"
+
+#: templates/admin/tabs/settings.php:126
+msgid "12 小时"
+msgstr "12 小时"
+
+#: templates/admin/tabs/settings.php:127
+msgid "24 小时"
+msgstr "24 小时"
+
+#: templates/admin/tabs/settings.php:138
+msgid "缓存时长"
+msgstr "缓存时长"
+
+#: templates/admin/tabs/settings.php:140
+msgid "远程更新源版本信息的本地缓存有效时长，减少后台加载时的外部请求。"
+msgstr "远程更新源版本信息的本地缓存有效时长，减少后台加载时的外部请求。"
+
+#: templates/admin/tabs/settings.php:145
+msgid "秒"
+msgstr "秒"
+
+#: templates/admin/tabs/settings.php:150
+msgid "请求超时"
+msgstr "请求超时"
+
+#: templates/admin/tabs/settings.php:152
+msgid "单次更新源连通与版本检查的最大等待时间，可选范围 5 至 60 秒。"
+msgstr "单次更新源连通与版本检查的最大等待时间，可选范围 5 至 60 秒。"
+
+#: templates/admin/tabs/settings.php:160
+msgid "调试日志"
+msgstr "调试日志"
+
+#: templates/admin/tabs/settings.php:162
+msgid "开启后记录最近 100 条更新检测与连通明细，敏感凭据会自动脱敏。"
+msgstr "开启后记录最近 100 条更新检测与连通明细，敏感凭据会自动脱敏。"
+
+#: templates/admin/tabs/settings.php:176
+msgid "凭据本地加密保存 · "
+msgstr "凭据本地加密保存 · "
+
+#: templates/admin/tabs/settings.php:176
+msgid "协议文档"
+msgstr "协议文档"
+
+#: templates/admin/tabs/settings.php:185
+msgid "保存设置"
+msgstr "保存设置"
+
+#. translators: %d: count
+#: templates/admin/tabs/settings.php:205
+#, php-format
+msgid "升级前自动快照 (%d)"
+msgstr "升级前自动快照 (%d)"
+
+#: templates/admin/tabs/settings.php:207
+msgid "每次升级插件或主题前自动保存的本地压缩包，每个扩展最多保留 5 份，支持一键回退到旧版本。"
+msgstr "每次升级插件或主题前自动保存的本地压缩包，每个扩展最多保留 5 份，支持一键回退到旧版本。"
+
+#: templates/admin/tabs/settings.php:214
+msgid "当前还没有本地回退快照。启用「升级前自动备份」后，升级任意插件或主题都会自动归档在此。"
+msgstr "当前还没有本地回退快照。启用「升级前自动备份」后，升级任意插件或主题都会自动归档在此。"
+
+#: templates/admin/tabs/settings.php:227
+msgid "回退到此版本"
+msgstr "回退到此版本"
+
+#: templates/admin/tabs/settings.php:246 templates/admin/tabs/settings.php:260
+msgid "导出设置"
+msgstr "导出设置"
+
+#: templates/admin/tabs/settings.php:247
+msgid "下载一份设置文件（JSON），不含密钥。"
+msgstr "下载一份设置文件（JSON），不含密钥。"
+
+#: templates/admin/tabs/settings.php:275 templates/admin/tabs/settings.php:305
+msgid "导入设置"
+msgstr "导入设置"
+
+#: templates/admin/tabs/settings.php:276
+msgid "用之前导出的文件恢复设置。密钥保持不变。"
+msgstr "用之前导出的文件恢复设置。密钥保持不变。"
+
+#: templates/admin/tabs/settings.php:285
+msgid "设置文件"
+msgstr "设置文件"
+
+#: templates/admin/tabs/settings.php:294
+msgid "我已确认用这份文件覆盖当前设置"
+msgstr "我已确认用这份文件覆盖当前设置"
+
+#: templates/admin/tabs/settings.php:335
+msgid "连通性自检与调试日志"
+msgstr "连通性自检与调试日志"
+
+#: templates/admin/tabs/settings.php:337
+msgid "实时检测全部已启用更新源与商业商城的网络延迟与接口状态；调试日志已自动脱敏。"
+msgstr "实时检测全部已启用更新源与商业商城的网络延迟与接口状态；调试日志已自动脱敏。"
+
+#: templates/admin/tabs/settings.php:350
+msgid "清空日志"
+msgstr "清空日志"
+
+#: templates/admin/tabs/settings.php:365
+msgid "暂无调试日志。点击右上角「测试连接」检查当前所有更新通道状态。"
+msgstr "暂无调试日志。点击右上角「测试连接」检查当前所有更新通道状态。"
+
+#: templates/admin/tabs/sources.php:54
+msgid "文派"
+msgstr "文派"
+
+#: templates/admin/tabs/sources.php:55
+msgid "薇晓朵"
+msgstr "薇晓朵"
+
+#: templates/admin/tabs/sources.php:69
+msgid "连接已购买插件或主题的授权商城后，自动同步已购扩展并接收正版更新。"
+msgstr "连接已购买插件或主题的授权商城后，自动同步已购扩展并接收正版更新。"
+
+#. translators: %d: count
+#: templates/admin/tabs/sources.php:100
+#, php-format
+msgid "已授权 %d 款"
+msgstr "已授权 %d 款"
+
+#: templates/admin/tabs/sources.php:106
+msgid "同步目录"
+msgstr "同步目录"
+
+#: templates/admin/tabs/sources.php:120
+msgid "管理授权"
+msgstr "管理授权"
+
+#: templates/admin/tabs/sources.php:120
+msgid "连接授权"
+msgstr "连接授权"
+
+#. translators: %d: count
+#: templates/admin/tabs/sources.php:163
+#, php-format
+msgid "已连接 %d 款"
+msgstr "已连接 %d 款"
+
+#. translators: %d: count
+#: templates/admin/tabs/sources.php:164
+msgid "已暂停"
+msgstr "已暂停"
+
+#. translators: %d: count
+#: templates/admin/tabs/sources.php:190
+#, php-format
+msgid "已授权商城扩展 (%d)"
+msgstr "已授权商城扩展 (%d)"
+
+#: templates/admin/tabs/sources.php:192
+msgid "未安装的已购扩展可经安装包完整性校验后直接安装到本站。"
+msgstr "未安装的已购扩展可经安装包完整性校验后直接安装到本站。"
+
+#: templates/admin/tabs/sources.php:195
+msgid "重新匹配本地扩展"
+msgstr "重新匹配本地扩展"
+
+#: templates/admin/tabs/sources.php:205
+msgid "已安装"
+msgstr "已安装"
+
+#: templates/admin/tabs/sources.php:208
+msgid "安全安装"
+msgstr "安全安装"
+
+#: templates/admin/tabs/sources.php:233
+msgid "开源主备路由通道"
+msgstr "开源主备路由通道"
+
+#: templates/admin/tabs/sources.php:235
+msgid "文派开源更新源为核心主通道；FAIR 联邦源（含 AspireCloud）需检测到文派叶子启用后才可开启，避免裸站直连海外联邦节点引发路由冲突。"
+msgstr "文派开源更新源为核心主通道；FAIR 联邦源（含 AspireCloud）需检测到文派叶子启用后才可开启，避免裸站直连海外联邦节点引发路由冲突。"
+
+#: templates/admin/tabs/sources.php:245
+msgid "文派开源生态官方主通道，提供稳定更新与数字签名校验。"
+msgstr "文派开源生态官方主通道，提供稳定更新与数字签名校验。"
+
+#: templates/admin/tabs/sources.php:279
+msgid "FAIR 联邦源"
+msgstr "FAIR 联邦源"
+
+#: templates/admin/tabs/sources.php:306
+msgid "FAIR 联邦源（含 AspireCloud）"
+msgstr "FAIR 联邦源（含 AspireCloud）"
+
+#: templates/admin/tabs/sources.php:307
+msgid "开源社区联邦包管理网络（含 FAIR 与 AspireCloud 镜像）。为避免裸站直连海外联邦源与官方路由冲突，需安装并启用文派叶子后方可开启。"
+msgstr "开源社区联邦包管理网络（含 FAIR 与 AspireCloud 镜像）。为避免裸站直连海外联邦源与官方路由冲突，需安装并启用文派叶子后方可开启。"
+
+#: templates/admin/tabs/sources.php:318
+msgid "FAIR 联邦源生态协同"
+msgstr "FAIR 联邦源生态协同"
+
+#. translators: %s: FAIR source host or health summary
+#: templates/admin/tabs/sources.php:322
+#, php-format
+msgid "已联动文派叶子（%s），可安全启停 FAIR 与 AspireCloud 联邦更新通道。"
+msgstr "已联动文派叶子（%s），可安全启停 FAIR 与 AspireCloud 联邦更新通道。"
+
+#: templates/admin/tabs/sources.php:325
+msgid "为避免裸站直连海外联邦节点与官方路由冲突，安装并启用文派叶子后解锁 FAIR 与 AspireCloud 联邦源。"
+msgstr "为避免裸站直连海外联邦节点与官方路由冲突，安装并启用文派叶子后解锁 FAIR 与 AspireCloud 联邦源。"
+
+#: templates/admin/tabs/sources.php:327
+msgid "管理文派叶子"
+msgstr "管理文派叶子"
