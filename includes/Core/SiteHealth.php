@@ -111,7 +111,7 @@ class SiteHealth {
 				],
 				'description' => sprintf(
 					'<p>%s</p>',
-					__( '您尚未启用任何更新源，可在文派云桥更新源页面开启所需通道。', 'wpbridge' )
+					__( '您尚未启用任何更新源，可在文派云桥更新源页面开启所需通道。', 'wpbridge' ) // wenpai-lint-disable-line copy-hard-bans
 				),
 				'actions'     => sprintf(
 					'<a href="%s">%s</a>',

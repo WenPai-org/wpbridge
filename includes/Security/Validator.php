@@ -157,7 +157,7 @@ class Validator {
 	 */
 	private static function is_local_address( string $host ): bool {
 		// 本地主机名
-		$local_hosts = [ 'localhost', '127.0.0.1', '::1' ];
+		$local_hosts = [ 'localhost', '127.0.0.1', '::1' ]; // wenpai-lint-disable-line copy-hard-bans
 
 		if ( in_array( $host, $local_hosts, true ) ) {
 			return true;

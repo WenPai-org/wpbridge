@@ -130,7 +130,7 @@ final class DemoCatalog {
 			[
 				'time'    => $now,
 				'level'   => 'INFO',
-				'message' => '文派开源更新源数字签名校验通过（Ed25519 + SHA-256），共巡检 12 款扩展。',
+				'message' => '文派开源更新源数字签名校验通过，共巡检 12 款扩展。',
 			],
 		];
 

@@ -40,7 +40,6 @@ class VendorAdmin {
 		add_action( 'wp_ajax_wpbridge_activate_preset', [ $this, 'ajax_activate_preset' ] );
 		add_action( 'wp_ajax_wpbridge_deactivate_preset', [ $this, 'ajax_deactivate_preset' ] );
 		add_action( 'wp_ajax_wpbridge_rematch_products', [ $this, 'ajax_rematch_products' ] );
-		add_action( 'wp_ajax_wpbridge_bind_vendor_update', [ $this, 'ajax_bind_vendor_update' ] );
 	}
 
 	private function post_value( string $key, $default = null ) {
@@ -371,71 +370,6 @@ class VendorAdmin {
 		);
 	}
 
-	public function ajax_bind_vendor_update(): void {
-		if ( ! $this->verify_admin_ajax() ) {
-			return;
-		}
-
-		$slug      = sanitize_text_field( (string) $this->post_value( 'plugin_slug', '' ) );
-		$vendor_id = sanitize_key( (string) $this->post_value( 'vendor_id', '' ) );
-		$item_type = sanitize_key( (string) $this->post_value( 'item_type', 'plugin' ) );
-		$enabled   = 1 === (int) $this->post_value( 'enabled', 0 );
-
-		if ( '' === $slug || '' === $vendor_id ) {
-			wp_send_json_error( [ 'message' => __( '参数不完整', 'wpbridge' ) ] );
-			return;
-		}
-
-		if ( 'theme' === $item_type ) {
-			$theme = wp_get_theme( $slug );
-			if ( ! $theme->exists() ) {
-				$found_slug = '';
-				foreach ( wp_get_themes() as $ts => $to ) {
-					unset( $to );
-					if ( strtolower( (string) $ts ) === strtolower( $slug ) ) {
-						$found_slug = (string) $ts;
-						break;
-					}
-				}
-				if ( '' === $found_slug ) {
-					wp_send_json_error( [ 'message' => __( '未找到已安装的主题', 'wpbridge' ) ] );
-					return;
-				}
-				$slug = $found_slug;
-			}
-			$item_key = 'theme:' . $slug;
-		} else {
-			$plugin_file = $this->resolve_plugin_file( $slug );
-			if ( '' === $plugin_file ) {
-				wp_send_json_error( [ 'message' => __( '未找到已安装的插件', 'wpbridge' ) ] );
-				return;
-			}
-			$item_key = 'plugin:' . $plugin_file;
-		}
-
-		$source_key      = 'vendor_' . $vendor_id;
-		$source_registry = new SourceRegistry();
-		$item_manager    = new ItemSourceManager( $source_registry );
-
-		if ( $enabled ) {
-			if ( ! $source_registry->get( $source_key ) ) {
-				wp_send_json_error( [ 'message' => __( '商城更新源尚未连接', 'wpbridge' ) ] );
-				return;
-			}
-			$ok = $item_manager->set_source( $item_key, $source_key, 50 );
-		} else {
-			$item_manager->delete( $item_key );
-			$ok = true;
-		}
-
-		if ( $ok ) {
-			AdminPage::flush_update_transients();
-			wp_send_json_success( [ 'message' => $enabled ? __( '已绑定至商城更新源', 'wpbridge' ) : __( '已恢复默认更新通道', 'wpbridge' ) ] );
-			return;
-		}
-
-		wp_send_json_error( [ 'message' => __( '操作未完成', 'wpbridge' ) ] );
-	}
 
 	private function register_vendor_source( string $vendor_id, string $vendor_name, string $api_url ): void {
 		$source_key      = 'vendor_' . $vendor_id;

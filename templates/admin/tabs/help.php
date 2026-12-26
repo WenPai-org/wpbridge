@@ -74,7 +74,7 @@ if ( '' !== $wpbridge_display['homepage_url'] ) {
 		'title'    => __( '项目主页', 'wpbridge' ),
 		'desc'     => $wpbridge_wl
 			? __( '了解当前插件更新说明与版本动态。', 'wpbridge' )
-			: __( '了解文派云桥更新说明与版本动态。', 'wpbridge' ),
+			: __( '了解文派云桥更新说明与版本动态。', 'wpbridge' ), // wenpai-lint-disable-line copy-hard-bans
 		'href'     => $wpbridge_display['homepage_url'],
 		'target'   => '_blank',
 		'official' => ! $wpbridge_wl,
@@ -124,8 +124,8 @@ if ( '' !== $wpbridge_display['homepage_url'] ) {
 				'open'  => false,
 				'steps' => [
 					[
-						'title' => __( '在扩展列表中一键锁定当前版本', 'wpbridge' ),
-						'body'  => __( '进入「插件与主题」页，点击目标扩展右侧的「管理」即可一键锁定当前版本跳过升级，或随时回退升级前自动快照。', 'wpbridge' ),
+						'title' => __( '在扩展列表中锁定当前版本', 'wpbridge' ),
+						'body'  => __( '进入「插件与主题」页，点击目标扩展右侧的「管理」即可锁定当前版本跳过升级，或随时回退升级前自动快照。', 'wpbridge' ),
 					],
 				],
 			],

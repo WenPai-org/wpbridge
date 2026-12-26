@@ -221,8 +221,8 @@ class Plugin {
 				'nonce'       => wp_create_nonce( 'wpbridge_nonce' ),
 				'sources_url' => AdminPage::page_url( [ 'tab' => 'sources' ] ),
 				'i18n'        => [
-					'working'                   => __( '处理中…', 'wpbridge' ),
-					'testing'                   => __( '测试中…', 'wpbridge' ),
+					'working'                   => __( '处理中', 'wpbridge' ),
+					'testing'                   => __( '测试中', 'wpbridge' ),
 					'success'                   => __( '操作已生效', 'wpbridge' ),
 					'failed'                    => __( '操作未完成，请稍后重试', 'wpbridge' ),
 					'network_error'             => __( '网络连接异常，请检查站点网络后重试', 'wpbridge' ),
@@ -240,7 +240,7 @@ class Plugin {
 					'version_unlocked'          => __( '已解除版本锁定', 'wpbridge' ),
 					'confirm_rollback'          => __( '确定回退到该历史快照吗？当前目录文件将被旧版本覆盖。', 'wpbridge' ),
 					'rollback_done'             => __( '已回退到所选快照版本', 'wpbridge' ),
-					'no_backups'                => __( '暂无本地升级快照，开启自动备份后每次升级前自动保留。', 'wpbridge' ),
+					'no_backups'                => __( '当前还没有本地升级快照，开启自动备份后每次升级前自动保留。', 'wpbridge' ),
 				],
 			]
 		);
@@ -425,7 +425,8 @@ class Plugin {
 
 		$result = BackupManager::get_instance()->rollback( $item_key, $backup_id );
 		if ( is_wp_error( $result ) ) {
-			wp_send_json_error( [ 'message' => $result->get_error_message() ] );
+			Logger::error( 'Snapshot rollback failed', [ 'item_key' => $item_key, 'backup_id' => $backup_id, 'error' => $result->get_error_message() ] );
+			wp_send_json_error( [ 'message' => __( '版本回退未完成，请确认快照文件完整且目录可写', 'wpbridge' ) ] );
 			return;
 		}
 

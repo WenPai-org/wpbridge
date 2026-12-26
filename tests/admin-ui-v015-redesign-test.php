@@ -314,8 +314,8 @@ add_filter( 'wpbridge_is_wpcy_active', static fn(): bool => true );
 $sources_with_wpcy = $render_main( [ 'tab' => 'sources' ] );
 remove_all_filters( 'wpbridge_is_wpcy_active' );
 $assert(
-	false !== strpos( $sources_with_wpcy, '已联动文派叶子' ) && false === strpos( $sources_with_wpcy, 'disabled="disabled"' ),
-	'Sources tab unlocks FAIR toggle when WPCY is active'
+	false === strpos( $sources_with_wpcy, 'data-wenpai-unlock-state="locked"' ) && false === strpos( $sources_with_wpcy, 'disabled="disabled"' ),
+	'Sources tab unlocks FAIR toggle and hides locked gate when WPCY is active'
 );
 $assert(
 	false !== strpos( $pages['projects'], 'data-wenpai-tabs="projects"' )

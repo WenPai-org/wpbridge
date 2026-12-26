@@ -334,7 +334,7 @@ class AdminPage {
 		}
 
 		$raw_token = sanitize_text_field( (string) $this->post_value( 'auth_token', '' ) );
-		if ( '********' === $raw_token || '' === $raw_token ) {
+		if ( '' === $raw_token ) {
 			$source->auth_token = $existing ? $existing->auth_token : '';
 		} else {
 			$source->auth_token = Encryption::encrypt( $raw_token );
@@ -350,7 +350,8 @@ class AdminPage {
 			$license_url = esc_url_raw( (string) $this->post_value( 'license_server_url', 'https://license.wenpai.net' ) );
 			$paired      = UpdateAuthorizationClient::pair( $license_url, $pairing_code, home_url( '/' ) );
 			if ( is_wp_error( $paired ) ) {
-				add_settings_error( 'wpbridge', 'wpbridge_notice', $paired->get_error_message(), 'error' );
+				\WPBridge\Core\Logger::error( 'Update bridge pairing failed', [ 'error' => $paired->get_error_message() ] );
+				add_settings_error( 'wpbridge', 'wpbridge_notice', __( '授权配对未完成，请检查配对码与站点网络后重试', 'wpbridge' ), 'error' );
 				return;
 			}
 			$source->metadata                      = array_merge( $source->metadata, $paired );
@@ -397,15 +398,23 @@ class AdminPage {
 			$cache_ttl = 43200;
 		}
 
-		$this->settings->update(
-			[
-				'signature_verification' => ! empty( $this->post_value( 'signature_verification' ) ),
-				'backup_enabled'         => ! empty( $this->post_value( 'backup_enabled' ) ),
-				'cache_ttl'              => $cache_ttl,
-				'request_timeout'        => $request_timeout,
-				'debug_mode'             => in_array( (string) $this->post_value( 'debug_mode', '' ), [ '1', 'on' ], true ),
-			]
-		);
+		$updates = [
+			'signature_verification' => ! empty( $this->post_value( 'signature_verification' ) ),
+			'backup_enabled'         => ! empty( $this->post_value( 'backup_enabled' ) ),
+			'cache_ttl'              => $cache_ttl,
+			'request_timeout'        => $request_timeout,
+			'debug_mode'             => in_array( (string) $this->post_value( 'debug_mode', '' ), [ '1', 'on' ], true ),
+		];
+		if ( class_exists( '\\WPBridge\\Core\\MultisiteStore' ) ) {
+			foreach ( array_keys( $updates ) as $setting_key ) {
+				if ( \WPBridge\Core\MultisiteStore::is_key_locked( $setting_key ) ) {
+					unset( $updates[ $setting_key ] );
+				}
+			}
+		}
+		if ( ! empty( $updates ) ) {
+			$this->settings->update( $updates );
+		}
 
 		wp_safe_redirect( self::page_url( [ 'tab' => 'settings', 'saved' => '1' ] ) );
 		exit;

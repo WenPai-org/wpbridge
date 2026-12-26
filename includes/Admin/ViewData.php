@@ -213,7 +213,9 @@ class ViewData {
 				'title' => __( '已授权商业商城', 'wpbridge' ),
 				'desc'  => $mall_active > 0
 					? sprintf( /* translators: 1: malls, 2: products */ __( '已连 %1$d 个商城，同步 %2$d 款授权产品', 'wpbridge' ), $mall_active, $mall_prods )
-					: __( '连接薇晓朵商城后自动匹配已购正版插件与主题更新', 'wpbridge' ),
+					: ( ! empty( SuiteIntegration::display()['whitelabel'] )
+						? __( '连接已授权商业商城后自动匹配已购插件与主题更新', 'wpbridge' )
+						: __( '连接薇晓朵商城或文派集市后自动匹配已购扩展更新', 'wpbridge' ) ),
 				'pill'  => $mall_active > 0
 					? [ 'text' => sprintf( /* translators: %d: count */ __( '%d 个已连', 'wpbridge' ), $mall_active ), 'state' => 'ok' ]
 					: [ 'text' => __( '未连接', 'wpbridge' ), 'state' => 'mute' ],

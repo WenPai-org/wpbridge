@@ -70,14 +70,16 @@ class VendorPackageInstaller {
 
 		$tmpfile = SafeHttpClient::download( $download_url, 600 );
 		if ( is_wp_error( $tmpfile ) ) {
-			wp_send_json_error( [ 'message' => __( '下载失败：', 'wpbridge' ) . $tmpfile->get_error_message() ] );
+			Logger::error( 'Vendor package download failed', [ 'slug' => $plugin_slug, 'vendor_id' => $vendor_id, 'error' => $tmpfile->get_error_message() ] );
+			wp_send_json_error( [ 'message' => __( '下载更新包失败，请检查网络连接后重试', 'wpbridge' ) ] );
 			return;
 		}
 
 		$zip_verified = PackageIntegrityVerifier::verify_zip_archive( $tmpfile );
 		if ( is_wp_error( $zip_verified ) ) {
 			wp_delete_file( $tmpfile );
-			wp_send_json_error( [ 'message' => __( '安装包安全校验失败：', 'wpbridge' ) . $zip_verified->get_error_message() ] );
+			Logger::error( 'Vendor package integrity check failed', [ 'slug' => $plugin_slug, 'vendor_id' => $vendor_id, 'error' => $zip_verified->get_error_message() ] );
+			wp_send_json_error( [ 'message' => __( '安装包安全校验未通过，请确认更新源可信后重试', 'wpbridge' ) ] );
 			return;
 		}
 
@@ -101,8 +103,10 @@ class VendorPackageInstaller {
 
 		if ( is_wp_error( $result ) || false === $result ) {
 			$errors = is_wp_error( $result ) ? $result : $skin->get_errors();
-			$msg    = is_wp_error( $errors ) ? $errors->get_error_message() : __( '安装失败', 'wpbridge' );
-			wp_send_json_error( [ 'message' => $msg ] );
+			if ( is_wp_error( $errors ) ) {
+				Logger::error( 'Vendor package install failed', [ 'slug' => $plugin_slug, 'vendor_id' => $vendor_id, 'error' => $errors->get_error_message() ] );
+			}
+			wp_send_json_error( [ 'message' => __( '扩展安装未完成，请检查站点目录写入权限后重试', 'wpbridge' ) ] );
 			return;
 		}
 

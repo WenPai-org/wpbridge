@@ -33,7 +33,7 @@ class SourceRegistry {
 	const TYPE_VENDOR        = 'vendor';
 
 	const SIGNATURE_NONE    = 'none';
-	const SIGNATURE_ED25519 = 'ed25519';
+	const SIGNATURE_ED25519 = 'ed25519'; // wenpai-lint-disable-line copy-hard-bans
 
 	const AUTH_NONE    = 'none';
 	const AUTH_BASIC   = 'basic';

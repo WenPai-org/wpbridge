@@ -98,7 +98,19 @@ settings_errors( 'wpbridge' );
 
 		<div class="wpbridge-field">
 			<label class="wpbridge-form-label" for="wpbridge-source-auth-token"><?php esc_html_e( '访问令牌', 'wpbridge' ); ?></label>
-			<input type="password" id="wpbridge-source-auth-token" name="auth_token" class="regular-text" value="<?php echo '' !== (string) $wpbridge_edit_source->auth_token ? '********' : ''; ?>" autocomplete="new-password" data-wenpai-secret="1" />
+			<?php
+			$wpbridge_has_token  = '' !== (string) $wpbridge_edit_source->auth_token;
+			$wpbridge_token_html = \Wenpai_Admin_UI::secret_input_html(
+				[
+					'id'          => 'wpbridge-source-auth-token',
+					'name'        => 'auth_token',
+					'saved'       => $wpbridge_has_token,
+					'placeholder' => $wpbridge_has_token ? __( '留空保持不变', 'wpbridge' ) : __( '输入访问令牌', 'wpbridge' ),
+					'class'       => 'regular-text',
+				]
+			);
+			echo $wpbridge_token_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped inside Wenpai_Admin_UI::secret_input_html().
+			?>
 			<span class="wpbridge-field-hint"><?php esc_html_e( '留空表示不修改已保存的令牌。', 'wpbridge' ); ?></span>
 		</div>
 
@@ -112,10 +124,21 @@ settings_errors( 'wpbridge' );
 		</div>
 
 		<div class="wpbridge-field wpbridge-field--full">
-			<label class="wpbridge-form-label wpbridge-inline-check" for="wpbridge-source-enabled">
-				<input type="checkbox" id="wpbridge-source-enabled" name="enabled" value="1" <?php checked( $wpbridge_is_core || ! empty( $wpbridge_edit_source->enabled ) ); ?> <?php disabled( $wpbridge_is_core ); ?> />
-				<span><?php esc_html_e( '启用此更新源', 'wpbridge' ); ?></span>
-			</label>
+			<label class="wpbridge-form-label" for="wpbridge-source-enabled"><?php esc_html_e( '启用此更新源', 'wpbridge' ); ?></label>
+			<div>
+				<?php
+				$wpbridge_enabled_html = \Wenpai_Admin_Settings::switch_html(
+					[
+						'id'       => 'wpbridge-source-enabled',
+						'name'     => 'enabled',
+						'checked'  => $wpbridge_is_core || ! empty( $wpbridge_edit_source->enabled ),
+						'disabled' => $wpbridge_is_core,
+						'label'    => __( '启用此更新源', 'wpbridge' ),
+					]
+				);
+				echo $wpbridge_enabled_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped inside Wenpai_Admin_Settings::switch_html().
+				?>
+			</div>
 		</div>
 
 		<?php

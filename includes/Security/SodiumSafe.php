@@ -104,11 +104,11 @@ final class SodiumSafe {
 		}
 
 		if ( class_exists( '\\WPBridge\\Core\\Logger', false ) && class_exists( '\\WPBridge\\Core\\Settings', false ) && method_exists( '\\WPBridge\\Core\\Logger', 'error' ) ) {
-			\WPBridge\Core\Logger::error( 'Ed25519 签名验证失败', $context );
+			\WPBridge\Core\Logger::error( '数字签名验证失败', $context );
 			return;
 		}
 		if ( defined( 'WP_DEBUG' ) && WP_DEBUG && defined( 'WP_DEBUG_LOG' ) && WP_DEBUG_LOG ) {
-			error_log( '[WPBridge] Ed25519 签名验证失败 ' . wp_json_encode( $context ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+			error_log( '[WPBridge] 数字签名验证失败 ' . wp_json_encode( $context ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
 		}
 	}
 }

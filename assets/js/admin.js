@@ -50,16 +50,83 @@
 
 	function setBusy(el, busy) {
 		if (!el) return;
+		el.classList.toggle('is-busy', !!busy);
 		if (busy) {
 			el.dataset.wpbridgeOrigText = el.textContent || '';
 			el.disabled = true;
-			if (el.tagName === 'BUTTON') el.textContent = i18n.working || '...';
+			el.setAttribute('aria-busy', 'true');
+			if (el.tagName === 'BUTTON') el.textContent = i18n.working || '处理中';
 		} else {
 			el.disabled = false;
+			el.removeAttribute('aria-busy');
 			if (el.tagName === 'BUTTON' && el.dataset.wpbridgeOrigText) {
 				el.textContent = el.dataset.wpbridgeOrigText;
 			}
 		}
+	}
+
+	let pendingConfirmCancel = null;
+
+	function requestConfirm(trigger, message) {
+		if (!message) return Promise.resolve(true);
+		const slot = document.getElementById('wpbridge-toast-slot');
+		if (!slot) return Promise.resolve(false);
+		if (typeof pendingConfirmCancel === 'function') {
+			pendingConfirmCancel();
+		}
+		return new Promise((resolve) => {
+			const wrap = document.createElement('div');
+			wrap.className = 'wenpai-notice-wrap';
+			const box = document.createElement('div');
+			box.className = 'notice warn';
+			box.setAttribute('role', 'alertdialog');
+			const row = document.createElement('div');
+			row.className = 'wenpai-row wenpai-row--between';
+			const text = document.createElement('span');
+			text.textContent = String(message);
+			const actions = document.createElement('span');
+			actions.className = 'wenpai-row wenpai-row--tight';
+			const cancelBtn = document.createElement('button');
+			cancelBtn.type = 'button';
+			cancelBtn.className = 'btn btn-ghost btn-sm';
+			cancelBtn.textContent = '取消';
+			const okBtn = document.createElement('button');
+			okBtn.type = 'button';
+			okBtn.className = 'btn btn-danger btn-sm';
+			okBtn.textContent = '确认继续';
+			actions.append(cancelBtn, okBtn);
+			row.append(text, actions);
+			box.appendChild(row);
+			wrap.appendChild(box);
+			slot.replaceChildren(wrap);
+			if (typeof box.scrollIntoView === 'function') {
+				box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+			}
+
+			let settled = false;
+			function finish(confirmed) {
+				if (settled) return;
+				settled = true;
+				pendingConfirmCancel = null;
+				document.removeEventListener('keydown', onKeyDown);
+				if (slot.contains(wrap)) slot.replaceChildren();
+				if (!confirmed && trigger && typeof trigger.focus === 'function') {
+					trigger.focus();
+				}
+				resolve(confirmed);
+			}
+			function onKeyDown(ev) {
+				if (ev.key === 'Escape') {
+					ev.preventDefault();
+					finish(false);
+				}
+			}
+			pendingConfirmCancel = () => finish(false);
+			cancelBtn.addEventListener('click', () => finish(false));
+			okBtn.addEventListener('click', () => finish(true));
+			document.addEventListener('keydown', onKeyDown);
+			okBtn.focus();
+		});
 	}
 
 	function togglePanel(panelId, forceOpen) {
@@ -75,21 +142,6 @@
 		document.querySelectorAll('[data-wpbridge-toggle-panel="' + panelId + '"]').forEach((btn) => {
 			btn.setAttribute('aria-expanded', willShow ? 'true' : 'false');
 		});
-	}
-
-	function detectUrlProtocol(raw) {
-		const url = (raw || '').trim().toLowerCase();
-		if (!url) return null;
-		if (url.indexOf('feicode.com') !== -1) return { kind: 'source', type: 'wenpai_git', label: '菲码源库' };
-		if (url.indexOf('github.com') !== -1) return { kind: 'source', type: 'github', label: 'GitHub' };
-		if (url.indexOf('gitlab.com') !== -1) return { kind: 'source', type: 'gitlab', label: 'GitLab' };
-		if (url.indexOf('gitee.com') !== -1) return { kind: 'source', type: 'gitee', label: 'Gitee' };
-		if (/\.zip(\?|$)/.test(url)) return { kind: 'source', type: 'zip', label: 'ZIP 直链' };
-		if (/\.json(\?|$)/.test(url)) return { kind: 'source', type: 'json', label: 'JSON 清单' };
-		if (url.indexOf('mall.') !== -1 || url.indexOf('shop.') !== -1 || url.indexOf('store.') !== -1) {
-			return { kind: 'mall', type: 'wc_am', label: '商业商城' };
-		}
-		return { kind: 'source', type: '', label: '自动识别' };
 	}
 
 	function activePane() {
@@ -141,7 +193,10 @@
 			slot.dataset.wpbridgeLoaded = '1';
 			const list = Array.isArray(data.backups) ? data.backups : [];
 			if (!list.length) {
-				slot.innerHTML = '<p class="wpbridge-row-meta">' + (i18n.no_backups || '暂无本地升级快照。') + '</p>';
+				const empty = document.createElement('p');
+				empty.className = 'wpbridge-row-meta';
+				empty.textContent = i18n.no_backups || '当前还没有本地升级快照。';
+				slot.replaceChildren(empty);
 				return;
 			}
 			slot.replaceChildren();
@@ -166,7 +221,7 @@
 	}
 
 	async function runReloadAction(trigger, ajaxAction, payload, fallbackMsg, confirmMsg) {
-		if (confirmMsg && !window.confirm(confirmMsg)) return;
+		if (confirmMsg && !(await requestConfirm(trigger, confirmMsg))) return;
 		setBusy(trigger, true);
 		try {
 			const data = await postAjax(ajaxAction, payload);
@@ -214,13 +269,28 @@
 				const data = await postAjax('wpbridge_run_diagnostics', {});
 				const out = document.getElementById('wpbridge-diag-output');
 				if (out && Array.isArray(data.results)) {
-					out.textContent = data.results.map((r) => (r.ok ? '[正常] ' : '[异常] ') + r.name + '：' + r.message + (r.ms ? ' (' + r.ms + 'ms)' : '')).join(' ｜ ');
+					const list = document.createElement('div');
+					list.className = 'wenpai-stack--xs';
+					data.results.forEach((r) => {
+						const ok = typeof r.ok === 'boolean' ? r.ok : r.status === 'healthy';
+						const ms = Number(r.ms || r.response_time || 0);
+						const msg = r.message || (ok ? '连通正常' : (r.error || '连接异常'));
+						const row = document.createElement('div');
+						row.className = 'wenpai-row wenpai-row--tight';
+						const pill = document.createElement('span');
+						pill.className = 'pill ' + (ok ? 'ok' : 'bad');
+						pill.textContent = ok ? '正常' : '异常';
+						const label = document.createElement('span');
+						label.textContent = String(r.name || r.id || '') + '：' + String(msg) + (ms > 0 ? ' (' + ms + ' ms)' : '');
+						row.append(pill, label);
+						list.appendChild(row);
+					});
+					out.replaceChildren(list);
 				}
 				showToast(data.message || i18n.success, 'ok');
 			} else if (action === 'export-config') {
 				setBusy(trigger, true);
-				const inc = document.getElementById('wpbridge-export-secrets');
-				const data = await postAjax('wpbridge_export_config', { include_secrets: inc && inc.checked ? 'true' : 'false' });
+				const data = await postAjax('wpbridge_export_config', { include_secrets: 'false' });
 				const blob = new Blob([JSON.stringify(data.config || {}, null, 2)], { type: 'application/json' });
 				const url = URL.createObjectURL(blob);
 				const a = document.createElement('a');
@@ -335,20 +405,6 @@
 			return syncBatchBar();
 		}
 		if (target.matches('[data-wpbridge-ext-check]')) return syncBatchBar();
-		if (target.id === 'wpbridge-import-file') {
-			const label = document.getElementById('wpbridge-import-filename');
-			if (label) label.textContent = target.files && target.files[0] ? target.files[0].name : '支持 .json 格式，不含明文密钥';
-			return;
-		}
-		if (target.matches('[data-wpbridge-mall-type]')) {
-			const form = target.closest('form');
-			if (form) {
-				form.querySelectorAll('[data-wpbridge-mall-field]').forEach((node) => {
-					node.hidden = node.getAttribute('data-wpbridge-mall-field') !== target.value;
-				});
-			}
-			return;
-		}
 		if (target.matches('input[data-wpbridge-action="toggle-source"]')) {
 			target.disabled = true;
 			try {
@@ -380,36 +436,9 @@
 		const target = event.target;
 		if (!target) return;
 		if (target.matches('[data-wpbridge-ext-search]')) { applyProjectFilters(); return syncBatchBar(); }
-		if (target.matches('[data-wpbridge-quick-url]')) {
-			const tag = document.querySelector('[data-wpbridge-kind-tag]');
-			const det = detectUrlProtocol(target.value);
-			if (tag) {
-				tag.hidden = !det;
-				if (det) tag.textContent = det.label;
-			}
-		}
 	});
 
 	document.addEventListener('submit', (event) => {
-		const quick = event.target.closest('form[data-wpbridge-quick-connect]');
-		if (quick) {
-			event.preventDefault();
-			const input = quick.querySelector('[data-wpbridge-quick-url]');
-			const val = input ? input.value.trim() : '';
-			const det = detectUrlProtocol(val) || { kind: 'source', type: '' };
-			if (det.kind === 'mall') {
-				togglePanel('wpbridge-add-mall-panel', true);
-				const u = document.getElementById('wpbridge-mall-url');
-				if (u && val) u.value = val;
-			} else {
-				togglePanel('wpbridge-add-source-panel', true);
-				const u = document.getElementById('wpbridge-newsrc-url');
-				const t = document.getElementById('wpbridge-newsrc-type');
-				if (u && val) u.value = val;
-				if (t && det.type) t.value = det.type;
-			}
-			return;
-		}
 		const form = event.target.closest('form[data-wpbridge-form]');
 		if (form) {
 			event.preventDefault();

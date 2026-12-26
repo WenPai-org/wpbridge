@@ -138,15 +138,19 @@ class SourceAjaxController {
 			return;
 		}
 
-		$status = ( new HealthChecker() )->check( $source, true );
+		$status   = ( new HealthChecker() )->check( $source, true );
+		$is_ok    = 'healthy' === $status->status;
+		$safe_err = $is_ok ? '' : $this->sanitize_health_error( (string) $status->error, (string) $source->id );
 		wp_send_json_success(
 			[
 				'status'        => $status->status,
-				'response_time' => $status->response_time,
-				'error'         => $status->error,
-				'message'       => 'healthy' === $status->status
+				'ok'            => $is_ok,
+				'response_time' => (int) $status->response_time,
+				'ms'            => (int) $status->response_time,
+				'error'         => $safe_err,
+				'message'       => $is_ok
 					? sprintf( /* translators: %d: response latency in ms */ __( '连通正常（%d ms）', 'wpbridge' ), (int) $status->response_time )
-					: ( $status->error ?: __( '连接异常', 'wpbridge' ) ),
+					: $safe_err,
 			]
 		);
 	}
@@ -333,13 +337,18 @@ class SourceAjaxController {
 		$checker = new HealthChecker();
 		$rows    = [];
 		foreach ( $this->source_manager->get_enabled_sorted() as $source ) {
-			$res    = $checker->check( $source, true );
-			$rows[] = [
+			$res      = $checker->check( $source, true );
+			$is_ok    = 'healthy' === $res->status;
+			$safe_err = $is_ok ? '' : $this->sanitize_health_error( (string) $res->error, (string) $source->id );
+			$rows[]   = [
 				'id'            => $source->id,
 				'name'          => $source->name,
 				'status'        => $res->status,
-				'response_time' => $res->response_time,
-				'error'         => $res->error,
+				'ok'            => $is_ok,
+				'response_time' => (int) $res->response_time,
+				'ms'            => (int) $res->response_time,
+				'error'         => $safe_err,
+				'message'       => $is_ok ? __( '连通正常', 'wpbridge' ) : $safe_err,
 			];
 		}
 
@@ -349,6 +358,42 @@ class SourceAjaxController {
 				'results' => $rows,
 			]
 		);
+	}
+
+	private function sanitize_health_error( string $raw, string $source_id = '' ): string {
+		$trimmed = trim( $raw );
+		if ( '' !== $trimmed ) {
+			Logger::error(
+				'Source connectivity check failed',
+				[
+					'source_id' => $source_id,
+					'error'     => $trimmed,
+				]
+			);
+		}
+		$lower = strtolower( $trimmed );
+		if ( '' === $lower ) {
+			return __( '连接异常，请稍后重试', 'wpbridge' );
+		}
+		if ( false !== strpos( $lower, 'timed out' ) || false !== strpos( $lower, 'timeout' ) || false !== strpos( $lower, 'curl error 28' ) ) {
+			return __( '连接超时，请检查站点网络或代理设置', 'wpbridge' );
+		}
+		if ( false !== strpos( $lower, 'ssl' ) || false !== strpos( $lower, 'certificate' ) || false !== strpos( $lower, 'tls' ) ) {
+			return __( '安全证书校验失败，请检查站点根证书配置', 'wpbridge' );
+		}
+		if ( false !== strpos( $lower, 'could not resolve' ) || false !== strpos( $lower, 'name or service not known' ) || false !== strpos( $lower, 'dns' ) ) {
+			return __( '无法解析更新源域名，请检查站点 DNS 配置', 'wpbridge' );
+		}
+		if ( false !== strpos( $lower, '401' ) || false !== strpos( $lower, '403' ) || false !== strpos( $lower, 'unauthor' ) || false !== strpos( $lower, 'forbid' ) ) {
+			return __( '鉴权未通过，请检查访问令牌或授权信息', 'wpbridge' );
+		}
+		if ( false !== strpos( $lower, '404' ) ) {
+			return __( '更新源地址不可用，请确认配置路径', 'wpbridge' );
+		}
+		if ( preg_match( '/\b50[0-9]\b/', $lower ) ) {
+			return __( '远端更新服务暂时不可用，请稍后重试', 'wpbridge' );
+		}
+		return __( '连接异常，请检查网络或查看调试日志', 'wpbridge' );
 	}
 
 	public function ajax_clear_logs(): void {

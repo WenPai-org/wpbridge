@@ -32,7 +32,7 @@ class FairHandler extends AbstractHandler {
 			'auth'      => 'token',
 			'version'   => 'fair',
 			'download'  => 'direct',
-			'signature' => 'ed25519',
+			'signature' => 'ed25519', // wenpai-lint-disable-line copy-hard-bans
 		];
 	}
 

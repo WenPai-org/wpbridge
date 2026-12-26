@@ -311,16 +311,14 @@ $wpbridge_mall_panels = [];
 
 	\Wenpai_Admin_UI::unlock_gate(
 		[
-			'requires_plugin'     => 'wp-china-yes',
-			'active'              => $wpbridge_wpcy_active,
-			'whitelabel'          => $wpbridge_wl,
-			'feature_title'       => __( 'FAIR 联邦源生态协同', 'wpbridge' ),
-			'feature_desc'        => $wpbridge_wpcy_active
-				? __( '已联动文派叶子，可按需启停联邦更新源。', 'wpbridge' )
-				: __( '启用文派叶子后解锁 FAIR 等联邦更新源。', 'wpbridge' ),
-			'active_desc'         => __( '已联动文派叶子，可按需启停联邦更新源。', 'wpbridge' ),
-			'active_status_label' => __( '已联动', 'wpbridge' ),
-			'manage_label'        => __( '打开设置', 'wpbridge' ),
+			'requires_plugin'  => 'wp-china-yes',
+			'caller_slug'      => 'wpbridge',
+			'active'           => $wpbridge_wpcy_active,
+			'hide_when_active' => true,
+			'whitelabel'       => $wpbridge_wl,
+			'feature_title'    => __( 'FAIR 联邦源生态协同', 'wpbridge' ),
+			'feature_desc'     => __( '启用文派叶子后解锁 FAIR 等联邦更新源。', 'wpbridge' ),
+			'manage_label'     => __( '打开设置', 'wpbridge' ),
 		]
 	);
 

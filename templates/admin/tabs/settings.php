@@ -87,47 +87,62 @@ if ( ! in_array( $wpbridge_section, [ 'general', 'backup', 'diagnostics' ], true
 				]
 			);
 
+			$wpbridge_ms_badge  = static function ( string $key ): string {
+				return class_exists( '\\WPBridge\\Admin\\MultisiteUI' ) ? \WPBridge\Admin\MultisiteUI::provenance_badge_html( $key ) : '';
+			};
+			$wpbridge_ms_locked = static function ( string $key ): bool {
+				return class_exists( '\\WPBridge\\Core\\MultisiteStore' ) && \WPBridge\Core\MultisiteStore::is_key_locked( $key );
+			};
+			$wpbridge_locked_desc = __( '已由多站点网络管理员锁定。', 'wpbridge' );
+
+			$wpbridge_lock_sig = $wpbridge_ms_locked( 'signature_verification' );
 			\Wenpai_Admin_UI::row(
 				[
 					'icon'         => 'shield-check',
-					'title_html'   => esc_html__( '安装包签名校验', 'wpbridge' ) . ( class_exists( '\\WPBridge\\Admin\\MultisiteUI' ) ? \WPBridge\Admin\MultisiteUI::provenance_badge_html( 'signature_verification' ) : '' ),
+					'title_html'   => esc_html__( '安装包签名校验', 'wpbridge' ) . $wpbridge_ms_badge( 'signature_verification' ),
 					'title_id'     => 'wpbridge-lbl-sig',
+					'desc'         => $wpbridge_lock_sig ? $wpbridge_locked_desc : '',
 					'tip'          => __( '安装前校验远端发布的数字签名与文件完整性，防止下载包被篡改。', 'wpbridge' ),
 					'control_html' => \Wenpai_Admin_Settings::switch_html(
 						[
 							'id'         => 'wpbridge-sig-verify',
 							'name'       => 'signature_verification',
 							'checked'    => $wpbridge_sig_verify,
+							'disabled'   => $wpbridge_lock_sig,
 							'labelledby' => 'wpbridge-lbl-sig',
 						]
 					),
 				]
 			);
 
+			$wpbridge_lock_backup = $wpbridge_ms_locked( 'backup_enabled' );
 			\Wenpai_Admin_UI::row(
 				[
 					'icon'         => 'download',
-					'title'        => __( '升级前自动备份', 'wpbridge' ),
+					'title_html'   => esc_html__( '升级前自动备份', 'wpbridge' ) . $wpbridge_ms_badge( 'backup_enabled' ),
 					'title_id'     => 'wpbridge-lbl-backup',
-					'tip'          => __( '执行插件或主题更新前自动保存本地旧版本快照（单扩展最多保留 5 份），随时一键回退。', 'wpbridge' ),
+					'desc'         => $wpbridge_lock_backup ? $wpbridge_locked_desc : '',
+					'tip'          => __( '执行插件或主题更新前自动保存本地旧版本快照（单扩展最多保留 5 份），随时回退。', 'wpbridge' ),
 					'control_html' => \Wenpai_Admin_Settings::switch_html(
 						[
 							'id'         => 'wpbridge-auto-backup',
 							'name'       => 'backup_enabled',
 							'checked'    => $wpbridge_auto_backup,
+							'disabled'   => $wpbridge_lock_backup,
 							'labelledby' => 'wpbridge-lbl-backup',
 						]
 					),
 				]
 			);
 
+			$wpbridge_lock_ttl    = $wpbridge_ms_locked( 'cache_ttl' );
 			$wpbridge_ttl_options = [
 				3600  => __( '1 小时', 'wpbridge' ),
 				21600 => __( '6 小时', 'wpbridge' ),
 				43200 => __( '12 小时', 'wpbridge' ),
 				86400 => __( '24 小时', 'wpbridge' ),
 			];
-			$wpbridge_ttl_select  = '<select id="wpbridge-cache-ttl" name="cache_ttl" class="wpbridge-setting-select" aria-labelledby="wpbridge-lbl-ttl">';
+			$wpbridge_ttl_select  = '<select id="wpbridge-cache-ttl" name="cache_ttl" class="wpbridge-setting-select" aria-labelledby="wpbridge-lbl-ttl"' . disabled( $wpbridge_lock_ttl, true, false ) . '>';
 			foreach ( $wpbridge_ttl_options as $wpbridge_tval => $wpbridge_ttext ) {
 				$wpbridge_ttl_select .= '<option value="' . esc_attr( (string) $wpbridge_tval ) . '"' . selected( $wpbridge_cache_ttl, $wpbridge_tval, false ) . '>' . esc_html( $wpbridge_ttext ) . '</option>';
 			}
@@ -136,36 +151,42 @@ if ( ! in_array( $wpbridge_section, [ 'general', 'backup', 'diagnostics' ], true
 			\Wenpai_Admin_UI::row(
 				[
 					'icon'         => 'refresh',
-					'title'        => __( '缓存时长', 'wpbridge' ),
+					'title_html'   => esc_html__( '缓存时长', 'wpbridge' ) . $wpbridge_ms_badge( 'cache_ttl' ),
 					'title_id'     => 'wpbridge-lbl-ttl',
+					'desc'         => $wpbridge_lock_ttl ? $wpbridge_locked_desc : '',
 					'tip'          => __( '远程更新源版本信息的本地缓存有效时长，减少后台加载时的外部请求。', 'wpbridge' ),
 					'control_html' => $wpbridge_ttl_select,
 				]
 			);
 
-			$wpbridge_timeout_input = '<span class="wenpai-row wenpai-row--tight wpbridge-nowrap"><input type="number" id="wpbridge-req-timeout" name="request_timeout" class="small-text" min="5" max="60" value="' . esc_attr( (string) $wpbridge_timeout ) . '" aria-labelledby="wpbridge-lbl-timeout" /><span class="wpbridge-row-meta">' . esc_html__( '秒', 'wpbridge' ) . '</span></span>';
+			$wpbridge_lock_timeout  = $wpbridge_ms_locked( 'request_timeout' );
+			$wpbridge_timeout_input = '<span class="wenpai-row wenpai-row--tight wpbridge-nowrap"><input type="number" id="wpbridge-req-timeout" name="request_timeout" class="small-text" min="5" max="60" value="' . esc_attr( (string) $wpbridge_timeout ) . '" aria-labelledby="wpbridge-lbl-timeout"' . disabled( $wpbridge_lock_timeout, true, false ) . ' /><span class="wpbridge-row-meta">' . esc_html__( '秒', 'wpbridge' ) . '</span></span>';
 
 			\Wenpai_Admin_UI::row(
 				[
 					'icon'         => 'cloud',
-					'title'        => __( '请求超时', 'wpbridge' ),
+					'title_html'   => esc_html__( '请求超时', 'wpbridge' ) . $wpbridge_ms_badge( 'request_timeout' ),
 					'title_id'     => 'wpbridge-lbl-timeout',
+					'desc'         => $wpbridge_lock_timeout ? $wpbridge_locked_desc : '',
 					'tip'          => __( '单次更新源连通与版本检查的最大等待时间，可选范围 5 至 60 秒。', 'wpbridge' ),
 					'control_html' => $wpbridge_timeout_input,
 				]
 			);
 
+			$wpbridge_lock_debug = $wpbridge_ms_locked( 'debug_mode' );
 			\Wenpai_Admin_UI::row(
 				[
 					'icon'         => 'tools',
-					'title'        => __( '调试日志', 'wpbridge' ),
+					'title_html'   => esc_html__( '调试日志', 'wpbridge' ) . $wpbridge_ms_badge( 'debug_mode' ),
 					'title_id'     => 'wpbridge-lbl-debug',
+					'desc'         => $wpbridge_lock_debug ? $wpbridge_locked_desc : '',
 					'tip'          => __( '开启后记录最近 100 条更新检测与连通明细，敏感凭据会自动脱敏。', 'wpbridge' ),
 					'control_html' => \Wenpai_Admin_Settings::switch_html(
 						[
 							'id'         => 'wpbridge-debug-mode',
 							'name'       => 'debug_mode',
 							'checked'    => $wpbridge_debug_mode,
+							'disabled'   => $wpbridge_lock_debug,
 							'labelledby' => 'wpbridge-lbl-debug',
 						]
 					),
@@ -177,7 +198,7 @@ if ( ! in_array( $wpbridge_section, [ 'general', 'backup', 'diagnostics' ], true
 			$wpbridge_docs_url    = (string) ( $wpbridge_set_display['docs_url'] ?? '' );
 			ob_start();
 			?>
-			<span class="meta"><?php esc_html_e( '凭据本地加密保存', 'wpbridge' ); ?><?php if ( '' !== $wpbridge_docs_url ) : ?> · <a href="<?php echo esc_url( \Wenpai_Admin_UI::outbound_url( $wpbridge_docs_url, 'wpbridge', 'settings_docs', [ 'whitelabel' => $wpbridge_set_wl ] ) ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( '协议文档', 'wpbridge' ); ?></a><?php endif; ?></span>
+			<span class="meta"><?php esc_html_e( '凭据本地加密保存', 'wpbridge' ); ?><?php if ( '' !== $wpbridge_docs_url ) : ?> · <a href="<?php echo esc_url( \Wenpai_Admin_UI::outbound_url( $wpbridge_docs_url, 'wpbridge', 'settings_docs', [ 'whitelabel' => $wpbridge_set_wl ] ) ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( '协议文档', 'wpbridge' ); ?> <span aria-hidden="true">↗</span></a><?php endif; ?></span>
 			<?php
 			$wpbridge_foot_meta = trim( (string) ob_get_clean() );
 
@@ -208,7 +229,7 @@ if ( ! in_array( $wpbridge_section, [ 'general', 'backup', 'diagnostics' ], true
 			[
 				'title' => sprintf( /* translators: %d: count */ __( '升级前自动快照 (%d)', 'wpbridge' ), count( $wpbridge_snapshots ) ),
 				'icon'  => 'refresh',
-				'tip'   => __( '每次升级插件或主题前自动保存的本地压缩包，每个扩展最多保留 5 份，支持一键回退到旧版本。', 'wpbridge' ),
+				'tip'   => __( '每次升级插件或主题前自动保存的本地压缩包，每个扩展最多保留 5 份，支持随时回退到旧版本。', 'wpbridge' ),
 			]
 		);
 		if ( empty( $wpbridge_snapshots ) ) {
@@ -366,7 +387,7 @@ if ( ! in_array( $wpbridge_section, [ 'general', 'backup', 'diagnostics' ], true
 			\Wenpai_Admin_UI::empty_state(
 				[
 					'icon' => 'info',
-					'text' => __( '暂无调试日志。点击右上角「测试连接」检查当前所有更新通道状态。', 'wpbridge' ),
+					'text' => __( '当前还没有调试日志。点击右上角「测试连接」检查当前所有更新通道状态。', 'wpbridge' ),
 				]
 			);
 		} else {

@@ -98,7 +98,7 @@ final class Telemetry {
 		\WenPai\PluginCore\Ecosystem\SuiteRegistrar::register(
 			[
 				'slug'              => 'wpbridge',
-				'name'              => '文派云桥',
+				'name'              => '文派云桥', // wenpai-lint-disable-line copy-hard-bans
 				'plugin_name'       => 'WPBridge',
 				'version'           => defined( 'WPBRIDGE_VERSION' ) ? (string) WPBRIDGE_VERSION : '1.4.0',
 				'homepage_url'      => 'https://wpcy.com/bridge',

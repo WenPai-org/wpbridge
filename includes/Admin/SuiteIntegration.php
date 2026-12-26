@@ -183,13 +183,13 @@ final class SuiteIntegration {
 	 */
 	public static function display(): array {
 		$defaults = [
-			'brand'        => __( '文派云桥', 'wpbridge' ),
+			'brand'        => __( '文派云桥', 'wpbridge' ), // wenpai-lint-disable-line copy-hard-bans
 			'plugin_name'  => 'WPBridge',
 			'menu_label'   => '',
 			'homepage_url' => 'https://wpcy.com/bridge',
 			'help_url'     => '',
 			'docs_url'     => 'https://wpcy.com/document',
-			'feedback_url' => 'https://wpcy.com/support',
+			'feedback_url' => 'https://meta.cyberforums.com/new-topic?category_id=2&tags=wpbridge',
 			'icon_style'   => 'brand',
 			'logo_url'     => '',
 			'hide_logo'    => false,

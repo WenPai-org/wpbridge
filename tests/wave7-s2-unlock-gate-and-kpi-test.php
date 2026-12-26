@@ -243,11 +243,9 @@ add_filter( 'wenpai_is_wp_china_yes_active', static fn(): bool => true );
 $assert( true === \WPBridge\Admin\SuiteIntegration::is_wpcy_active(), 'SuiteIntegration::is_wpcy_active() honors wenpai_is_wp_china_yes_active => true' );
 $sources_unlocked = $render_tab( 'sources' );
 $assert(
-	false !== strpos( $sources_unlocked, 'data-wenpai-unlock-gate="wp-china-yes"' )
-	&& false !== strpos( $sources_unlocked, 'data-wenpai-unlock-state="unlocked"' )
-	&& false !== strpos( $sources_unlocked, '已联动' )
+	false === strpos( $sources_unlocked, 'data-wenpai-unlock-state="locked"' )
 	&& false === strpos( $sources_unlocked, 'disabled="disabled"' ),
-	'Sources tab switches to unlocked S2 gate with 已联动 pill and enabled FAIR toggle when WPCY active'
+	'Sources tab cleanly hides S2 gate noise and enables FAIR toggle when WPCY active'
 );
 
 $_POST = [ 'source_id' => 'fair', 'enabled' => '1', 'nonce' => 'ok' ];

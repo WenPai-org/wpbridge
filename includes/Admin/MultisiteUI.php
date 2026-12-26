@@ -277,7 +277,7 @@ final class MultisiteUI {
 		$ver   = defined( 'WPBRIDGE_VERSION' ) ? WPBRIDGE_VERSION : '1.4.0';
 		$shell = [
 			'slug'           => 'wpbridge',
-			'name'           => $display['brand'] . ' · ' . ( $wl ? __( '多站点', 'wpbridge' ) : __( '文派多站点', 'wpbridge' ) ),
+			'name'           => $display['brand'],
 			'mark_html'      => AdminPage::resolve_mark_html( $display ),
 			'row_icon_style' => 'bare',
 			'current'        => 'network',
@@ -290,7 +290,7 @@ final class MultisiteUI {
 			'tabs'           => [
 				[
 					'id'    => 'network',
-					'label' => __( '多站点默认与锁定', 'wpbridge' ),
+					'label' => __( '网络策略', 'wpbridge' ),
 					'url'   => self::network_settings_url(),
 				],
 			],
@@ -304,7 +304,7 @@ final class MultisiteUI {
 		\Wenpai_Admin_Shell::open( $shell );
 		\Wenpai_Admin_Shell::page_head(
 			__( '文派多站点网络配置', 'wpbridge' ),
-			__( '统一配置全网默认安装包签名校验、升级前快照策略与子站字段锁定规则。', 'wpbridge' )
+			__( '统一配置全网更新安全策略与字段锁定。', 'wpbridge' )
 		);
 
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only query flag.
@@ -336,9 +336,16 @@ final class MultisiteUI {
 				'icon'         => 'shield-check',
 				'icon_style'   => 'bare',
 				'title'        => __( '启用文派多站点默认配置', 'wpbridge' ),
+				'title_id'     => 'wpbridge-net-lbl-enabled',
 				'desc'         => __( '开启后，各子站默认继承下方更新安全校验、快照与缓存策略。', 'wpbridge' ),
-				'control_html' => '<input type="hidden" name="wpbridge_network_enabled" value="0" />'
-					. '<input type="checkbox" id="wpbridge_network_enabled" name="wpbridge_network_enabled" value="1"' . checked( $net_enabled, true, false ) . ' />',
+				'control_html' => \Wenpai_Admin_Settings::switch_html(
+					[
+						'id'         => 'wpbridge_network_enabled',
+						'name'       => 'wpbridge_network_enabled',
+						'checked'    => $net_enabled,
+						'labelledby' => 'wpbridge-net-lbl-enabled',
+					]
+				),
 			]
 		);
 		echo $enable_row; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped inside Wenpai_Admin_UI::row_html().
@@ -363,21 +370,58 @@ final class MultisiteUI {
 			'fallback_enabled'       => [ __( '通道故障自动回退', 'wpbridge' ), defined( 'WPBRIDGE_FALLBACK_ENABLED' ) ],
 			'debug_mode'             => [ __( '调试日志记录', 'wpbridge' ), defined( 'WPBRIDGE_DEBUG_MODE' ) ],
 		] as $field_key => $meta ) {
+			$lbl_id     = 'wpbridge-net-lbl-' . $field_key;
 			$policy_row = \Wenpai_Admin_UI::row_html(
 				[
 					'title'        => $meta[0],
-					'control_html' => '<input type="hidden" name="wpbridge_net[' . esc_attr( $field_key ) . ']" value="0" />'
-						. '<input type="checkbox" name="wpbridge_net[' . esc_attr( $field_key ) . ']" value="1"' . checked( ! empty( $net[ $field_key ] ), true, false ) . ' /> '
-						. self::network_lock_toggle_html( $field_key, (bool) $meta[1] ),
+					'title_id'     => $lbl_id,
+					'control_html' => '<span class="wenpai-row wenpai-row--tight">'
+						. \Wenpai_Admin_Settings::switch_html(
+							[
+								'id'         => 'wpbridge_net_' . $field_key,
+								'name'       => 'wpbridge_net[' . $field_key . ']',
+								'checked'    => ! empty( $net[ $field_key ] ),
+								'disabled'   => (bool) $meta[1],
+								'labelledby' => $lbl_id,
+							]
+						)
+						. self::network_lock_toggle_html( $field_key, (bool) $meta[1] )
+						. '</span>',
 				]
 			);
 			echo $policy_row; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped inside Wenpai_Admin_UI::row_html().
 		}
+		$net_ttl_opts = [
+			3600  => __( '1 小时', 'wpbridge' ),
+			21600 => __( '6 小时', 'wpbridge' ),
+			43200 => __( '12 小时', 'wpbridge' ),
+			86400 => __( '24 小时', 'wpbridge' ),
+		];
+		$net_ttl_val  = (int) ( $net['cache_ttl'] ?? 43200 );
+		$net_ttl_sel  = '<select id="wpbridge_net_cache_ttl" name="wpbridge_net[cache_ttl]" aria-labelledby="wpbridge-net-lbl-cache-ttl"' . disabled( defined( 'WPBRIDGE_CACHE_TTL' ), true, false ) . '>';
+		foreach ( $net_ttl_opts as $ttl_v => $ttl_l ) {
+			$net_ttl_sel .= '<option value="' . esc_attr( (string) $ttl_v ) . '"' . selected( $net_ttl_val, $ttl_v, false ) . '>' . esc_html( $ttl_l ) . '</option>';
+		}
+		$net_ttl_sel .= '</select>';
+		$ttl_row      = \Wenpai_Admin_UI::row_html(
+			[
+				'title'        => __( '更新缓存时长', 'wpbridge' ),
+				'title_id'     => 'wpbridge-net-lbl-cache-ttl',
+				'control_html' => '<span class="wenpai-row wenpai-row--tight">'
+					. $net_ttl_sel
+					. self::network_lock_toggle_html( 'cache_ttl', defined( 'WPBRIDGE_CACHE_TTL' ) )
+					. '</span>',
+			]
+		);
+		echo $ttl_row; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped inside Wenpai_Admin_UI::row_html().
 		$timeout_row = \Wenpai_Admin_UI::row_html(
 			[
 				'title'        => __( '远端请求超时阈值（秒）', 'wpbridge' ),
-				'control_html' => '<input type="number" name="wpbridge_net[request_timeout]" min="5" max="60" value="' . esc_attr( (string) (int) $net['request_timeout'] ) . '" class="small-text" /> '
-					. self::network_lock_toggle_html( 'request_timeout', defined( 'WPBRIDGE_REQUEST_TIMEOUT' ) ),
+				'title_id'     => 'wpbridge-net-lbl-timeout',
+				'control_html' => '<span class="wenpai-row wenpai-row--tight">'
+					. '<input type="number" id="wpbridge_net_request_timeout" name="wpbridge_net[request_timeout]" min="5" max="60" value="' . esc_attr( (string) (int) $net['request_timeout'] ) . '" class="small-text" aria-labelledby="wpbridge-net-lbl-timeout"' . disabled( defined( 'WPBRIDGE_REQUEST_TIMEOUT' ), true, false ) . ' />'
+					. self::network_lock_toggle_html( 'request_timeout', defined( 'WPBRIDGE_REQUEST_TIMEOUT' ) )
+					. '</span>',
 			]
 		);
 		echo $timeout_row; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped inside Wenpai_Admin_UI::row_html().

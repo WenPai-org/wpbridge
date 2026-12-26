@@ -136,7 +136,7 @@ final class DemoFixtures {
 			'state'       => $state,
 			'environment' => $env,
 			'seeded_at'   => $now,
-			'message'     => sprintf( '文派云桥演示数据已注入（state=%s）。', $state ),
+			'message'     => sprintf( '文派云桥演示数据已注入（state=%s）。', $state ), // wenpai-lint-disable-line copy-hard-bans
 		];
 	}
 
@@ -231,7 +231,7 @@ final class DemoFixtures {
 		return [
 			'ok'       => true,
 			'restored' => true,
-			'message'  => '文派云桥已恢复至演示前配置，演示快照已完全清理。',
+			'message'  => '文派云桥已恢复至演示前配置，演示快照已完全清理。', // wenpai-lint-disable-line copy-hard-bans
 		];
 	}
 

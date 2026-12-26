@@ -145,11 +145,15 @@ $t4_strip_php = static function ( string $source ): string {
 $t4_line      = static function ( string $html, int $offset ): int {
 	return substr_count( substr( $html, 0, $offset ), "\n" ) + 1;
 };
-$t4_templates = array();
-$t4_iterator  = new RecursiveIteratorIterator( new RecursiveDirectoryIterator( $root . '/templates', FilesystemIterator::SKIP_DOTS ) );
+$t4_templates     = array();
+$t4_templates_raw = array();
+$t4_iterator      = new RecursiveIteratorIterator( new RecursiveDirectoryIterator( $root . '/templates', FilesystemIterator::SKIP_DOTS ) );
 foreach ( $t4_iterator as $t4_file ) {
 	if ( 'php' === $t4_file->getExtension() ) {
-		$t4_templates[ substr( $t4_file->getPathname(), strlen( $root . '/templates/' ) ) ] = $t4_strip_php( (string) file_get_contents( $t4_file->getPathname() ) );
+		$t4_rel                      = substr( $t4_file->getPathname(), strlen( $root . '/templates/' ) );
+		$t4_raw                      = (string) file_get_contents( $t4_file->getPathname() );
+		$t4_templates_raw[ $t4_rel ] = $t4_raw;
+		$t4_templates[ $t4_rel ]     = $t4_strip_php( $t4_raw );
 	}
 }
 ksort( $t4_templates );
@@ -184,7 +188,9 @@ $assert( array() === $t4_no_noref, 'T4-1b every target="_blank" anchor has rel n
 $t4_editor_path = 'admin/source-editor.php';
 $t4_editor      = $t4_templates[ $t4_editor_path ] ?? '';
 preg_match_all( '/(?<![\w-])id\s*=\s*"([^"]+)"/', $t4_editor, $t4_id_match );
-$t4_editor_ids = $t4_id_match[1];
+$t4_editor_raw = $t4_templates_raw[ $t4_editor_path ] ?? '';
+preg_match_all( "/'id'\s*=>\s*'([^']+)'/", $t4_editor_raw, $t4_helper_id_match );
+$t4_editor_ids = array_merge( $t4_id_match[1], $t4_helper_id_match[1] );
 $t4_group_refs = array();
 preg_match_all( '/<[a-z]+\b[^>]*>/is', $t4_editor, $t4_tags );
 foreach ( $t4_tags[0] as $t4_tag ) {
@@ -213,8 +219,9 @@ $t4_new_ids = array( 'wpbridge-source-name', 'wpbridge-source-type', 'wpbridge-s
 $t4_id_bad  = array();
 foreach ( $t4_new_ids as $t4_id ) {
 	$t4_count = 0;
-	foreach ( $t4_templates as $t4_html ) {
+	foreach ( $t4_templates as $t4_rel => $t4_html ) {
 		$t4_count += preg_match_all( '/(?<![\w-])id\s*=\s*"' . preg_quote( $t4_id, '/' ) . '"/', $t4_html );
+		$t4_count += preg_match_all( "/'id'\s*=>\s*'" . preg_quote( $t4_id, '/' ) . "'/", $t4_templates_raw[ $t4_rel ] ?? '' );
 	}
 	if ( 1 !== $t4_count ) {
 		$t4_id_bad[] = $t4_id . '=' . $t4_count;

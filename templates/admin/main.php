@@ -39,7 +39,7 @@ if ( isset( $_GET['saved'] ) && '1' === sanitize_text_field( wp_unslash( (string
 	\Wenpai_Admin_UI::notice(
 		[
 			'level' => 'ok',
-			'text'  => __( '配置已保存并立即生效。', 'wpbridge' ),
+			'text'  => __( '配置已保存并生效。', 'wpbridge' ),
 			'fade'  => true,
 		]
 	);

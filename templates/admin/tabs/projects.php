@@ -220,7 +220,7 @@ $wpbridge_render_table = static function (
 		[
 			'title'             => __( '扩展路由表', 'wpbridge' ),
 			'icon'              => 'plug',
-			'tip'               => __( '勾选多行可批量切换更新源；点击行尾「管理」可一键锁定当前版本或回退历史快照。', 'wpbridge' ),
+			'tip'               => __( '勾选多行可批量切换更新源；点击行尾「管理」可锁定当前版本或回退历史快照。', 'wpbridge' ),
 			'head_control_html' => \Wenpai_Admin_UI::view_tabs_html(
 				[
 					'group' => 'projects',

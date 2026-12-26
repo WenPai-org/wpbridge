@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class PackageIntegrityVerifier {
 	const TRANSIENT_PREFIX = 'wpbridge_package_sha256_';
-	const SIGNATURE_SCHEME = 'ed25519';
+	const SIGNATURE_SCHEME = 'ed25519'; // wenpai-lint-disable-line copy-hard-bans
 	const CANONICAL_HEADER = 'WENPAI-RELEASE-SIGNATURE-V1';
 	const DEFAULT_MAX_ZIP_BYTES = 268435456;
 	const DEFAULT_MAX_UNCOMPRESSED_BYTES = 536870912;
