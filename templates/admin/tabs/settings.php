@@ -7,6 +7,7 @@
  */
 
 use WPBridge\Admin\AdminPage;
+use WPBridge\Admin\SuiteIntegration;
 use WPBridge\Admin\ViewData;
 use WPBridge\Core\Logger;
 use WPBridge\Core\Settings;
@@ -171,9 +172,12 @@ if ( ! in_array( $wpbridge_section, [ 'general', 'backup', 'diagnostics' ], true
 				]
 			);
 
+			$wpbridge_set_display = SuiteIntegration::display();
+			$wpbridge_set_wl      = ! empty( $wpbridge_set_display['whitelabel'] );
+			$wpbridge_docs_url    = (string) ( $wpbridge_set_display['docs_url'] ?? '' );
 			ob_start();
 			?>
-			<span class="meta"><?php esc_html_e( '凭据本地加密保存 · ', 'wpbridge' ); ?><a href="https://wpcy.com/document" target="_blank" rel="noopener noreferrer"><?php esc_html_e( '协议文档', 'wpbridge' ); ?></a></span>
+			<span class="meta"><?php esc_html_e( '凭据本地加密保存', 'wpbridge' ); ?><?php if ( '' !== $wpbridge_docs_url ) : ?> · <a href="<?php echo esc_url( \Wenpai_Admin_UI::outbound_url( $wpbridge_docs_url, 'wpbridge', 'settings_docs', [ 'whitelabel' => $wpbridge_set_wl ] ) ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( '协议文档', 'wpbridge' ); ?></a><?php endif; ?></span>
 			<?php
 			$wpbridge_foot_meta = trim( (string) ob_get_clean() );
 

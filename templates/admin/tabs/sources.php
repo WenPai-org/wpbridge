@@ -314,14 +314,9 @@ $wpbridge_mall_panels = [];
 			'requires_plugin'     => 'wp-china-yes',
 			'active'              => $wpbridge_wpcy_active,
 			'whitelabel'          => $wpbridge_wl,
-			'inline'              => true,
 			'feature_title'       => __( 'FAIR 联邦源生态协同', 'wpbridge' ),
 			'feature_desc'        => $wpbridge_wpcy_active
-				? sprintf(
-					/* translators: %s: FAIR source host or health summary */
-					__( '已联动文派叶子（%s），可安全启停 FAIR 与 AspireCloud 联邦更新通道。', 'wpbridge' ),
-					$wpbridge_fair_meta
-				)
+				? __( '已联动文派叶子，可按需启停 FAIR 与 AspireCloud 联邦更新通道。', 'wpbridge' )
 				: __( '为避免裸站直连海外联邦节点与官方路由冲突，安装并启用文派叶子后解锁 FAIR 与 AspireCloud 联邦源。', 'wpbridge' ),
 			'active_status_label' => __( '已联动', 'wpbridge' ),
 			'manage_label'        => __( '管理文派叶子', 'wpbridge' ),

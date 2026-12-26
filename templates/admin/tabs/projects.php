@@ -314,7 +314,7 @@ $wpbridge_render_table = static function (
 				'actions' => [
 					[
 						'label'   => __( '安装文派小蜜蜂', 'wpbridge' ),
-						'href'    => 'https://wpbee.com',
+						'href'    => \Wenpai_Admin_UI::outbound_url( 'https://wpbee.com', 'wpbridge', 'projects_wpbee', [ 'whitelabel' => ! empty( $wpbridge_proj_display['whitelabel'] ) ] ),
 						'target'  => '_blank',
 						'variant' => 'ghost',
 					],

@@ -43,7 +43,7 @@ foreach ( $wpbridge_mall_panels as $wpbridge_mp ) :
 					'title'        => __( '授权密钥', 'wpbridge' ),
 					'title_id'     => $wpbridge_kid . '-lbl',
 					'desc'         => $wpbridge_mp['connected'] ? __( '留空表示不修改已保存的密钥。', 'wpbridge' ) : '',
-					'control_html' => '<input type="password" id="' . esc_attr( $wpbridge_kid ) . '" name="license_key" placeholder="xxxx-xxxx-xxxx-xxxx" autocomplete="new-password" aria-labelledby="' . esc_attr( $wpbridge_kid . '-lbl' ) . '" ' . ( $wpbridge_mp['connected'] ? '' : 'required' ) . ' />',
+					'control_html' => '<input type="password" id="' . esc_attr( $wpbridge_kid ) . '" name="license_key" placeholder="xxxx-xxxx-xxxx-xxxx" autocomplete="new-password" data-wenpai-secret="1" aria-labelledby="' . esc_attr( $wpbridge_kid . '-lbl' ) . '" ' . ( $wpbridge_mp['connected'] ? '' : 'required' ) . ' />',
 				]
 			);
 

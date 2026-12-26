@@ -98,7 +98,7 @@ settings_errors( 'wpbridge' );
 
 		<div class="wpbridge-field">
 			<label class="wpbridge-form-label" for="wpbridge-source-auth-token"><?php esc_html_e( '访问令牌', 'wpbridge' ); ?></label>
-			<input type="password" id="wpbridge-source-auth-token" name="auth_token" class="regular-text" value="<?php echo '' !== (string) $wpbridge_edit_source->auth_token ? '********' : ''; ?>" autocomplete="new-password" />
+			<input type="password" id="wpbridge-source-auth-token" name="auth_token" class="regular-text" value="<?php echo '' !== (string) $wpbridge_edit_source->auth_token ? '********' : ''; ?>" autocomplete="new-password" data-wenpai-secret="1" />
 			<span class="wpbridge-field-hint"><?php esc_html_e( '留空表示不修改已保存的令牌。', 'wpbridge' ); ?></span>
 		</div>
 

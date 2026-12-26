@@ -39,33 +39,59 @@ $wpbridge_display      = SuiteIntegration::display();
 $wpbridge_wpbee_active = SuiteIntegration::is_wpbee_active();
 $wpbridge_wpbee_url    = SuiteIntegration::wpbee_settings_url();
 
-$wpbridge_buckets = [
+$wpbridge_source_buckets = [
 	[
+		'key'   => 'wenpai',
+		'tone'  => 'accent',
 		'label' => __( '文派开源通道', 'wpbridge' ),
 		'count' => (int) $wpbridge_dist['wenpai'],
 		'href'  => AdminPage::page_url( [ 'tab' => 'projects', 'filter' => 'wenpai' ] ),
 	],
 	[
+		'key'   => 'vendor',
+		'tone'  => 'ok',
 		'label' => __( '授权商业商城', 'wpbridge' ),
 		'count' => (int) $wpbridge_dist['vendor'],
 		'href'  => AdminPage::page_url( [ 'tab' => 'projects', 'filter' => 'vendor' ] ),
 	],
 	[
+		'key'   => 'custom',
+		'tone'  => 'warn',
 		'label' => __( '第三方声明源', 'wpbridge' ),
 		'count' => (int) $wpbridge_dist['custom'],
 		'href'  => AdminPage::page_url( [ 'tab' => 'projects', 'filter' => 'custom' ] ),
 	],
 	[
+		'key'   => 'wporg',
+		'tone'  => 'mute',
 		'label' => 'WordPress.org',
 		'count' => (int) $wpbridge_dist['wporg'],
 		'href'  => AdminPage::page_url( [ 'tab' => 'projects', 'filter' => 'wporg' ] ),
 	],
-	[
-		'label' => __( '锁定或暂停', 'wpbridge' ),
-		'count' => $wpbridge_protected,
-		'href'  => AdminPage::page_url( [ 'tab' => 'projects', 'filter' => 'locked' ] ),
-	],
 ];
+
+$wpbridge_active_buckets = array_values(
+	array_filter( $wpbridge_source_buckets, static fn( array $bk ): bool => (int) $bk['count'] > 0 )
+);
+$wpbridge_bar_segments   = [];
+if ( $wpbridge_total_ext > 0 && ! empty( $wpbridge_active_buckets ) ) {
+	$wpbridge_seg_count = count( $wpbridge_active_buckets );
+	$wpbridge_seg_gap   = 4;
+	$wpbridge_usable    = max( 1, 1000 - ( ( $wpbridge_seg_count - 1 ) * $wpbridge_seg_gap ) );
+	$wpbridge_cursor    = 0;
+	foreach ( $wpbridge_active_buckets as $wpbridge_idx => $wpbridge_bk ) {
+		$wpbridge_is_last = ( $wpbridge_idx === $wpbridge_seg_count - 1 );
+		$wpbridge_seg_w   = $wpbridge_is_last
+			? max( 1, 1000 - $wpbridge_cursor )
+			: max( 8, (int) round( ( (int) $wpbridge_bk['count'] / $wpbridge_total_ext ) * $wpbridge_usable ) );
+		$wpbridge_bar_segments[] = [
+			'tone'  => (string) $wpbridge_bk['tone'],
+			'x'     => $wpbridge_cursor,
+			'width' => $wpbridge_seg_w,
+		];
+		$wpbridge_cursor += $wpbridge_seg_w + $wpbridge_seg_gap;
+	}
+}
 
 // 视图 1：待升级扩展队列.
 if ( empty( $wpbridge_pending_items ) ) {
@@ -203,35 +229,96 @@ $wpbridge_tier_icons = [
 		$wpbridge_head_actions
 	);
 
-	// 全站扩展来源分布（纯细线分隔，零卡套卡嵌套，点击任意分桶直达插件筛选）.
+	// 全站扩展来源分布（比例分段条 + 仅展示非零活跃来源，零死格与零卡套卡）.
+	$wpbridge_dist_head = '<span class="wenpai-row wenpai-row--tight">'
+		. '<span class="wpbridge-dist__total">'
+		. esc_html(
+			sprintf(
+				/* translators: %d: total installed extensions */
+				__( '共 %d 款', 'wpbridge' ),
+				$wpbridge_total_ext
+			)
+		)
+		. '</span>'
+		. \Wenpai_Admin_UI::button_html(
+			[
+				'label'   => __( '按扩展管理路由', 'wpbridge' ),
+				'href'    => AdminPage::page_url( [ 'tab' => 'projects' ] ),
+				'variant' => 'ghost',
+				'size'    => 'sm',
+			]
+		)
+		. '</span>';
+
 	\Wenpai_Admin_UI::card_open(
 		[
 			'attrs'             => [ 'id' => 'wpbridge-overview-distribution' ],
 			'title'             => __( '全站扩展来源分布', 'wpbridge' ),
 			'icon'              => 'cloud',
 			'tip'               => __( '扫描全站插件与主题的 Update URI 声明、商业商城匹配与自定义绑定，点击任意来源可直接筛选。', 'wpbridge' ),
-			'head_control_html' => \Wenpai_Admin_UI::button_html(
-				[
-					'label'   => __( '按扩展管理路由', 'wpbridge' ),
-					'href'    => AdminPage::page_url( [ 'tab' => 'projects' ] ),
-					'variant' => 'ghost',
-					'size'    => 'sm',
-				]
-			),
+			'head_control_html' => $wpbridge_dist_head,
 		]
 	);
 	?>
-	<div class="wpbridge-statbar" role="list" aria-label="<?php esc_attr_e( '扩展来源分布', 'wpbridge' ); ?>">
-		<?php foreach ( $wpbridge_buckets as $wpbridge_bk_item ) : ?>
-			<a class="wpbridge-statbar__cell" href="<?php echo esc_url( $wpbridge_bk_item['href'] ); ?>" role="listitem">
-				<span class="wpbridge-statbar__label"><?php echo esc_html( $wpbridge_bk_item['label'] ); ?></span>
-				<span class="wpbridge-statbar__val">
-					<?php $wpbridge_bk_count = (int) $wpbridge_bk_item['count']; ?>
-				<span class="wpbridge-statbar__num<?php echo 0 === $wpbridge_bk_count ? ' is-zero' : ''; ?>"><?php echo esc_html( (string) $wpbridge_bk_count ); ?></span>
-					<span class="wpbridge-statbar__pct"><?php echo esc_html( $wpbridge_pct( (int) $wpbridge_bk_item['count'] ) ); ?></span>
-				</span>
-			</a>
-		<?php endforeach; ?>
+	<div class="wpbridge-dist">
+		<?php if ( empty( $wpbridge_active_buckets ) ) : ?>
+			<p class="wpbridge-dist__empty"><?php esc_html_e( '尚未扫描到已安装的插件或主题。', 'wpbridge' ); ?></p>
+		<?php else : ?>
+			<svg class="wpbridge-dist__bar" viewBox="0 0 1000 8" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+				<defs>
+					<clipPath id="wpbridge-dist-clip">
+						<rect x="0" y="0" width="1000" height="8" rx="4" ry="4" />
+					</clipPath>
+				</defs>
+				<g clip-path="url(#wpbridge-dist-clip)">
+					<?php foreach ( $wpbridge_bar_segments as $wpbridge_seg ) : ?>
+						<rect
+							class="wpbridge-dist__seg wpbridge-dist__seg--<?php echo esc_attr( $wpbridge_seg['tone'] ); ?>"
+							x="<?php echo esc_attr( (string) $wpbridge_seg['x'] ); ?>"
+							y="0"
+							width="<?php echo esc_attr( (string) $wpbridge_seg['width'] ); ?>"
+							height="8"
+						/>
+					<?php endforeach; ?>
+				</g>
+			</svg>
+			<div class="wpbridge-dist__legend" role="list" aria-label="<?php esc_attr_e( '扩展来源分布', 'wpbridge' ); ?>">
+				<?php foreach ( $wpbridge_active_buckets as $wpbridge_bk_item ) : ?>
+					<a class="wpbridge-dist__item" href="<?php echo esc_url( $wpbridge_bk_item['href'] ); ?>" role="listitem">
+						<span class="wpbridge-dist__swatch wpbridge-dist__swatch--<?php echo esc_attr( (string) $wpbridge_bk_item['tone'] ); ?>" aria-hidden="true"></span>
+						<span class="wpbridge-dist__label"><?php echo esc_html( (string) $wpbridge_bk_item['label'] ); ?></span>
+						<span class="wpbridge-dist__count">
+							<?php
+							echo esc_html(
+								sprintf(
+									/* translators: %d: extension count */
+									__( '%d 款', 'wpbridge' ),
+									(int) $wpbridge_bk_item['count']
+								)
+							);
+							?>
+						</span>
+						<span class="wpbridge-dist__pct"><?php echo esc_html( $wpbridge_pct( (int) $wpbridge_bk_item['count'] ) ); ?></span>
+					</a>
+				<?php endforeach; ?>
+				<?php if ( $wpbridge_protected > 0 ) : ?>
+					<a class="wpbridge-dist__item wpbridge-dist__item--protected" href="<?php echo esc_url( AdminPage::page_url( [ 'tab' => 'projects', 'filter' => 'locked' ] ) ); ?>" role="listitem">
+						<span class="wpbridge-dist__label"><?php esc_html_e( '已锁定或暂停', 'wpbridge' ); ?></span>
+						<span class="wpbridge-dist__count">
+							<?php
+							echo esc_html(
+								sprintf(
+									/* translators: %d: protected extension count */
+									__( '%d 款', 'wpbridge' ),
+									$wpbridge_protected
+								)
+							);
+							?>
+						</span>
+					</a>
+				<?php endif; ?>
+			</div>
+		<?php endif; ?>
 	</div>
 	<?php \Wenpai_Admin_UI::card_close(); ?>
 
@@ -363,7 +450,7 @@ $wpbridge_tier_icons = [
 					'control_html' => \Wenpai_Admin_UI::button_html(
 						[
 							'label'   => __( '了解并安装小蜜蜂', 'wpbridge' ),
-							'href'    => 'https://wpbee.com',
+							'href'    => \Wenpai_Admin_UI::outbound_url( 'https://wpbee.com', 'wpbridge', 'overview_wpbee', [ 'whitelabel' => ! empty( $wpbridge_display['whitelabel'] ) ] ),
 							'target'  => '_blank',
 							'variant' => 'secondary',
 							'size'    => 'sm',

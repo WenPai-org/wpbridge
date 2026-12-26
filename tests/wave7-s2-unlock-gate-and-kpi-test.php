@@ -281,18 +281,27 @@ $assert(
 remove_all_filters( 'wenpai_plugin_display' );
 remove_all_filters( 'wenpai_is_wp_china_yes_active' );
 
-// 5. Overview KPI zero-muting (.wpbridge-statbar__num.is-zero) preserves clickable links.
+// 5. Overview proportional distribution bar renders only active non-zero sources with clickable filter links (zero dead 0% columns).
 $overview_html = $render_tab( 'overview' );
+$dist_start    = strpos( $overview_html, 'id="wpbridge-overview-distribution"' );
+$dist_end      = false !== $dist_start ? strpos( $overview_html, '</section>', $dist_start ) : false;
+$dist_slice    = ( false !== $dist_start && false !== $dist_end ) ? substr( $overview_html, $dist_start, $dist_end - $dist_start ) : '';
 $assert(
-	false !== strpos( $overview_html, '<span class="wpbridge-statbar__num is-zero">0</span>' )
-	&& false !== strpos( $overview_html, '<span class="wpbridge-statbar__num">1</span>' )
-	&& false !== strpos( $overview_html, '<a class="wpbridge-statbar__cell" href="' ),
-	'Overview statbar applies .is-zero only to zero counts while preserving clickable filter links'
+	'' !== $dist_slice
+	&& false !== strpos( $dist_slice, 'class="wpbridge-dist__bar"' )
+	&& false !== strpos( $dist_slice, 'wpbridge-dist__seg--' )
+	&& false !== strpos( $dist_slice, '<a class="wpbridge-dist__item" href="' )
+	&& false === strpos( $dist_slice, 'wpbridge-statbar' )
+	&& false === strpos( $dist_slice, '授权商业商城' )
+	&& false === strpos( $dist_slice, '第三方声明源' ),
+	'Overview distribution renders proportional SVG bar and active non-zero clickable sources only (zero dead 0% buckets)'
 );
 $admin_css = (string) file_get_contents( $repo_root . '/assets/css/admin.css' );
 $assert(
-	false !== strpos( $admin_css, '.wpbridge-statbar__num.is-zero' ) && false !== strpos( $admin_css, 'var(--wenpai-ink-3)' ),
-	'assets/css/admin.css defines .wpbridge-statbar__num.is-zero with --wenpai-ink-3 token'
+	false !== strpos( $admin_css, '.wpbridge-dist__bar' )
+	&& false !== strpos( $admin_css, 'var(--wenpai-accent)' )
+	&& false !== strpos( $admin_css, 'tabular-nums' ),
+	'assets/css/admin.css defines .wpbridge-dist__bar with semantic --wenpai-* tokens and tabular-nums'
 );
 
 if ( $failures > 0 ) {

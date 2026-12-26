@@ -19,51 +19,85 @@
 
 .wenpai-app .wpbridge-toast-slot:not(:empty) { margin-bottom: var(--wenpai-space-4); }
 
-/* 概览首卡：纯细线五格来源分布条（零卡套卡，零彩色 0） */
-.wenpai-app .wpbridge-statbar {
-	display: grid;
-	grid-template-columns: repeat(5, minmax(0, 1fr));
+/* 概览首卡：比例分段来源分布条 + 非零活跃来源图例（纯令牌，零死格） */
+.wenpai-app .wpbridge-dist {
+	display: flex;
+	flex-direction: column;
+	gap: var(--wenpai-space-4);
 	border-top: 1px solid var(--wenpai-line-soft);
 	padding-top: var(--wenpai-space-4);
 }
 
-.wenpai-app .wpbridge-statbar__cell {
-	display: flex;
-	flex-direction: column;
-	gap: var(--wenpai-space-1);
-	padding: var(--wenpai-space-1) var(--wenpai-space-4);
-	border-left: 1px solid var(--wenpai-line-soft);
-	text-decoration: none;
-	color: var(--wenpai-ink);
-}
-
-.wenpai-app .wpbridge-statbar__cell:first-child { border-left: 0; padding-left: 0; }
-.wenpai-app .wpbridge-statbar__cell:hover .wpbridge-statbar__label { color: var(--wenpai-accent); }
-.wenpai-app .wpbridge-statbar__label { color: var(--wenpai-ink-3); font-size: var(--wenpai-text-caption); }
-
-.wenpai-app .wpbridge-statbar__val {
-	display: flex;
-	align-items: baseline;
-	gap: var(--wenpai-space-2);
-}
-
-.wenpai-app .wpbridge-statbar__num {
-	color: var(--wenpai-ink);
-	font-size: var(--wenpai-text-stat);
-	font-weight: var(--wenpai-weight-regular);
-	font-variant-numeric: tabular-nums;
-	line-height: 1.2;
-}
-
-.wenpai-app .wpbridge-statbar__num.is-zero {
-	color: var(--wenpai-ink-3);
-}
-
-.wenpai-app .wpbridge-statbar__pct {
+.wenpai-app .wpbridge-dist__total {
 	color: var(--wenpai-ink-3);
 	font-size: var(--wenpai-text-caption);
+	font-weight: var(--wenpai-weight-regular);
 	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
 }
+
+.wenpai-app .wpbridge-dist__bar {
+	display: block;
+	width: 100%;
+	height: 6px;
+	overflow: hidden;
+	border-radius: var(--wenpai-radius-xl);
+	background: var(--wenpai-line-soft);
+}
+
+.wenpai-app .wpbridge-dist__seg--accent { fill: var(--wenpai-accent); }
+.wenpai-app .wpbridge-dist__seg--ok { fill: var(--wenpai-ok); }
+.wenpai-app .wpbridge-dist__seg--warn { fill: var(--wenpai-warn); }
+.wenpai-app .wpbridge-dist__seg--mute { fill: var(--wenpai-line-strong); }
+
+.wenpai-app .wpbridge-dist__legend {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--wenpai-space-2) var(--wenpai-space-6);
+}
+
+.wenpai-app .wpbridge-dist__item {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--wenpai-space-2);
+	padding: var(--wenpai-space-1) 0;
+	text-decoration: none;
+	color: var(--wenpai-ink);
+	font-size: var(--wenpai-text-body);
+	line-height: var(--wenpai-leading-body);
+	font-weight: var(--wenpai-weight-regular);
+}
+
+.wenpai-app .wpbridge-dist__item:hover .wpbridge-dist__label { color: var(--wenpai-accent); }
+.wenpai-app .wpbridge-dist__item:focus-visible {
+	outline: var(--wenpai-focus-width) solid var(--wenpai-focus-color);
+	outline-offset: var(--wenpai-focus-offset);
+	border-radius: var(--wenpai-radius-sm);
+}
+
+.wenpai-app .wpbridge-dist__item--protected {
+	margin-inline-start: auto;
+	color: var(--wenpai-ink-2);
+}
+
+.wenpai-app .wpbridge-dist__swatch {
+	flex: none;
+	width: var(--wenpai-space-2);
+	height: var(--wenpai-space-2);
+	border-radius: var(--wenpai-space-0-5);
+}
+
+.wenpai-app .wpbridge-dist__swatch--accent { background: var(--wenpai-accent); }
+.wenpai-app .wpbridge-dist__swatch--ok { background: var(--wenpai-ok); }
+.wenpai-app .wpbridge-dist__swatch--warn { background: var(--wenpai-warn); }
+.wenpai-app .wpbridge-dist__swatch--mute { background: var(--wenpai-line-strong); }
+
+.wenpai-app .wpbridge-dist__label { color: var(--wenpai-ink); font-size: var(--wenpai-text-body); }
+.wenpai-app .wpbridge-dist__count { color: var(--wenpai-ink-2); font-size: var(--wenpai-text-meta); font-variant-numeric: tabular-nums; }
+.wenpai-app .wpbridge-dist__pct { color: var(--wenpai-ink-3); font-size: var(--wenpai-text-caption); font-variant-numeric: tabular-nums; }
+.wenpai-app .wpbridge-dist__empty { margin: 0; color: var(--wenpai-ink-3); font-size: var(--wenpai-text-meta); }
+
 
 /* 抽屉与编辑页双栏表单 */
 .wenpai-app .wpbridge-form-grid {
@@ -237,8 +271,8 @@
 }
 
 @media (max-width: 960px) {
-	.wenpai-app .wpbridge-statbar { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--wenpai-space-3); }
-	.wenpai-app .wpbridge-statbar__cell { border-left: 0; padding: 0; }
+	.wenpai-app .wpbridge-dist__legend { gap: var(--wenpai-space-2) var(--wenpai-space-4); }
+	.wenpai-app .wpbridge-dist__item--protected { margin-inline-start: 0; }
 	.wenpai-app .wpbridge-item-drawer { grid-template-columns: minmax(0, 1fr); }
 }
 
