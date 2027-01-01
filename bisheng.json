@@ -1,0 +1,13 @@
+{
+  "$schema": "https://bisheng.wenpai.org/schemas/plugin-v1.schema.json",
+  "schemaVersion": 1,
+  "plugin": {
+    "slug": "wpbridge",
+    "name": "文派云桥",
+    "version": "1.4.0",
+    "textDomain": "wpbridge"
+  },
+  "surfaces": {
+    "mode": "backend_only"
+  }
+}

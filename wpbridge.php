@@ -183,3 +183,13 @@ if ( defined( 'WP_CLI' ) && WP_CLI ) {
 	\WP_CLI::add_command( 'wpbridge demo', Demo\DemoCliCommand::class );
 	\WP_CLI::add_command( 'bridge demo', Demo\DemoCliCommand::class );
 }
+
+// Bisheng Open Plugin Editable Contract v1.0 (zero lock-in; lazy path registration only).
+if ( function_exists( 'add_filter' ) ) {
+	add_filter( 'bisheng_plugin_manifests', static function ( $manifests ) {
+		if ( is_array( $manifests ) ) {
+			$manifests['wpbridge'] = __DIR__ . '/bisheng.json';
+		}
+		return $manifests;
+	} );
+}
