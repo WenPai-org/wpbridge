@@ -187,10 +187,10 @@ if ( empty( $wpbridge_logs ) ) {
 	foreach ( $wpbridge_logs as $wpbridge_entry ) {
 		$wpbridge_lvl         = strtoupper( (string) ( $wpbridge_entry['level'] ?? 'INFO' ) );
 		$wpbridge_feed_rows[] = [
-			'tag'  => $wpbridge_lvl_labels[ $wpbridge_lvl ] ?? __( '信息', 'wpbridge' ),
-			'tone' => 'ERROR' === $wpbridge_lvl ? 'bad' : ( 'WARNING' === $wpbridge_lvl ? 'warn' : 'mute' ),
-			'text' => (string) ( $wpbridge_entry['message'] ?? '' ),
-			'time' => (string) ( $wpbridge_entry['time'] ?? '' ),
+			'tag'   => $wpbridge_lvl_labels[ $wpbridge_lvl ] ?? __( '信息', 'wpbridge' ),
+			'tone'  => 'ERROR' === $wpbridge_lvl ? 'bad' : ( 'WARNING' === $wpbridge_lvl ? 'warn' : 'mute' ),
+			'title' => (string) ( $wpbridge_entry['message'] ?? '' ),
+			'when'  => (string) ( $wpbridge_entry['time'] ?? '' ),
 		];
 	}
 	$wpbridge_logs_pane = '<div class="wenpai-tag-feed-scroll">' . \Wenpai_Admin_UI::tag_feed_html( [ 'items' => $wpbridge_feed_rows ] ) . '</div>';

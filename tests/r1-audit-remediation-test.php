@@ -290,6 +290,15 @@ $assert( false !== strpos( $prj_html, '了解文派小蜜蜂 ↗' ) && false ===
 $assert( false !== strpos( $ov_html, '了解文派小蜜蜂 ↗' ), 'P1: overview.php includes ↗ on WPBee external link' );
 $assert( false !== strpos( $set_bkp_html, '我已确认导入此文件并合并到当前设置' ) && false === strpos( $set_bkp_html, '覆盖当前设置' ), 'P1: settings.php import gate copy truthfully says 合并 instead of 覆盖' );
 $assert( false !== strpos( $ov_html, '>异常<' ) && false !== strpos( $ov_html, '>提醒<' ) && false !== strpos( $ov_html, '>信息<' ), 'P1: overview.php localizes INFO/WARNING/ERROR badges to Chinese' );
+$assert(
+	false !== strpos( $ov_html, '<span class="wenpai-tag-feed__text"><span>检查完成</span></span>' )
+	&& false !== strpos( $ov_html, '<span class="wenpai-tag-feed__text"><span>响应偏慢</span></span>' )
+	&& false !== strpos( $ov_html, '<span class="wenpai-tag-feed__text"><span>连接超时</span></span>' )
+	&& false !== strpos( $ov_html, '<span class="wenpai-tag-feed__side"><span>2026-12-26 10:00:00</span></span>' )
+	&& false !== strpos( $ov_html, '<span class="wenpai-tag-feed__side"><span>2026-12-26 10:01:00</span></span>' )
+	&& false !== strpos( $ov_html, '<span class="wenpai-tag-feed__side"><span>2026-12-26 10:02:00</span></span>' ),
+	'P1: overview.php passes title/when keys to tag_feed_html() and renders non-empty log messages and timestamps'
+);
 $admin_css = (string) file_get_contents( $repo_root . '/assets/css/admin.css' );
 $assert(
 	false !== strpos( $ov_html, '<div class="wenpai-tag-feed-scroll">' )
