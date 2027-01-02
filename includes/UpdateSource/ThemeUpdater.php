@@ -411,7 +411,10 @@ class ThemeUpdater {
 	 * @return bool
 	 */
 	private function remember_integrity( array $update ): bool {
-		$remembered = PackageIntegrityVerifier::remember(
+		$keys               = is_array( $update['_wpbridge_artifact_keys'] ?? null ) ? $update['_wpbridge_artifact_keys'] : [];
+		$signature_required = ! empty( $update['signature_required'] )
+			|| ( [] !== $keys && Settings::is_signature_verification_enabled( $this->settings ) );
+		$remembered         = PackageIntegrityVerifier::remember(
 			(string) ( $update['package'] ?? '' ),
 			(string) ( $update['sha256'] ?? '' ),
 			$this->settings->get_cache_ttl(),
@@ -424,11 +427,11 @@ class ThemeUpdater {
 				'signature_scheme'     => $update['signature_scheme'] ?? '',
 				'signature_kid'        => $update['signature_kid'] ?? '',
 				'signature'            => $update['signature'] ?? '',
-				'signature_required'   => $update['signature_required'] ?? false,
-				'artifact_public_keys' => $update['_wpbridge_artifact_keys'] ?? [],
+				'signature_required'   => $signature_required,
+				'artifact_public_keys' => $keys,
 			]
 		);
-		if ( ! $remembered && ! empty( $update['signature_required'] ) ) {
+		if ( ! $remembered && $signature_required ) {
 			Logger::error(
 				'受保护主题更新签名元数据无效，拒绝展示更新',
 				[ 'theme' => (string) ( $update['theme'] ?? $update['slug'] ?? '' ) ]

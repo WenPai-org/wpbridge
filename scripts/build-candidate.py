@@ -16,7 +16,7 @@ from pathlib import Path
 PLUGIN_SLUG = "wpbridge"
 MAIN_FILE = "wpbridge.php"
 RUNTIME_ROOTS = ('assets/', 'includes/', 'languages/', 'lib/wenpai-admin-ui/', 'templates/')
-RUNTIME_FILES = {'wpbridge.php', 'readme.txt', 'uninstall.php', 'LICENSE'}
+RUNTIME_FILES = {'wpbridge.php', 'readme.txt', 'uninstall.php', 'LICENSE', 'bisheng.json'}
 SKIP_FILES = {
     "lib/wenpai-admin-ui/phpcs.xml.dist",
     "lib/wenpai-admin-ui/VENDOR_MANIFEST.sha256",
@@ -50,6 +50,7 @@ FORBIDDEN_PREFIXES = (
 REQUIRED_RUNTIME_PATHS = (
     'wpbridge.php',
     'assets/icons/wpbridge-rounded.svg',
+    'bisheng.json',
     'readme.txt',
     'uninstall.php',
     'LICENSE',
