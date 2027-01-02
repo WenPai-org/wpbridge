@@ -94,10 +94,19 @@
 .wenpai-app .wpbridge-dist__swatch--warn { background: var(--wenpai-warn); }
 .wenpai-app .wpbridge-dist__swatch--mute { background: var(--wenpai-line-strong); }
 
-.wenpai-app .wpbridge-dist__label { color: var(--wenpai-ink); font-size: var(--wenpai-text-body); }
+.wenpai-app .wpbridge-dist__label { color: var(--wenpai-ink); font-size: var(--wenpai-text-body); transition: color var(--wenpai-motion-fast) var(--wenpai-motion-ease); }
 .wenpai-app .wpbridge-dist__count { color: var(--wenpai-ink-2); font-size: var(--wenpai-text-meta); font-variant-numeric: tabular-nums; }
 .wenpai-app .wpbridge-dist__pct { color: var(--wenpai-ink-3); font-size: var(--wenpai-text-caption); font-variant-numeric: tabular-nums; }
 .wenpai-app .wpbridge-dist__empty { margin: 0; color: var(--wenpai-ink-3); font-size: var(--wenpai-text-meta); }
+
+/* 概览双栏左卡：限制更新与快照列表高度，对称内边距与负外边距避免裁切 .simple-row.is-action 圆角悬停底色 */
+.wenpai-app .wpbridge-feed-scroll {
+	max-block-size: 240px;
+	overflow-y: auto;
+	padding-inline: var(--wenpai-space-3);
+	margin-inline: calc(var(--wenpai-space-3) * -1);
+	scrollbar-width: thin;
+}
 
 
 /* 抽屉与编辑页双栏表单 */
@@ -157,6 +166,7 @@
 	background-color: transparent;
 	color: var(--wenpai-ink-2);
 	white-space: nowrap;
+	transition: border-color var(--wenpai-motion-fast) var(--wenpai-motion-ease), background-color var(--wenpai-motion-fast) var(--wenpai-motion-ease), color var(--wenpai-motion-fast) var(--wenpai-motion-ease);
 }
 
 .wenpai-app .tbl .wpbridge-source-select--quiet:hover,

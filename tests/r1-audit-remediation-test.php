@@ -290,6 +290,15 @@ $assert( false !== strpos( $prj_html, '了解文派小蜜蜂 ↗' ) && false ===
 $assert( false !== strpos( $ov_html, '了解文派小蜜蜂 ↗' ), 'P1: overview.php includes ↗ on WPBee external link' );
 $assert( false !== strpos( $set_bkp_html, '我已确认导入此文件并合并到当前设置' ) && false === strpos( $set_bkp_html, '覆盖当前设置' ), 'P1: settings.php import gate copy truthfully says 合并 instead of 覆盖' );
 $assert( false !== strpos( $ov_html, '>异常<' ) && false !== strpos( $ov_html, '>提醒<' ) && false !== strpos( $ov_html, '>信息<' ), 'P1: overview.php localizes INFO/WARNING/ERROR badges to Chinese' );
+$admin_css = (string) file_get_contents( $repo_root . '/assets/css/admin.css' );
+$assert(
+	false !== strpos( $ov_html, '<div class="wenpai-tag-feed-scroll">' )
+	&& 2 === substr_count( $ov_html, '<div class="wpbridge-feed-scroll">' )
+	&& false !== strpos( $admin_css, '.wpbridge-feed-scroll' )
+	&& false !== strpos( $admin_css, 'padding-inline: var(--wenpai-space-3)' )
+	&& false !== strpos( $admin_css, 'margin-inline: calc(var(--wenpai-space-3) * -1)' ),
+	'P1: overview.php bounds left-card feed heights with wenpai-tag-feed-scroll & wpbridge-feed-scroll inset hover padding'
+);
 $assert( false !== strpos( $admin_js, 'syncRowBucket' ) && false !== strpos( $admin_js, 'syncProjectFilterCounts' ), 'P1: admin.js syncs data-wpbridge-buckets and filter counters after AJAX source change' );
 
 // Empty pending updates: no duplicate 检查更新 button.

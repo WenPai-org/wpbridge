@@ -193,7 +193,7 @@ if ( empty( $wpbridge_logs ) ) {
 			'time' => (string) ( $wpbridge_entry['time'] ?? '' ),
 		];
 	}
-	$wpbridge_logs_pane = \Wenpai_Admin_UI::tag_feed_html( [ 'items' => $wpbridge_feed_rows ] );
+	$wpbridge_logs_pane = '<div class="wenpai-tag-feed-scroll">' . \Wenpai_Admin_UI::tag_feed_html( [ 'items' => $wpbridge_feed_rows ] ) . '</div>';
 }
 
 $wpbridge_tier_icons = [
@@ -349,8 +349,8 @@ $wpbridge_tier_icons = [
 			[
 				'group' => 'wpbridge-overview-feed',
 				'panes' => [
-					[ 'id' => 'updates', 'active' => true, 'html' => $wpbridge_updates_pane ],
-					[ 'id' => 'backups', 'active' => false, 'html' => $wpbridge_backups_pane ],
+					[ 'id' => 'updates', 'active' => true, 'html' => '<div class="wpbridge-feed-scroll">' . $wpbridge_updates_pane . '</div>' ],
+					[ 'id' => 'backups', 'active' => false, 'html' => '<div class="wpbridge-feed-scroll">' . $wpbridge_backups_pane . '</div>' ],
 					[ 'id' => 'logs', 'active' => false, 'html' => $wpbridge_logs_pane ],
 				],
 			]

@@ -11,7 +11,7 @@ jobs:
     uses: WenPai-org/ci-workflows/.forgejo/workflows/plugin-standard.yml@main
     with:
       plugin_slug: wpbridge
-      kit_version: 'auto'
+      kit_version: '0.19.3'
       min_kit_version: '0.16.2'
       strict_colors: true
       strict_spacing: true
