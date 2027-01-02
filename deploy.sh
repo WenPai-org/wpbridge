@@ -5,7 +5,7 @@
 set -e
 
 SOURCE_DIR="$(cd "$(dirname "$0")" && pwd)"
-TARGET_DIR="/www/wwwroot/wpcy.com/wp-content/plugins/wpbridge"
+TARGET_DIR="${DEPLOY_TARGET:-/path/to/wordpress/wp-content/plugins/wpbridge}"
 
 echo "WPBridge 部署脚本"
 echo "========================================"
@@ -15,7 +15,7 @@ echo ""
 
 # 检查目标目录是否存在
 if [ ! -d "$TARGET_DIR" ]; then
-    echo "ERROR: 目标目录不存在: $TARGET_DIR"
+    echo "ERROR: 目标目录不存在: $TARGET_DIR (可通过 DEPLOY_TARGET 环境变量指定)"
     exit 1
 fi
 
