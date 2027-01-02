@@ -16,11 +16,11 @@
 // 如果不在 WordPress 环境中，尝试加载
 if ( ! defined( 'ABSPATH' ) ) {
 	// 尝试找到 wp-load.php
-	$wp_load_paths = [
+	$wp_load_paths = array_filter( [
+		getenv( 'WP_LOAD_PATH' ) ?: '',              // 环境变量指定
 		dirname( __DIR__, 4 ) . '/wp-load.php',      // 标准插件位置
-		'/www/wwwroot/wpcy.com/wp-load.php',         // 本地测试站点
 		'/var/www/html/wp-load.php',                 // Docker 环境
-	];
+	] );
 
 	$loaded = false;
 	foreach ( $wp_load_paths as $path ) {
