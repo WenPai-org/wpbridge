@@ -398,7 +398,10 @@ class PluginUpdater {
 
 	/** Store digest, signature metadata and the local keyring for this update. */
 	private function remember_integrity( array $update ): bool {
-		$remembered = PackageIntegrityVerifier::remember(
+		$keys               = is_array( $update['_wpbridge_artifact_keys'] ?? null ) ? $update['_wpbridge_artifact_keys'] : [];
+		$signature_required = ! empty( $update['signature_required'] )
+			|| ( [] !== $keys && Settings::is_signature_verification_enabled( $this->settings ) );
+		$remembered         = PackageIntegrityVerifier::remember(
 			(string) ( $update['package'] ?? '' ),
 			(string) ( $update['sha256'] ?? '' ),
 			$this->settings->get_cache_ttl(),
@@ -411,11 +414,11 @@ class PluginUpdater {
 				'signature_scheme'     => $update['signature_scheme'] ?? '',
 				'signature_kid'        => $update['signature_kid'] ?? '',
 				'signature'            => $update['signature'] ?? '',
-				'signature_required'   => $update['signature_required'] ?? false,
-				'artifact_public_keys' => $update['_wpbridge_artifact_keys'] ?? [],
+				'signature_required'   => $signature_required,
+				'artifact_public_keys' => $keys,
 			]
 		);
-		if ( ! $remembered && ! empty( $update['signature_required'] ) ) {
+		if ( ! $remembered && $signature_required ) {
 			Logger::error(
 				'受保护更新签名元数据无效，拒绝展示更新',
 				[ 'slug' => (string) ( $update['slug'] ?? '' ) ]

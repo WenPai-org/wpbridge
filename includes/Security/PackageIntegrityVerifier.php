@@ -247,6 +247,7 @@ class PackageIntegrityVerifier {
 
 	/** @return true|\WP_Error */
 	private static function verify_file( string $file, array $record ) {
+		clearstatcache( true, $file );
 		if ( '' === $file || is_link( $file ) || ! is_file( $file ) ) {
 			return new \WP_Error( 'wpbridge_invalid_zip', __( '更新包文件不存在或类型无效。', 'wpbridge' ) );
 		}
@@ -264,6 +265,7 @@ class PackageIntegrityVerifier {
 		}
 
 		if ( $record['signature_required'] || '' !== $record['signature'] ) {
+			clearstatcache( true, $file );
 			$actual_size = filesize( $file );
 			if ( ! is_int( $actual_size ) || $actual_size !== $record['artifact_size'] ) {
 				return new \WP_Error( 'wpbridge_artifact_size_mismatch', __( '更新包大小与签名元数据不一致，已中止安装。', 'wpbridge' ) );

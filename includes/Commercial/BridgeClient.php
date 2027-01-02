@@ -213,6 +213,7 @@ class BridgeClient {
 			if ( is_file( $file ) && ! is_link( $file ) ) {
 				// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- Truncates temporary package file between controlled redirect hops.
 				@file_put_contents( $file, '' );
+				clearstatcache( true, $file );
 			}
 
 			$current_url = $next_url;

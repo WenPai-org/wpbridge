@@ -251,15 +251,20 @@ class UpdateCheckContext {
 		if ( ! ( $info instanceof UpdateInfo ) ) {
 			return $info;
 		}
-		if ( ! empty( $source->metadata['signature_required'] ) ) {
-			$info->signature_required = true;
-		}
 		if ( empty( $info->artifact_public_keys ) && ! empty( $source->metadata['artifact_public_keys'] ) && is_array( $source->metadata['artifact_public_keys'] ) ) {
 			$keyring = $source->metadata['artifact_public_keys'];
 			if ( defined( 'WPBRIDGE_ARTIFACT_PUBLIC_KEYS' ) && is_array( WPBRIDGE_ARTIFACT_PUBLIC_KEYS ) ) {
 				$keyring = PackageIntegrityVerifier::restrict_to_deployment_keyring( WPBRIDGE_ARTIFACT_PUBLIC_KEYS, $keyring );
 			}
 			$info->artifact_public_keys = $keyring;
+		}
+		if ( ! empty( $source->metadata['signature_required'] ) ) {
+			$info->signature_required = true;
+		} elseif (
+			! empty( $info->artifact_public_keys )
+			&& ( ! class_exists( \WPBridge\Core\Settings::class ) || \WPBridge\Core\Settings::is_signature_verification_enabled() )
+		) {
+			$info->signature_required = true;
 		}
 		return $info;
 	}

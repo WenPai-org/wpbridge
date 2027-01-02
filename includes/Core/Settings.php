@@ -126,6 +126,30 @@ class Settings {
 	}
 
 	/**
+	 * 解析全局安装包签名校验开关（支持 wp-config 常量 WPBRIDGE_SIGNATURE_VERIFICATION 与多站点 M1 锁）.
+	 *
+	 * @param Settings|null $settings Optional settings instance.
+	 * @return bool
+	 */
+	public static function is_signature_verification_enabled( ?self $settings = null ): bool {
+		if ( defined( 'WPBRIDGE_SIGNATURE_VERIFICATION' ) ) {
+			return (bool) constant( 'WPBRIDGE_SIGNATURE_VERIFICATION' );
+		}
+		if ( null !== $settings ) {
+			return (bool) $settings->get( 'signature_verification', true );
+		}
+		$raw   = function_exists( 'get_option' ) ? get_option( self::OPTION_SETTINGS, [] ) : [];
+		$local = is_array( $raw ) ? $raw : [];
+		if ( class_exists( MultisiteStore::class ) ) {
+			$effective = MultisiteStore::resolve_effective_settings( $local );
+			return (bool) ( $effective['signature_verification'] ?? true );
+		}
+		return array_key_exists( 'signature_verification', $local )
+			? (bool) $local['signature_verification']
+			: true;
+	}
+
+	/**
 	 * 更新单个设置
 	 *
 	 * @param string $key   设置键.

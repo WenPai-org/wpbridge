@@ -1897,6 +1897,66 @@ $assert(
 	'HIGH-9 ConfigManager::import(merge=true) preserves existing secrets across ***REDACTED*** placeholders and writes all options with autoload=false'
 );
 
+// Release Audit P0/P1 regressions: stale stat cache + signature_verification runtime enforcement
+b1_reset_state();
+$stat_tmp     = wp_tempnam( 'stat-cache.zip' );
+$temp_files[] = $stat_tmp;
+file_put_contents( $stat_tmp, '' );
+// Prime PHP stat cache with 0-byte size, then write bytes through a raw stream (does not flush stat cache).
+$cached_zero = filesize( $stat_tmp );
+$fh          = fopen( $stat_tmp, 'wb' );
+fwrite( $fh, $plugin_zip_bytes );
+fclose( $fh );
+$stat_verify = PackageIntegrityVerifier::verify_downloaded_file( $stat_tmp, $bridge_integrity );
+$assert(
+	0 === $cached_zero && true === $stat_verify,
+	'P0-WPB-1 PackageIntegrityVerifier::verify_downloaded_file clears stale filesize stat cache before artifact_size check'
+);
+
+// P1-WPB-2: signature_verification setting controls runtime enforcement on keyed sources without explicit signature_required
+$keyed_source = \WPBridge\UpdateSource\SourceModel::from_array(
+	[
+		'id'                   => 'keyed-partner',
+		'name'                 => 'Keyed Partner',
+		'type'                 => 'json',
+		'api_url'              => 'https://api.partner.example/v2/plugins/{slug}.json',
+		'enabled'              => true,
+		'artifact_public_keys' => $keyring,
+		'metadata'             => [
+			'artifact_public_keys' => $keyring,
+		],
+	]
+);
+update_option( Settings::OPTION_SETTINGS, [ 'signature_verification' => true ], false );
+$info_sig_on = \WPBridge\UpdateSource\UpdateCheckContext::enrich_update_info_for_source(
+	\WPBridge\UpdateSource\Handlers\UpdateInfo::from_array(
+		[
+			'slug'         => 'acme-pro',
+			'version'      => '2.2.0',
+			'download_url' => 'https://cdn.partner-oss.example/acme-pro-2.2.0.zip',
+		]
+	),
+	$keyed_source
+);
+update_option( Settings::OPTION_SETTINGS, [ 'signature_verification' => false ], false );
+$info_sig_off = \WPBridge\UpdateSource\UpdateCheckContext::enrich_update_info_for_source(
+	\WPBridge\UpdateSource\Handlers\UpdateInfo::from_array(
+		[
+			'slug'         => 'acme-pro',
+			'version'      => '2.2.0',
+			'download_url' => 'https://cdn.partner-oss.example/acme-pro-2.2.0.zip',
+		]
+	),
+	$keyed_source
+);
+$assert(
+	$info_sig_on instanceof \WPBridge\UpdateSource\Handlers\UpdateInfo
+	&& true === $info_sig_on->signature_required
+	&& $info_sig_off instanceof \WPBridge\UpdateSource\Handlers\UpdateInfo
+	&& false === $info_sig_off->signature_required,
+	'P1-WPB-2 signature_verification setting enforces or relaxes signature_required on keyed sources at runtime'
+);
+
 // Cleanup temp files
 foreach ( $temp_files as $f ) {
 	if ( is_string( $f ) && '' !== $f && file_exists( $f ) ) {

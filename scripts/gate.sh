@@ -48,6 +48,10 @@ case "$cmd" in
   lint) run_lint ;;
   test) run_test ;;
   package) run_package ;;
-  verify-all) run_lint && run_test && run_package ;;
+  verify-all)
+    run_lint
+    run_test
+    run_package
+    ;;
   *) echo "Usage: $0 {lint|test|package|verify-all}" >&2; exit 2 ;;
 esac
